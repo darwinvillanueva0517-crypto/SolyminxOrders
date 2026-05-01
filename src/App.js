@@ -68,7 +68,10 @@ function App() {
     return () => unsubscribe();
   }, []);
 
-  const login = () => signInWithPopup(auth, googleProvider);
+  const login = () => signInWithPopup(auth, googleProvider).catch((error) => {
+    console.error("Login Error:", error);
+    alert("Login failed: " + error.message);
+  });
   const logout = () => signOut(auth);
 
   useEffect(() => {
@@ -119,15 +122,15 @@ function App() {
     const checkNotifications = () => {
       const now = new Date();
       const currentTodayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      
+
       orders.forEach(o => {
         if (o.status === 'Pending Orders' && o.deliveryDate === currentTodayStr && o.preferredTime) {
           const [h, m] = o.preferredTime.split(':').map(Number);
           const orderTime = new Date();
           orderTime.setHours(h, m, 0, 0);
-          
+
           const diffInMins = (orderTime - now) / (1000 * 60);
-          
+
           // Trigger notification 30 minutes before
           if (diffInMins > 25 && diffInMins <= 30 && !notifiedOrders.current.has(o.id)) {
             new Notification(`🔔 Upcoming Order: ${o.customer}`, {
@@ -149,11 +152,11 @@ function App() {
   const addOrder = async (newOrder) => {
     if (!user) return;
     try {
-      await addDoc(collection(db, "orders"), { 
-        ...newOrder, 
-        status: 'Pending Orders', 
+      await addDoc(collection(db, "orders"), {
+        ...newOrder,
+        status: 'Pending Orders',
         createdAt: new Date().toISOString(),
-        uid: user.uid 
+        uid: user.uid
       });
     } catch (e) {
       console.error("Error adding document: ", e);
@@ -175,13 +178,29 @@ function App() {
     const orderSnap = await getDoc(doc(db, "orders", id));
     if (orderSnap.exists()) {
       const data = orderSnap.data();
-      await updateDoc(doc(db, "orders", id), { 
+      await updateDoc(doc(db, "orders", id), {
         status: 'Completed',
         balance: 0,
         payment: 'Fully Paid',
         previousBalance: data.balance,
         previousPayment: data.payment
       });
+    }
+  };
+
+  const revertOrder = async (id) => {
+    if (window.confirm('Are you sure you want to revert this order to Pending?')) {
+      const orderSnap = await getDoc(doc(db, "orders", id));
+      if (orderSnap.exists()) {
+        const data = orderSnap.data();
+        await updateDoc(doc(db, "orders", id), {
+          status: 'Pending Orders',
+          balance: data.previousBalance !== undefined ? data.previousBalance : 0,
+          payment: data.previousPayment !== undefined ? data.previousPayment : 'Downpayment',
+          previousBalance: null,
+          previousPayment: null
+        });
+      }
     }
   };
 
@@ -246,6 +265,19 @@ function App() {
     );
   }
 
+  const getTabTitle = () => {
+    switch(activeTab) {
+      case 'home': return 'Home';
+      case 'dashboard': return 'Orders';
+      case 'orders': return 'New Order';
+      case 'history': return 'History';
+      case 'sales': return 'Sales & Finance';
+      case 'calendar': return 'Calendar';
+      case 'settings': return 'Settings';
+      default: return 'Solyminx';
+    }
+  };
+
   return (
     <div className="app-container">
       <div className="mobile-header">
@@ -256,7 +288,7 @@ function App() {
             <p className="user-email">{user.email}</p>
           </div>
         </div>
-
+        <h1>{getTabTitle()}</h1>
         <button className="mobile-settings" onClick={() => setActiveTab('settings')}>⚙️</button>
       </div>
       <div className="sidebar">
@@ -291,7 +323,7 @@ function App() {
       </div>
 
       <div className="main-content">
-        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} />}
+        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} />}
         {activeTab === 'dashboard' && (
           <Dashboard
             orders={orders.filter(o => o.status !== 'Completed')}
@@ -303,22 +335,22 @@ function App() {
           />
         )}
         {activeTab === 'orders' && (
-          <OrderForm 
-            onAdd={addOrder} 
+          <OrderForm
+            onAdd={addOrder}
             onUpdate={updateOrder}
-            setActiveTab={setActiveTab} 
-            activeTab={activeTab} 
+            setActiveTab={setActiveTab}
+            activeTab={activeTab}
             editingOrder={editingOrder}
             setEditingOrder={setEditingOrder}
           />
         )}
-        {activeTab === 'history' && <HistorySection orders={orders.filter(o => o.status === 'Completed')} deleteOrder={deleteOrder} />}
+        {activeTab === 'history' && <HistorySection orders={orders.filter(o => o.status === 'Completed')} deleteOrder={deleteOrder} revertOrder={revertOrder} />}
         {activeTab === 'sales' && (
-          <SalesTracker 
-            orders={orders} 
+          <SalesTracker
+            orders={orders}
             expenses={expenses}
-            savings={savings} 
-            setSavings={updateSavings} 
+            savings={savings}
+            setSavings={updateSavings}
             addExpense={addExpense}
             deleteExpense={deleteExpense}
           />
@@ -333,13 +365,14 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, deleteOrder, setActiveTab }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [fullscreenImage, setFullscreenImage] = useState(null);
   const pendingOrders = orders.filter(o => o.status === 'Pending Orders');
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todaysOrders = orders.filter(o => o.deliveryDate === todayStr);
-  
+
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
   const monthSales = orders.filter(o => {
@@ -349,7 +382,7 @@ function Home({ orders, updateOrder, deleteOrder, setActiveTab }) {
   });
   const bouquetsSoldThisMonth = monthSales.reduce((sum, o) => sum + (o.items?.length || 0), 0);
   const bouquetsSoldToday = todaysOrders.filter(o => o.status === 'Completed').reduce((sum, o) => sum + (o.items?.length || 0), 0);
-  
+
   const sortedPending = [...pendingOrders].sort((a, b) => {
     const dateDiff = new Date(a.deliveryDate) - new Date(b.deliveryDate);
     if (dateDiff !== 0) return dateDiff;
@@ -443,24 +476,71 @@ function Home({ orders, updateOrder, deleteOrder, setActiveTab }) {
               <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
               <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
-              <div className="detail-row"><strong>Items:</strong> {selectedOrder.items?.join(', ')}</div>
+              <div className="detail-row">
+                <strong>Items:</strong>
+                <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
+                  {selectedOrder.items?.map((item, idx) => {
+                    const imageFilename = bouquetImages[item];
+                    return (
+                      <li key={idx} style={{ marginBottom: '4px' }}>
+                        {item}
+                        {imageFilename && (
+                          <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+                            <img 
+                              src={`/flowers/${imageFilename}`} 
+                              alt={item} 
+                              style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '12px', cursor: 'pointer', border: '1px solid #f0f0f0', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }} 
+                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               <div className="detail-row"><strong>Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
               <div className="detail-row"><strong>Payment:</strong> {selectedOrder.payment}</div>
               <div className="detail-row"><strong>Total:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
               <div className="detail-row"><strong>Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
               {selectedOrder.message && <div className="detail-row"><strong>Message:</strong> "{selectedOrder.message}"</div>}
-              
+
               {selectedOrder.referenceImage && (
                 <div className="mt-20">
                   <strong>Reference Image:</strong>
-                  <img src={selectedOrder.referenceImage} alt="Reference" style={{ width: '100%', borderRadius: '12px', marginTop: '10px' }} />
+                  <img 
+                    src={selectedOrder.referenceImage} 
+                    alt="Reference" 
+                    style={{ width: '100%', borderRadius: '12px', marginTop: '10px', cursor: 'pointer' }} 
+                    onClick={(e) => { e.stopPropagation(); setFullscreenImage(selectedOrder.referenceImage); }}
+                  />
                 </div>
               )}
             </div>
             <div className="modal-footer">
-              <button className="submit-btn" onClick={() => setSelectedOrder(null)}>Close</button>
+              {selectedOrder.status === 'Pending Orders' && (
+                <button
+                  className="submit-btn"
+                  style={{ background: '#22c55e', color: 'white', marginRight: '10px' }}
+                  onClick={() => {
+                    completeOrder(selectedOrder.id);
+                    setSelectedOrder(null);
+                  }}
+                >
+                  ✓ Mark as Completed
+                </button>
+              )}
+              <button className="submit-btn" style={{ background: '#f1f2f6', color: 'var(--text)' }} onClick={() => setSelectedOrder(null)}>Close</button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Fullscreen Image Lightbox */}
+      {fullscreenImage && (
+        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
+          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
         </div>
       )}
     </div>
@@ -470,11 +550,11 @@ function Home({ orders, updateOrder, deleteOrder, setActiveTab }) {
 // --- Schedule View (Calendar) ---
 function ScheduleView({ orders, updateOrder }) {
   const [currentDate, setCurrentDate] = useState(new Date());
-  
+
   // Fix: Use local date instead of UTC to avoid "wrong day" issues
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  
+
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [filter, setFilter] = useState('All');
   const [expandedOrderId, setExpandedOrderId] = useState(null);
@@ -739,16 +819,30 @@ function ScheduleView({ orders, updateOrder }) {
 // --- Dashboard ---
 function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [fullscreenImage, setFullscreenImage] = useState(null);
+
   const sortedOrders = [...orders].sort((a, b) => {
     const dateA = new Date(a.deliveryDate);
     const dateB = new Date(b.deliveryDate);
     if (dateA - dateB !== 0) return dateA - dateB;
-    
+
     // Secondary sort by preferredTime (24h format string)
     const timeA = a.preferredTime || "99:99"; // Put items without time at the end
     const timeB = b.preferredTime || "99:99";
     return timeA.localeCompare(timeB);
   });
+
+  const filteredOrders = sortedOrders.filter(o => {
+    const s = searchTerm.toLowerCase();
+    return o.customer.toLowerCase().includes(s) ||
+      (o.area && o.area.toLowerCase().includes(s)) ||
+      (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
+      (o.landmark && o.landmark.toLowerCase().includes(s)) ||
+      (o.contact && o.contact.toLowerCase().includes(s)) ||
+      (o.deliveryDate && o.deliveryDate.includes(s));
+  });
+
   const pendingCount = sortedOrders.length;
 
   return (
@@ -761,14 +855,30 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
         <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
       </div>
 
-      {sortedOrders.length === 0 ? (
+      <div className="search-bar-wrapper">
+        <div className="search-input-container">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            className="search-input-field"
+            placeholder="Search customers, items, or areas..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+          )}
+        </div>
+      </div>
+
+      {filteredOrders.length === 0 ? (
         <div className="empty-state">
-          <p>🌸 All caught up! No active orders.</p>
+          <p>{searchTerm ? '🔍 No matches found for your search.' : '🌸 All caught up! No active orders.'}</p>
         </div>
       ) : (
         <>
           <div className="order-list">
-            {sortedOrders.map(order => (
+            {filteredOrders.map(order => (
               <div key={order.id} className="order-card" onClick={() => setSelectedOrder(order)} style={{ cursor: 'pointer' }}>
                 <div className="order-header">
                   <div>
@@ -798,7 +908,7 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
                   <span className="detail-chip price">₱{parseFloat(order.total).toFixed(2)}</span>
                 </div>
                 {order.message && <p className="order-message">"{order.message}"</p>}
-                
+
                 <div className="card-footer-actions">
                   <button className="complete-btn-action" onClick={(e) => { e.stopPropagation(); completeOrder(order.id); }}>
                     ✓ Mark as Completed
@@ -814,7 +924,7 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
 
           <div className="mt-30">
             <h3>Detailed List View</h3>
-            <OrderTable orders={sortedOrders} updateOrder={updateOrder} deleteOrder={deleteOrder} />
+            <OrderTable orders={filteredOrders} updateOrder={updateOrder} deleteOrder={deleteOrder} />
           </div>
         </>
       )}
@@ -831,7 +941,29 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
               <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
               <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
-              <div className="detail-row"><strong>Items:</strong> {selectedOrder.items?.join(', ')}</div>
+              <div className="detail-row">
+                <strong>Items:</strong>
+                <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
+                  {selectedOrder.items?.map((item, idx) => {
+                    const imageFilename = bouquetImages[item];
+                    return (
+                      <li key={idx} style={{ marginBottom: '4px' }}>
+                        {item}
+                        {imageFilename && (
+                          <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+                            <img 
+                              src={`/flowers/${imageFilename}`} 
+                              alt={item} 
+                              style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '12px', cursor: 'pointer', border: '1px solid #f0f0f0', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }} 
+                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               <div className="detail-row"><strong>Delivery Date:</strong> {selectedOrder.deliveryDate}</div>
               <div className="detail-row"><strong>Preferred Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
               <div className="detail-row"><strong>Payment Status:</strong> {selectedOrder.payment}</div>
@@ -840,12 +972,17 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
               <div className="detail-row" style={{ marginTop: '10px', padding: '8px', background: '#f9fafb', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 📅 <strong>Order Placed On:</strong> {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : 'N/A'}
               </div>
-              {selectedOrder.message && <div className="detail-row" style={{ marginTop: '15px' }}><strong>Card Message:</strong><br/><em>"{selectedOrder.message}"</em></div>}
-              
+              {selectedOrder.message && <div className="detail-row" style={{ marginTop: '15px' }}><strong>Card Message:</strong><br /><em>"{selectedOrder.message}"</em></div>}
+
               {selectedOrder.referenceImage && (
                 <div className="mt-20">
                   <strong>Reference Image:</strong>
-                  <img src={selectedOrder.referenceImage} alt="Reference" style={{ width: '100%', borderRadius: '12px', marginTop: '10px' }} />
+                  <img 
+                    src={selectedOrder.referenceImage} 
+                    alt="Reference" 
+                    style={{ width: '100%', borderRadius: '12px', marginTop: '10px', cursor: 'pointer' }} 
+                    onClick={(e) => { e.stopPropagation(); setFullscreenImage(selectedOrder.referenceImage); }}
+                  />
                 </div>
               )}
             </div>
@@ -855,34 +992,44 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
           </div>
         </div>
       )}
+
+      {/* Fullscreen Image Lightbox */}
+      {fullscreenImage && (
+        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
+          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
     </div>
   );
 }
 
-// --- Order Form ---
-function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, setEditingOrder }) {
+const createDefaultForm = () => {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  
-  const defaultForm = {
-    customer: '', 
-    contact: '', 
-    area: '', 
-    landmark: '', 
-    platform: 'Messenger', 
+  return {
+    customer: '',
+    contact: '',
+    area: '',
+    landmark: '',
+    platform: 'Messenger',
     items: [''],
-    addOns: '', 
-    payment: 'Downpayment', 
-    balance: 0, 
-    total: 0, 
+    addOns: '',
+    payment: 'Downpayment',
+    balance: '',
+    total: '',
     message: '',
     deliveryDate: todayStr,
     preferredTime: '',
-    deliveryFee: 0,
+    deliveryFee: '',
     referenceImageFile: null,
     referenceImagePreview: null
   };
-  const [formData, setFormData] = useState(defaultForm);
+};
+
+// --- Order Form ---
+function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, setEditingOrder }) {
+  const [formData, setFormData] = useState(createDefaultForm());
 
   useEffect(() => {
     if (editingOrder) {
@@ -892,7 +1039,7 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
         referenceImagePreview: editingOrder.referenceImage || null
       });
     } else {
-      setFormData(defaultForm);
+      setFormData(createDefaultForm());
     }
   }, [editingOrder]);
 
@@ -979,6 +1126,11 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
       const { referenceImageFile, referenceImagePreview, ...orderData } = formData;
       if (referenceImage) orderData.referenceImage = referenceImage;
 
+      // Sanitize numeric values
+      orderData.total = parseFloat(orderData.total) || 0;
+      orderData.balance = parseFloat(orderData.balance) || 0;
+      orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
+
       // Fire and forget
       if (editingOrder) {
         onUpdate(editingOrder.id, orderData).catch(err => console.error("Background update error:", err));
@@ -989,7 +1141,7 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
       setIsSubmitting(false);
       isSubmittingRef.current = false;
       setSubmitted(true);
-      setFormData(defaultForm);
+      setFormData(createDefaultForm());
       if (editingOrder) setEditingOrder(null);
 
       // Faster redirect to dashboard (only if user hasn't manually switched tabs)
@@ -1099,11 +1251,11 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
 
         <section className="form-section card-message-section">
           <h4>💌 Card Message</h4>
-          <textarea 
+          <textarea
             className="card-message-textarea"
-            value={formData.message} 
-            onChange={e => setFormData({ ...formData, message: e.target.value })} 
-            placeholder="Write a sweet message for the recipient..." 
+            value={formData.message}
+            onChange={e => setFormData({ ...formData, message: e.target.value })}
+            placeholder="Write a sweet message for the recipient..."
           />
 
         </section>
@@ -1133,11 +1285,11 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
           <div className="form-grid">
             <div className="input-group">
               <label>Total Price (₱)</label>
-              <input type="number" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: parseInt(e.target.value) })} />
+              <input type="number" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: e.target.value })} />
             </div>
             <div className="input-group">
               <label>Delivery Fee (₱) (Optional)</label>
-              <input type="number" min="0" value={formData.deliveryFee} onChange={e => setFormData({ ...formData, deliveryFee: parseInt(e.target.value) || 0 })} />
+              <input type="number" min="0" value={formData.deliveryFee} onChange={e => setFormData({ ...formData, deliveryFee: e.target.value })} />
             </div>
             <div className="input-group">
               <label>Payment Status</label>
@@ -1154,7 +1306,7 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
                 step="0.01"
                 min="0"
                 value={formData.balance}
-                onChange={e => setFormData({ ...formData, balance: parseFloat(e.target.value) || 0 })}
+                onChange={e => setFormData({ ...formData, balance: e.target.value })}
               />
               {formData.payment === 'Downpayment' && <span className="hint">Auto-calculated to 50%</span>}
             </div>
@@ -1170,19 +1322,45 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
 }
 
 // --- History Section ---
-function HistorySection({ orders, deleteOrder }) {
+function HistorySection({ orders, deleteOrder, revertOrder }) {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredOrders = orders.filter(o => {
+    const s = searchTerm.toLowerCase();
+    return o.customer.toLowerCase().includes(s) ||
+      (o.area && o.area.toLowerCase().includes(s)) ||
+      (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
+      (o.deliveryDate && o.deliveryDate.includes(s));
+  });
+
   return (
     <div className="fade-in">
       <h2>Order History</h2>
       <p className="subtitle">{orders.length} completed orders</p>
 
-      {orders.length === 0 ? (
+      <div className="search-bar-wrapper">
+        <div className="search-input-container">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            className="search-input-field"
+            placeholder="Search history..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+          )}
+        </div>
+      </div>
+
+      {filteredOrders.length === 0 ? (
         <div className="empty-state">
-          <p>📜 No completed orders yet.</p>
+          <p>{searchTerm ? '🔍 No matches found in history.' : '📜 No completed orders yet.'}</p>
         </div>
       ) : (
         <div className="order-list">
-          {orders.map(order => (
+          {filteredOrders.map(order => (
             <div key={order.id} className="order-card history-card">
               <button className="delete-order-btn" onClick={() => deleteOrder(order.id)}>×</button>
               <div className="order-header">
@@ -1190,7 +1368,16 @@ function HistorySection({ orders, deleteOrder }) {
                   <h3>{order.customer}</h3>
                   <span className="order-area">📍 {order.area} · 📅 Delivered on {order.deliveryDate} {order.preferredTime && `at ${order.preferredTime}`}</span>
                 </div>
-                <span className="status-tag-completed">Completed ✓</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                  <span className="status-tag-completed">Completed ✓</span>
+                  <button 
+                    className="submit-btn outline" 
+                    style={{ padding: '4px 8px', fontSize: '0.75rem', marginTop: '5px' }} 
+                    onClick={() => revertOrder(order.id)}
+                  >
+                    ↩ Revert to Pending
+                  </button>
+                </div>
               </div>
               <div className="order-details">
                 {order.items?.map((item, idx) => (
@@ -1209,6 +1396,23 @@ function HistorySection({ orders, deleteOrder }) {
 
 // --- Sales Tracker ---
 function SalesTracker({ orders, expenses, savings, setSavings, addExpense, deleteExpense }) {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredOrders = orders.filter(o => {
+    const s = searchTerm.toLowerCase();
+    return o.customer.toLowerCase().includes(s) ||
+      o.deliveryDate.includes(s) ||
+      o.payment.toLowerCase().includes(s) ||
+      o.status.toLowerCase().includes(s);
+  });
+
+  const filteredExpenses = expenses.filter(e => {
+    const s = searchTerm.toLowerCase();
+    return e.description.toLowerCase().includes(s) ||
+      new Date(e.date).toLocaleDateString().includes(s) ||
+      e.amount.toString().includes(s);
+  });
+
   // Gross Earned is the sum of what has been paid so far for ALL orders
   const grossEarned = orders.reduce((sum, o) => sum + (parseFloat(o.total || 0) - parseFloat(o.balance || 0)), 0);
   const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
@@ -1228,6 +1432,22 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
   return (
     <div className="fade-in">
       <h2>Sales & Finance</h2>
+
+      <div className="search-bar-wrapper">
+        <div className="search-input-container">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            className="search-input-field"
+            placeholder="Search transactions or expenses..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+          )}
+        </div>
+      </div>
 
       <div className="stats-row">
         <div className="stat-box">
@@ -1274,21 +1494,21 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
           <form onSubmit={handleAddExpense} className="expense-form" style={{ marginTop: '15px' }}>
             <div className="input-group">
               <label>Amount (₱)</label>
-              <input 
-                type="number" 
-                step="0.01" 
-                placeholder="0.00" 
-                value={expenseForm.amount} 
-                onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })} 
+              <input
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={expenseForm.amount}
+                onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })}
               />
             </div>
             <div className="input-group mt-10">
               <label>Description / Where did it go?</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Fare, Flower Supplies, Personal Use" 
-                value={expenseForm.description} 
-                onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} 
+              <input
+                type="text"
+                placeholder="e.g. Fare, Flower Supplies, Personal Use"
+                value={expenseForm.description}
+                onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })}
               />
             </div>
             <button type="submit" className="submit-btn mt-10" style={{ background: '#ef4444' }}>Record Withdrawal</button>
@@ -1298,7 +1518,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
       <div className="card mt-20">
         <h3>💸 Expense History</h3>
-        {expenses.length === 0 ? <p className="hint">No expenses recorded yet.</p> : (
+        {filteredExpenses.length === 0 ? <p className="hint">{searchTerm ? 'No matching expenses found.' : 'No expenses recorded yet.'}</p> : (
           <div className="table-responsive">
             <table className="sales-table">
               <thead>
@@ -1310,7 +1530,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                 </tr>
               </thead>
               <tbody>
-                {expenses.sort((a, b) => new Date(b.date) - new Date(a.date)).map(e => (
+                {filteredExpenses.sort((a, b) => new Date(b.date) - new Date(a.date)).map(e => (
                   <tr key={e.id}>
                     <td data-label="Description">{e.description}</td>
                     <td data-label="Date">{new Date(e.date).toLocaleDateString()}</td>
@@ -1328,7 +1548,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
       <div className="card mt-20">
         <h3>📜 Order Transaction Log</h3>
-        {orders.length === 0 ? <p className="hint">No transactions yet.</p> : (
+        {filteredOrders.length === 0 ? <p className="hint">{searchTerm ? 'No matching transactions found.' : 'No transactions yet.'}</p> : (
           <div className="table-responsive">
             <table className="sales-table">
               <thead>
@@ -1341,7 +1561,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                 </tr>
               </thead>
               <tbody>
-                {orders.map(o => (
+                {filteredOrders.map(o => (
                   <tr key={o.id}>
                     <td data-label="Customer">{o.customer}</td>
                     <td data-label="Date">{o.deliveryDate}</td>
@@ -1361,8 +1581,10 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
   );
 }
 
- // --- Order Table Component ---
+// --- Order Table Component ---
 function OrderTable({ orders, updateOrder, deleteOrder }) {
+  const [fullscreenImage, setFullscreenImage] = useState(null);
+
   return (
     <div className="fade-in">
       <div className="dashboard-header">
@@ -1391,7 +1613,7 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
             </thead>
             <tbody>
               {orders.length === 0 ? (
-                <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>No orders found.</td></tr>
+                <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>No orders found.</td></tr>
               ) : (
                 orders.slice().sort((a, b) => {
                   const dateDiff = new Date(a.deliveryDate) - new Date(b.deliveryDate);
@@ -1408,11 +1630,19 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
                     </td>
                     <td data-label="Items">
                       <div style={{ maxWidth: '200px', fontSize: '0.8rem' }}>{o.items?.join(', ')}</div>
+                      {o.referenceImage && (
+                        <div 
+                          style={{ fontSize: '0.75rem', color: '#0ea5e9', cursor: 'pointer', marginTop: '4px', fontWeight: '600' }}
+                          onClick={() => setFullscreenImage(o.referenceImage)}
+                        >
+                          📸 View Image
+                        </div>
+                      )}
                     </td>
                     <td data-label="Delivery">{o.deliveryDate}</td>
                     <td data-label="Time">{o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</td>
                     <td data-label="Status">
-                      <select 
+                      <select
                         className={`status-select ${o.status.toLowerCase().replace(/\s+/g, '-')}`}
                         value={o.status}
                         onChange={(e) => {
@@ -1450,6 +1680,14 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
           </table>
         </div>
       </div>
+
+      {/* Fullscreen Image Lightbox */}
+      {fullscreenImage && (
+        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
+          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1471,7 +1709,7 @@ function SettingsSection({ user, logout }) {
             <p>{user.email}</p>
           </div>
         </div>
-        
+
         <div className="settings-group">
           <h4>Account</h4>
           <button className="settings-btn logout-action" onClick={logout}>
@@ -1483,8 +1721,8 @@ function SettingsSection({ user, logout }) {
           <h4>Notifications</h4>
           <div className="info-row">
             <span>Browser Alerts</span>
-            <span style={{ 
-              color: Notification.permission === 'granted' ? '#22c55e' : '#f59e0b', 
+            <span style={{
+              color: Notification.permission === 'granted' ? '#22c55e' : '#f59e0b',
               fontWeight: '700',
               fontSize: '0.9rem'
             }}>
