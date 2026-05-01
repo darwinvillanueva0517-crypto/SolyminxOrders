@@ -3,7 +3,7 @@ import './App.css';
 import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
+import { signInWithPopup, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, storage, auth, googleProvider } from "./firebase";
 
 const bouquetImages = {
@@ -68,28 +68,21 @@ function App() {
     return () => unsubscribe();
   }, []);
 
-  const isMobile = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent);
-
-  const login = () => {
-    if (isMobile) {
-      signInWithRedirect(auth, googleProvider);
-    } else {
-      signInWithPopup(auth, googleProvider).catch((error) => {
-        console.error("Login Error:", error);
+  const login = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      console.error("Login Error:", error);
+      if (error.code !== 'auth/popup-closed-by-user') {
         alert("Login failed: " + error.message);
-      });
+      }
     }
   };
   const logout = () => signOut(auth);
 
-  // Handle redirect result (for mobile login)
+  // Clear any stale redirect state from previous signInWithRedirect attempts
   useEffect(() => {
-    getRedirectResult(auth).catch((error) => {
-      if (error.code !== 'auth/no-auth-event') {
-        console.error("Redirect Login Error:", error);
-        alert("Login failed: " + error.message);
-      }
-    });
+    getRedirectResult(auth).catch(() => {});
   }, []);
 
   useEffect(() => {
