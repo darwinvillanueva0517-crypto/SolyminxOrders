@@ -41,6 +41,42 @@ const bouquetImages = {
   "Veto (4)": "Veto (4).jfif"
 };
 
+const bouquetPrices = {
+  "Soft Thumbelina Bouquet (1)": 500,
+  "Soft Thumbelina Bouquet (2)": 600,
+  "Soft Thumbelina Bouquet (3)": 1000,
+  "Soft Thumbelina Bouquet (4)": 1200,
+  "Veto (1)": 300,
+  "Veto (2)": 400,
+  "Veto (3)": 600,
+  "Veto (4)": 1000,
+  "Munchkin Bouquet (1)": 350,
+  "Munchkin Bouquet (2)": 500,
+  "Munchkin Bouquet (3)": 600,
+  "Munchkin Bouquet (4)": 600,
+  "Munchkin Bouquet (5)": 600,
+  "Munchkin Bouquet (6)": 600,
+  "Munchkin Bouquet (7)": 1200,
+  "Munchkin Bouquet (8)": 1500,
+  "Munchkin Bouquet (9)": 1500,
+  "Mallows Bouquet (1)": 500,
+  "Mallows Bouquet (2)": 599,
+  "Mochi Bouquet (1)": 250,
+  "Mochi Bouquet (2)": 199,
+  "Mochi Bouquet (3)": 500,
+  "Mochi Bouquet (4)": 699,
+  "Mochi Bouquet (5)": 799,
+  "Mochi Bouquet (6)": 999,
+  "Nala Bouquet": 999,
+  "Nami Bouquet (1)": 999,
+  "Nami Bouquet (2)": 1299,
+  "Nami Bouquet (3)": 500,
+  "Nami Bouquet (4)": 500,
+  "Nami Bouquet (5)": 500,
+  "Nami Bouquet (6)": 299,
+  "Nami Bouquet (7)": 399,
+};
+
 const formatTime = (timeStr) => {
   if (!timeStr) return '';
   const [hours, minutes] = timeStr.split(':');
@@ -363,7 +399,7 @@ function App() {
         )}
         {activeTab === 'list' && <OrderTable orders={orders} updateOrder={updateOrder} deleteOrder={deleteOrder} />}
         {activeTab === 'calendar' && <ScheduleView orders={orders} updateOrder={updateOrder} />}
-        {activeTab === 'settings' && <SettingsSection user={user} logout={logout} />}
+        {activeTab === 'settings' && <SettingsSection user={user} logout={logout} savings={savings} setSavings={updateSavings} orders={orders} expenses={expenses} />}
 
       </div>
     </div>
@@ -389,6 +425,14 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
   const bouquetsSoldThisMonth = monthSales.reduce((sum, o) => sum + (o.items?.length || 0), 0);
   const bouquetsSoldToday = todaysOrders.filter(o => o.status === 'Completed').reduce((sum, o) => sum + (o.items?.length || 0), 0);
 
+  // This week (Mon - Sun)
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1));
+  startOfWeek.setHours(0, 0, 0, 0);
+  const bouquetsSoldThisWeek = orders
+    .filter(o => o.status === 'Completed' && new Date(o.deliveryDate) >= startOfWeek)
+    .reduce((sum, o) => sum + (o.items?.length || 0), 0);
+
   const sortedPending = [...pendingOrders].sort((a, b) => {
     const dateDiff = new Date(a.deliveryDate) - new Date(b.deliveryDate);
     if (dateDiff !== 0) return dateDiff;
@@ -409,35 +453,76 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
         </div>
       </div>
 
+      {/* TODAY'S ORDERS - Big Featured Card */}
       <div className="featured-stat-container mb-20" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
-        <div className="stat-box featured">
-          <span className="stat-label">PENDING ORDERS</span>
-          <span className="stat-value">{pendingOrders.length}</span>
+        <div className="stat-box featured" style={{ padding: '24px', borderRadius: '20px' }}>
+          <span className="stat-label" style={{ fontSize: '0.7rem', letterSpacing: '2px', opacity: 0.85 }}>TODAY'S ORDERS</span>
+          <span className="stat-value" style={{ fontSize: '3.5rem', lineHeight: 1.1 }}>{todaysOrders.length}</span>
+
+          {/* Done / Left split bar */}
+          <div style={{ display: 'flex', gap: '10px', marginTop: '12px', marginBottom: '10px' }}>
+            <div style={{ flex: 1, background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status === 'Completed').length}</div>
+              <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>✅ DONE</div>
+            </div>
+            <div style={{ flex: 1, background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status !== 'Completed').length}</div>
+              <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>⏳ LEFT</div>
+            </div>
+          </div>
+
+          {/* Today's Progress Bar */}
+          <div style={{ marginBottom: '15px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', opacity: 0.9, marginBottom: '5px' }}>
+              <span>Daily Progress</span>
+              <span>{todaysOrders.length > 0 ? Math.round((todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100) : 0}%</span>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.2)', height: '8px', borderRadius: '10px', overflow: 'hidden' }}>
+              <div style={{ 
+                width: `${todaysOrders.length > 0 ? (todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100 : 0}%`, 
+                background: 'white', 
+                height: '100%', 
+                borderRadius: '10px',
+                transition: 'width 0.5s ease-out',
+                boxShadow: '0 0 10px rgba(255,255,255,0.5)'
+              }}></div>
+            </div>
+          </div>
+
           {nextOrderDate && (
-            <div className="next-order-badge">
-              <span>📅 Next:</span> {nextOrderDate === todayStr ? 'Today' : new Date(nextOrderDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-              {nextOrderTime && <span className="next-time"> · ⏰ {formatTime(nextOrderTime)}</span>}
+            <div style={{ fontSize: '0.78rem', opacity: 0.9, background: 'rgba(255,255,255,0.12)', borderRadius: '8px', padding: '6px 12px', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+              📅 Next: <strong>{nextOrderDate === todayStr ? 'Today' : new Date(nextOrderDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</strong>
+              {nextOrderTime && <span>· ⏰ {formatTime(nextOrderTime)}</span>}
             </div>
           )}
         </div>
       </div>
 
-      <div className="stats-row mb-30" style={{ marginTop: '30px' }}>
-        <div className="stat-box clickable" onClick={() => setActiveTab('calendar')}>
-          <span className="stat-label">Today's Orders</span>
-          <span className="stat-value amber">{todaysOrders.length}</span>
-          <p className="stat-hint" style={{ fontSize: '0.7rem' }}>✨ Click to view calendar</p>
+      {/* STATS ROW */}
+      <div className="stats-row mb-30" style={{ marginTop: '16px' }}>
+        {/* All Upcoming */}
+        <div className="stat-box clickable" onClick={() => setActiveTab('calendar')} style={{ position: 'relative', overflow: 'hidden' }}>
+          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>ALL UPCOMING</span>
+          <span className="stat-value amber" style={{ fontSize: '2.5rem' }}>{pendingOrders.length}</span>
+          <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>orders still pending</p>
+          <div style={{ position: 'absolute', bottom: '10px', right: '12px', fontSize: '1.4rem', opacity: 0.12 }}>🗂️</div>
         </div>
+
+        {/* Bouquets Sold */}
         <div className="stat-box">
-          <span className="stat-label">BOUQUETS SOLD</span>
-          <div className="dual-stat">
+          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>BOUQUETS SOLD</span>
+          <div className="dual-stat" style={{ marginTop: '8px' }}>
             <div className="stat-mini">
               <span className="mini-label">Today</span>
-              <span className="stat-value blue">{bouquetsSoldToday}</span>
+              <span className="stat-value blue" style={{ fontSize: '1.6rem' }}>{bouquetsSoldToday}</span>
             </div>
             <div className="stat-mini">
-              <span className="mini-label">This Month</span>
-              <span className="stat-value green">{bouquetsSoldThisMonth}</span>
+              <span className="mini-label">This Week</span>
+              <span className="stat-value green" style={{ fontSize: '1.6rem' }}>{bouquetsSoldThisWeek}</span>
+            </div>
+            <div className="stat-mini">
+              <span className="mini-label">Month</span>
+              <span className="stat-value" style={{ fontSize: '1.6rem', color: 'var(--primary)' }}>{bouquetsSoldThisMonth}</span>
             </div>
           </div>
         </div>
@@ -460,7 +545,12 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
                     <span className="time">{o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
                   </div>
                   <div className="timeline-info-col">
-                    <div className="customer-name">{o.customer}</div>
+                    <div className="customer-name">
+                      {o.customer} {o.username && <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 'normal' }}>({o.username})</span>}
+                      {o.status === 'Completed' && (
+                        <span style={{ marginLeft: '8px', fontSize: '0.7rem', background: '#22c55e', color: 'white', padding: '2px 8px', borderRadius: '20px', fontWeight: '600' }}>✓ Done</span>
+                      )}
+                    </div>
                     <div className="items-summary">{o.items?.join(', ')}</div>
                     <div className="area-label">📍 {o.area}</div>
                   </div>
@@ -479,9 +569,11 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
               <button className="close-modal" onClick={() => setSelectedOrder(null)}>×</button>
             </div>
             <div className="modal-body">
-              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
+              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer} {selectedOrder.username && <span style={{ color: 'var(--primary)' }}>({selectedOrder.username})</span>}</div>
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
+              <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
               <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
+              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> {selectedOrder.username}</div>}
               <div className="detail-row">
                 <strong>Items:</strong>
                 <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
@@ -681,20 +773,22 @@ function ScheduleView({ orders, updateOrder }) {
                   </div>
                   {dayOrders.length > 0 && (
                     <div className="day-indicators">
-                      {dayOrders.slice(0, 3).map((o, i) => {
-                        const isDimmedDot = filter !== 'All' && !(
-                          (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
-                          (filter === 'Completed' && o.status === 'Completed') ||
-                          (filter === 'Unpaid' && o.balance > 0)
-                        );
-                        return (
-                          <div key={i} className={`order-dot ${o.status === 'Completed' ? 'done-dot' : 'pending-dot'} ${isDimmedDot ? 'dimmed-dot' : ''}`}></div>
-                        );
-                      })}
-                      {dayOrders.length > 3 && <span className="more-indicator">+{dayOrders.length - 3}</span>}
+                      <span style={{
+                        fontSize: '0.7rem',
+                        fontWeight: '700',
+                        color: dayOrders.every(o => o.status === 'Completed') ? '#22c55e' : 'var(--primary)',
+                        background: dayOrders.every(o => o.status === 'Completed') ? 'rgba(34,197,94,0.12)' : 'rgba(244,114,182,0.12)',
+                        borderRadius: '20px',
+                        padding: '1px 6px',
+                        lineHeight: '1.4'
+                      }}>
+                        {dayOrders.filter(o => o.status !== 'Completed').length > 0
+                          ? `${dayOrders.filter(o => o.status !== 'Completed').length} left`
+                          : `✓ ${dayOrders.length}`}
+                      </span>
+                      {dayOrders.some(o => o.balance > 0) && <span className="unpaid-alert">💰</span>}
                     </div>
                   )}
-                  {dayOrders.some(o => o.balance > 0) && <span className="unpaid-alert">💰</span>}
                 </>
               )}
             </div>
@@ -944,9 +1038,11 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
               <button className="close-modal" onClick={() => setSelectedOrder(null)}>×</button>
             </div>
             <div className="modal-body">
-              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
+              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer} {selectedOrder.username && <span style={{ color: 'var(--primary)' }}>({selectedOrder.username})</span>}</div>
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
+              <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
               <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
+              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> {selectedOrder.username}</div>}
               <div className="detail-row">
                 <strong>Items:</strong>
                 <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
@@ -1016,10 +1112,14 @@ const createDefaultForm = () => {
   return {
     customer: '',
     contact: '',
+    username: '',
     area: '',
     landmark: '',
+    deliveryMethod: 'Lalamove',
     platform: 'Messenger',
     items: [''],
+    isCustomized: false,
+    customDescription: '',
     addOns: '',
     payment: 'Downpayment',
     balance: '',
@@ -1082,16 +1182,31 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     }
   }, [formData.payment, formData.total]);
 
+  const calcTotalFromItems = (items) => {
+    return items.reduce((sum, item) => sum + (bouquetPrices[item] || 0), 0);
+  };
+
   const handleItemChange = (idx, value) => {
     const newItems = [...formData.items];
     newItems[idx] = value;
-    setFormData({ ...formData, items: newItems });
+    const newTotal = calcTotalFromItems(newItems);
+    setFormData(prev => ({ 
+      ...prev, 
+      items: newItems,
+      total: newTotal > 0 ? newTotal : prev.total
+    }));
   };
 
   const addItem = () => setFormData({ ...formData, items: [...formData.items, ''] });
   const removeItem = (idx) => {
     if (formData.items.length > 1) {
-      setFormData({ ...formData, items: formData.items.filter((_, i) => i !== idx) });
+      const newItems = formData.items.filter((_, i) => i !== idx);
+      const newTotal = calcTotalFromItems(newItems);
+      setFormData(prev => ({ 
+        ...prev, 
+        items: newItems,
+        total: newTotal > 0 ? newTotal : prev.total
+      }));
     }
   };
 
@@ -1203,6 +1318,10 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
               <input type="text" placeholder="09XXXXXXXXX" value={formData.contact} onChange={e => setFormData({ ...formData, contact: e.target.value })} />
             </div>
             <div className="input-group">
+              <label>Username / Handle (Optional)</label>
+              <input type="text" placeholder="@tiktok_user" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} />
+            </div>
+            <div className="input-group">
               <label>Contacted via</label>
               <select value={formData.platform} onChange={e => setFormData({ ...formData, platform: e.target.value })}>
                 <option value="Messenger">Messenger</option>
@@ -1215,6 +1334,15 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
             <div className="input-group">
               <label>Delivery Area</label>
               <input required type="text" placeholder="Enter delivery address..." value={formData.area} onChange={e => setFormData({ ...formData, area: e.target.value })} />
+            </div>
+            <div className="input-group">
+              <label>🚚 Delivery Method</label>
+              <select value={formData.deliveryMethod} onChange={e => setFormData({ ...formData, deliveryMethod: e.target.value })}>
+                <option value="Lalamove">🛵 Lalamove</option>
+                <option value="Home Pick-up">🏠 Home Pick-up</option>
+                <option value="Meet-up">🤝 Meet-up</option>
+                <option value="Own Delivery">🚗 Own Delivery</option>
+              </select>
             </div>
             <div className="input-group">
               <label>Landmark (Optional)</label>
@@ -1233,15 +1361,49 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
 
         <section className="form-section">
           <h4>💐 Bouquets Selection</h4>
+
+          {/* Customized toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', padding: '12px 16px', background: formData.isCustomized ? 'rgba(244,114,182,0.1)' : '#f9fafb', borderRadius: '12px', border: `2px solid ${formData.isCustomized ? 'var(--primary)' : 'transparent'}`, cursor: 'pointer' }}
+            onClick={() => setFormData({ ...formData, isCustomized: !formData.isCustomized })}
+          >
+            <input
+              type="checkbox"
+              id="isCustomized"
+              checked={formData.isCustomized}
+              onChange={e => setFormData({ ...formData, isCustomized: e.target.checked })}
+              style={{ width: '18px', height: '18px', accentColor: 'var(--primary)', cursor: 'pointer' }}
+              onClick={e => e.stopPropagation()}
+            />
+            <label htmlFor="isCustomized" style={{ cursor: 'pointer', fontWeight: '600', color: formData.isCustomized ? 'var(--primary)' : 'var(--text)' }}>
+              🎨 Customized Bouquet
+            </label>
+            {formData.isCustomized && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No need to choose a bouquet name</span>}
+          </div>
+
+          {formData.isCustomized && (
+            <div className="input-group" style={{ marginBottom: '12px' }}>
+              <label>Custom Bouquet Description</label>
+              <input
+                type="text"
+                placeholder="e.g. Pink and white mix, sunflowers, dried flowers..."
+                value={formData.customDescription || ''}
+                onChange={e => setFormData({ ...formData, customDescription: e.target.value })}
+              />
+            </div>
+          )}
+
+          {/* Always show bouquet list — optional when customized */}
           <div className="items-list">
             {formData.items.map((item, idx) => (
               <div key={idx} className="item-row">
                 <div className="input-group flex-1" style={{ position: 'relative' }}>
-                  <label>Bouquet Name {formData.items.length > 1 ? `#${idx + 1}` : ''}</label>
+                  <label>
+                    {formData.isCustomized ? `Additional Bouquet #${idx + 1} (Optional)` : `Bouquet Name ${formData.items.length > 1 ? `#${idx + 1}` : ''}`}
+                  </label>
                   <input
-                    required
+                    required={!formData.isCustomized}
                     type="text"
-                    placeholder="e.g. Mochi Bouquet (2)"
+                    placeholder={formData.isCustomized ? 'Add extra bouquet (optional)' : 'e.g. Mochi Bouquet (2)'}
                     value={item}
                     onChange={e => handleItemChange(idx, e.target.value)}
                     onFocus={() => setFocusedItemIdx(idx)}
@@ -1444,7 +1606,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
   const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
   const netEarnings = grossEarned - totalExpenses;
   const pendingRevenue = orders.reduce((sum, o) => sum + parseFloat(o.balance || 0), 0);
-  const progress = Math.min(100, (savings.current / savings.target) * 100);
+  const progress = Math.min(100, (netEarnings / savings.target) * 100);
 
   const [expenseForm, setExpenseForm] = useState({ amount: '', description: '' });
 
@@ -1503,15 +1665,13 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
               if (newGoal && !isNaN(newGoal)) setSavings({ ...savings, target: parseInt(newGoal) });
             }}>Change Goal</button>
           </div>
-          <p className="savings-amounts">₱{savings.current.toLocaleString()} <span>/ ₱{savings.target.toLocaleString()}</span></p>
+          <p className="savings-amounts">₱{netEarnings.toLocaleString()} <span>/ ₱{savings.target.toLocaleString()}</span></p>
           <div className="progress-container">
             <div className="progress-bar" style={{ width: `${progress}%` }}></div>
           </div>
           <p className="progress-label">{Math.round(progress)}% of goal reached</p>
-          <div className="savings-controls">
-            <button className="add-btn" onClick={() => setSavings({ ...savings, current: savings.current + 100 })}>+ ₱100</button>
-            <button className="add-btn" onClick={() => setSavings({ ...savings, current: savings.current + 500 })}>+ ₱500</button>
-            <button className="add-btn" onClick={() => setSavings({ ...savings, current: savings.current + 1000 })}>+ ₱1,000</button>
+          <div className="savings-hint">
+            <small style={{ color: '#6b7280', fontSize: '0.8rem' }}>* This is automatically updated based on your Net Earnings.</small>
           </div>
         </div>
 
@@ -1719,7 +1879,35 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
 }
 
 // --- Settings Section ---
-function SettingsSection({ user, logout }) {
+function SettingsSection({ user, logout, savings, setSavings, orders, expenses }) {
+  const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Solyminx');
+  const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
+  const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState(savings?.target || 5000);
+  const [saved, setSaved] = useState(false);
+
+  const saveShopInfo = () => {
+    localStorage.setItem('shopName', shopName);
+    localStorage.setItem('shopAddress', shopAddress);
+    localStorage.setItem('shopContact', shopContact);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const saveGoal = () => {
+    if (!isNaN(goalInput) && goalInput > 0) {
+      setSavings({ ...savings, target: parseInt(goalInput) });
+      setEditingGoal(false);
+    }
+  };
+
+  const totalOrders = orders?.length || 0;
+  const pendingOrders = orders?.filter(o => o.status === 'Pending Orders').length || 0;
+  const completedOrders = orders?.filter(o => o.status === 'Completed').length || 0;
+  const totalExpenses = expenses?.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0) || 0;
+  const grossEarned = orders?.reduce((sum, o) => sum + (parseFloat(o.total || 0) - parseFloat(o.balance || 0)), 0) || 0;
+
   return (
     <div className="fade-in settings-container">
       <div className="settings-header">
@@ -1727,24 +1915,115 @@ function SettingsSection({ user, logout }) {
         <p className="subtitle">Manage your account and preferences</p>
       </div>
 
+      {/* Profile */}
       <div className="card settings-card">
         <div className="settings-user-info">
           <img src={user.photoURL} alt={user.displayName} />
           <div>
             <h3>{user.displayName}</h3>
             <p>{user.email}</p>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Google Account</span>
           </div>
         </div>
-
-        <div className="settings-group">
-          <h4>Account</h4>
+        <div className="settings-group" style={{ marginTop: '15px' }}>
           <button className="settings-btn logout-action" onClick={logout}>
             <span>🚪</span> Sign Out
           </button>
         </div>
+      </div>
 
+      {/* Shop Info */}
+      <div className="card settings-card">
         <div className="settings-group">
-          <h4>Notifications</h4>
+          <h4>🏪 Shop Information</h4>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+            This info appears in your app header and order summaries.
+          </p>
+          <div className="input-group" style={{ marginBottom: '12px' }}>
+            <label>Shop Name</label>
+            <input
+              type="text"
+              value={shopName}
+              onChange={e => setShopName(e.target.value)}
+              placeholder="e.g. Solyminx Flowers"
+            />
+          </div>
+          <div className="input-group" style={{ marginBottom: '12px' }}>
+            <label>Address / Location</label>
+            <input
+              type="text"
+              value={shopAddress}
+              onChange={e => setShopAddress(e.target.value)}
+              placeholder="e.g. Caloocan City"
+            />
+          </div>
+          <div className="input-group" style={{ marginBottom: '15px' }}>
+            <label>Contact Number</label>
+            <input
+              type="text"
+              value={shopContact}
+              onChange={e => setShopContact(e.target.value)}
+              placeholder="e.g. 09XXXXXXXXX"
+            />
+          </div>
+          <button
+            className="settings-btn"
+            style={{ background: saved ? '#22c55e' : 'var(--primary)', color: 'white' }}
+            onClick={saveShopInfo}
+          >
+            {saved ? '✓ Saved!' : '💾 Save Shop Info'}
+          </button>
+        </div>
+      </div>
+
+      {/* Savings Goal */}
+      <div className="card settings-card">
+        <div className="settings-group">
+          <h4>🎯 Savings Goal</h4>
+          <div className="info-row" style={{ marginBottom: '10px' }}>
+            <span>Current Goal</span>
+            <strong style={{ color: 'var(--primary)' }}>₱{(savings?.target || 0).toLocaleString()}</strong>
+          </div>
+          <div className="info-row" style={{ marginBottom: '15px' }}>
+            <span>Net Earnings (Progress)</span>
+            <strong style={{ color: '#22c55e' }}>₱{grossEarned.toFixed(2)}</strong>
+          </div>
+          <div style={{ background: '#f1f2f6', borderRadius: '10px', height: '10px', marginBottom: '10px', overflow: 'hidden' }}>
+            <div style={{
+              width: `${Math.min(100, (grossEarned / (savings?.target || 5000)) * 100)}%`,
+              background: 'linear-gradient(90deg, var(--primary), #a855f7)',
+              height: '100%',
+              borderRadius: '10px',
+              transition: 'width 0.5s ease'
+            }} />
+          </div>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+            {Math.round(Math.min(100, (grossEarned / (savings?.target || 5000)) * 100))}% of your goal reached
+          </p>
+          {editingGoal ? (
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <input
+                type="number"
+                value={goalInput}
+                onChange={e => setGoalInput(e.target.value)}
+                style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '2px solid var(--primary)', fontSize: '1rem' }}
+                placeholder="Enter new goal"
+              />
+              <button className="settings-btn" style={{ background: 'var(--primary)', color: 'white', whiteSpace: 'nowrap' }} onClick={saveGoal}>Save</button>
+              <button className="settings-btn" style={{ background: '#f1f2f6' }} onClick={() => setEditingGoal(false)}>Cancel</button>
+            </div>
+          ) : (
+            <button className="settings-btn" onClick={() => { setGoalInput(savings?.target || 5000); setEditingGoal(true); }}>
+              ✏️ Change Goal
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Notifications */}
+      <div className="card settings-card">
+        <div className="settings-group">
+          <h4>🔔 Notifications</h4>
           <div className="info-row">
             <span>Browser Alerts</span>
             <span style={{
@@ -1755,8 +2034,8 @@ function SettingsSection({ user, logout }) {
               {Notification.permission === 'granted' ? '🟢 ENABLED' : '🟠 DISABLED'}
             </span>
           </div>
-          <p className="hint" style={{ marginTop: '8px', textAlign: 'left' }}>
-            You will receive a notification 30 minutes before every upcoming order delivery.
+          <p className="hint" style={{ marginTop: '8px', textAlign: 'left', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+            Get notified 30 minutes before every upcoming delivery.
           </p>
           {Notification.permission !== 'granted' && (
             <button className="settings-btn mt-10" onClick={() => {
@@ -1768,25 +2047,31 @@ function SettingsSection({ user, logout }) {
             </button>
           )}
         </div>
+      </div>
 
+      {/* Data Summary */}
+      <div className="card settings-card">
         <div className="settings-group">
-          <h4>App Info</h4>
-          <div className="info-row">
-            <span>App Name</span>
-            <span>Solyminx</span>
-          </div>
-          <div className="info-row">
-            <span>Version</span>
-            <span>1.0.0-beta</span>
-          </div>
-          <div className="info-row">
-            <span>Platform</span>
-            <span>Responsive Web App</span>
-          </div>
-          <div className="info-row">
-            <span>Developer</span>
-            <span style={{ fontWeight: '700', color: 'var(--primary)' }}>Darwin Jr. C. Villanueva</span>
-          </div>
+          <h4>📊 Data Summary</h4>
+          <div className="info-row"><span>Total Orders</span><strong>{totalOrders}</strong></div>
+          <div className="info-row"><span>Pending Orders</span><strong style={{ color: '#f59e0b' }}>{pendingOrders}</strong></div>
+          <div className="info-row"><span>Completed Orders</span><strong style={{ color: '#22c55e' }}>{completedOrders}</strong></div>
+          <div className="info-row"><span>Total Expenses Logged</span><strong style={{ color: '#ef4444' }}>₱{totalExpenses.toFixed(2)}</strong></div>
+          <div className="info-row"><span>Gross Earned</span><strong style={{ color: '#22c55e' }}>₱{grossEarned.toFixed(2)}</strong></div>
+          <div className="info-row"><span>Net Earnings</span><strong style={{ color: 'var(--primary)' }}>₱{(grossEarned - totalExpenses).toFixed(2)}</strong></div>
+        </div>
+      </div>
+
+      {/* App Info */}
+      <div className="card settings-card">
+        <div className="settings-group">
+          <h4>ℹ️ App Info</h4>
+          <div className="info-row"><span>App Name</span><span>Solyminx</span></div>
+          <div className="info-row"><span>Version</span><span>1.0.0-beta</span></div>
+          <div className="info-row"><span>Platform</span><span>Responsive Web App</span></div>
+          <div className="info-row"><span>Image Hosting</span><span>Cloudinary</span></div>
+          <div className="info-row"><span>Database</span><span>Firebase Firestore</span></div>
+          <div className="info-row"><span>Developer</span><span style={{ fontWeight: '700', color: 'var(--primary)' }}>Darwin Jr. C. Villanueva</span></div>
         </div>
       </div>
     </div>
