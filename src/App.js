@@ -1157,27 +1157,28 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
           const docId = await savePromise;
           if (!docId) return;
 
-          console.log("Uploading image to Cloudinary in background...");
-          const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
-          const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET;
+            console.log("Uploading image to Cloudinary in background...");
+            // Use env variables if available, otherwise fallback to hardcoded values
+            const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
+            const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
           
-          const fd = new FormData();
-          fd.append('file', referenceImageFile);
-          fd.append('upload_preset', uploadPreset);
+            const fd = new FormData();
+            fd.append('file', referenceImageFile);
+            fd.append('upload_preset', uploadPreset);
 
-          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-            method: 'POST',
-            body: fd
-          });
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+              method: 'POST',
+              body: fd
+            });
 
-          const data = await response.json();
-          if (data.secure_url) {
-            await onUpdate(docId, { referenceImage: data.secure_url });
-            console.log("Background upload complete!");
-          } else {
-            console.error("Cloudinary Error Details:", data.error?.message || data);
-            alert("Cloudinary Error: " + (data.error?.message || JSON.stringify(data)));
-          }
+            const data = await response.json();
+            if (data.secure_url) {
+              await onUpdate(docId, { referenceImage: data.secure_url });
+              console.log("Background upload complete!");
+            } else {
+              console.error("Cloudinary Error Details:", data.error?.message || data);
+              alert("Cloudinary Error: " + (data.error?.message || JSON.stringify(data)));
+            }
         }
       } catch (err) {
         console.error("Background save/upload error:", err);
