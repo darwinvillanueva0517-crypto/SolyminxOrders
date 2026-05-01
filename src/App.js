@@ -1113,75 +1113,73 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (isSubmitting) return;
 
+    // 1. Instant UI Feedback (Zero Delay)
     setIsSubmitting(true);
     isSubmittingRef.current = true;
+    
+    // Capture data immediately
+    const { referenceImageFile, ...orderData } = formData;
+    const isEditing = !!editingOrder;
+    const orderId = editingOrder?.id;
 
-    try {
-      const { referenceImageFile, referenceImagePreview, ...orderData } = formData;
+    // 2. Prepare for background work
+    // Sanitize numeric values
+    orderData.total = parseFloat(orderData.total) || 0;
+    orderData.balance = parseFloat(orderData.balance) || 0;
+    orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
+    delete orderData.referenceImagePreview; // Clean up
 
-      // Sanitize numeric values
-      orderData.total = parseFloat(orderData.total) || 0;
-      orderData.balance = parseFloat(orderData.balance) || 0;
-      orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
+    // 3. Update UI state to "Saved" instantly
+    setSubmitted(true);
+    setFormData(createDefaultForm());
+    if (isEditing) setEditingOrder(null);
+    setIsSubmitting(false);
+    isSubmittingRef.current = false;
 
-      // Start saving immediately (fire and forget)
-      const savePromise = editingOrder 
-        ? onUpdate(editingOrder.id, orderData).then(() => editingOrder.id)
-        : onAdd(orderData);
+    // 4. Redirect immediately
+    setTimeout(() => {
+      setSubmitted(false);
+      setActiveTab('dashboard');
+    }, 200);
 
-      // Upload image in the background and update the document later
-      if (referenceImageFile) {
-        savePromise.then(async (docId) => {
-          if (!docId) return; 
-          try {
-            console.log("Uploading image to Cloudinary...");
-            const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
-            const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET;
-            
-            const formData = new FormData();
-            formData.append('file', referenceImageFile);
-            formData.append('upload_preset', uploadPreset);
+    // 5. Fire off the actual saving in the background (Non-blocking)
+    setTimeout(async () => {
+      try {
+        const savePromise = isEditing 
+          ? onUpdate(orderId, orderData).then(() => orderId)
+          : onAdd(orderData);
 
-            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-              method: 'POST',
-              body: formData
-            });
+        if (referenceImageFile) {
+          const docId = await savePromise;
+          if (!docId) return;
 
-            const data = await response.json();
-            if (data.secure_url) {
-              await onUpdate(docId, { referenceImage: data.secure_url });
-              console.log("Cloudinary upload complete!");
-            } else {
-              console.error("Cloudinary upload failed:", data);
-            }
-          } catch (imgError) {
-            console.error("Background image upload failed:", imgError);
+          console.log("Uploading image to Cloudinary in background...");
+          const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
+          const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET;
+          
+          const fd = new FormData();
+          fd.append('file', referenceImageFile);
+          fd.append('upload_preset', uploadPreset);
+
+          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+            method: 'POST',
+            body: fd
+          });
+
+          const data = await response.json();
+          if (data.secure_url) {
+            await onUpdate(docId, { referenceImage: data.secure_url });
+            console.log("Background upload complete!");
           }
-        }).catch(err => console.error("Save failed before image upload:", err));
-      } else {
-        savePromise.catch(err => console.error("Background save error:", err));
+        }
+      } catch (err) {
+        console.error("Background save/upload error:", err);
       }
-
-      // UI is instant
-      setIsSubmitting(false);
-      isSubmittingRef.current = false;
-      setSubmitted(true);
-      setFormData(createDefaultForm());
-
-      setTimeout(() => {
-        setSubmitted(false);
-        setActiveTab('dashboard');
-      }, 1000);
-    } catch (error) {
-      console.error('Submission failed:', error);
-      alert('Failed to save order: ' + error.message);
-      setIsSubmitting(false);
-      isSubmittingRef.current = false;
-    }
+    }, 0);
   };
 
   return (
