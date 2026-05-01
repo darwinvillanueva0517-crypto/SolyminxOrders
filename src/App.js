@@ -2,9 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
-import { db, storage, auth, googleProvider } from "./firebase";
+import { db, auth, googleProvider } from "./firebase";
 
 const bouquetImages = {
   "Mallows Bouquet (1)": "Mallows bouquet (1).jfif",
@@ -158,15 +157,16 @@ function App() {
   const addOrder = async (newOrder) => {
     if (!user) return;
     try {
-      await addDoc(collection(db, "orders"), {
+      const docRef = await addDoc(collection(db, "orders"), {
         ...newOrder,
         status: 'Pending Orders',
         createdAt: new Date().toISOString(),
         uid: user.uid
       });
+      return docRef.id;
     } catch (e) {
       console.error("Error adding document: ", e);
-      throw e; // Re-throw so OrderForm can catch it
+      throw e; 
     }
   };
 
@@ -1121,43 +1121,61 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     isSubmittingRef.current = true;
 
     try {
-      let referenceImage = null;
-
-      if (formData.referenceImageFile) {
-        const fileRef = ref(storage, `references/${Date.now()}_${formData.referenceImageFile.name}`);
-        await uploadBytes(fileRef, formData.referenceImageFile);
-        referenceImage = await getDownloadURL(fileRef);
-      }
-
       const { referenceImageFile, referenceImagePreview, ...orderData } = formData;
-      if (referenceImage) orderData.referenceImage = referenceImage;
 
       // Sanitize numeric values
       orderData.total = parseFloat(orderData.total) || 0;
       orderData.balance = parseFloat(orderData.balance) || 0;
       orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
 
-      // Fire and forget
-      if (editingOrder) {
-        onUpdate(editingOrder.id, orderData).catch(err => console.error("Background update error:", err));
+      // Start saving immediately (fire and forget)
+      const savePromise = editingOrder 
+        ? onUpdate(editingOrder.id, orderData).then(() => editingOrder.id)
+        : onAdd(orderData);
+
+      // Upload image in the background and update the document later
+      if (referenceImageFile) {
+        savePromise.then(async (docId) => {
+          if (!docId) return; 
+          try {
+            console.log("Uploading image to Cloudinary...");
+            const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME;
+            const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET;
+            
+            const formData = new FormData();
+            formData.append('file', referenceImageFile);
+            formData.append('upload_preset', uploadPreset);
+
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+              method: 'POST',
+              body: formData
+            });
+
+            const data = await response.json();
+            if (data.secure_url) {
+              await onUpdate(docId, { referenceImage: data.secure_url });
+              console.log("Cloudinary upload complete!");
+            } else {
+              console.error("Cloudinary upload failed:", data);
+            }
+          } catch (imgError) {
+            console.error("Background image upload failed:", imgError);
+          }
+        }).catch(err => console.error("Save failed before image upload:", err));
       } else {
-        onAdd(orderData).catch(err => console.error("Background save error:", err));
+        savePromise.catch(err => console.error("Background save error:", err));
       }
 
+      // UI is instant
       setIsSubmitting(false);
       isSubmittingRef.current = false;
       setSubmitted(true);
       setFormData(createDefaultForm());
-      if (editingOrder) setEditingOrder(null);
 
-      // Faster redirect to dashboard (only if user hasn't manually switched tabs)
       setTimeout(() => {
         setSubmitted(false);
-        setActiveTab(currentTab => {
-          if (currentTab === 'orders') return 'dashboard';
-          return currentTab;
-        });
-      }, 500);
+        setActiveTab('dashboard');
+      }, 1000);
     } catch (error) {
       console.error('Submission failed:', error);
       alert('Failed to save order: ' + error.message);
