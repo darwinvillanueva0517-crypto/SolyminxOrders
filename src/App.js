@@ -3,7 +3,7 @@ import './App.css';
 import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { signInWithPopup, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
+import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, storage, auth, googleProvider } from "./firebase";
 
 const bouquetImages = {
@@ -79,11 +79,6 @@ function App() {
     }
   };
   const logout = () => signOut(auth);
-
-  // Clear any stale redirect state from previous signInWithRedirect attempts
-  useEffect(() => {
-    getRedirectResult(auth).catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!user) {
