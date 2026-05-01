@@ -1174,6 +1174,9 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
           if (data.secure_url) {
             await onUpdate(docId, { referenceImage: data.secure_url });
             console.log("Background upload complete!");
+          } else {
+            console.error("Cloudinary Error Details:", data.error?.message || data);
+            alert("Cloudinary Error: " + (data.error?.message || JSON.stringify(data)));
           }
         }
       } catch (err) {
