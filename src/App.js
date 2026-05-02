@@ -1238,6 +1238,148 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedItemIdx, setFocusedItemIdx] = useState(null);
   const isSubmittingRef = useRef(false);
+  
+  const [magicPasteText, setMagicPasteText] = useState('');
+
+  const handleMagicPaste = (e) => {
+    e.preventDefault();
+    const text = magicPasteText;
+    if (!text) return;
+
+    const parsed = { ...formData };
+    
+    const extract = (regex) => {
+      const match = text.match(regex);
+      return match ? match[1].trim() : null;
+    };
+
+    const cleanText = text.split(/💰 MODE OF PAYMENT/i)[0].trim();
+
+    let name = extract(/(?:Customer )?Name:\s*([^\n]+)/i);
+    if (name) parsed.customer = name;
+
+    let contact = extract(/Contact (?:Number|No):?\s*([^\n]+)/i);
+    if (contact) parsed.contact = contact;
+
+    let address = extract(/(?:Delivery Address|Meet-up Location|Meetup Location|Pickup\/delivery|Delivery Address Location)[^:]*:\s*([^\n]+)/i);
+    if (address) {
+      if (address.toLowerCase().includes('pick up') || address.toLowerCase() === 'pickup') {
+        parsed.deliveryMethod = 'Home Pick-up';
+        parsed.area = '';
+      } else {
+        parsed.area = address;
+        parsed.deliveryMethod = 'Lalamove';
+      }
+    }
+
+    let dateStr = extract(/(?:Date|Date of Delivery|Preferred time & date)[^:]*:\s*([^\n]+)/i);
+    if (dateStr) {
+      dateStr = dateStr.replace(/\.$/, ''); 
+      if (dateStr.toLowerCase().includes('tomorrow')) {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      } else {
+        let toParse = dateStr.split(/ at /i)[0]; 
+        if (!/\d{4}/.test(toParse)) {
+          toParse += `, ${new Date().getFullYear()}`;
+        }
+        try {
+          const d = new Date(toParse);
+          if (!isNaN(d.getTime())) {
+            parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          }
+        } catch(err) {}
+      }
+    }
+
+    let time = extract(/(?:Preferred )?Time(?: & date)?[^:]*:\s*([^\n]+)/i);
+    if (!time && dateStr && dateStr.toLowerCase().includes(' at ')) {
+       time = dateStr.split(/ at /i)[1];
+    }
+    
+    if (time) {
+      const timeStr = time.toLowerCase();
+      if (timeStr.includes('anytime')) {
+        parsed.preferredTime = '';
+      } else {
+        let hrs = 0;
+        let mins = 0;
+        let isPM = timeStr.includes('pm') || timeStr.includes('p.m') || timeStr.includes('afternoon') || timeStr.includes('evening');
+        let isAM = timeStr.includes('am') || timeStr.includes('a.m') || timeStr.includes('morning');
+        let isNN = timeStr.includes('nn') || timeStr.includes('noon');
+        
+        const numMatch = timeStr.match(/(\d+)(?::(\d+))?/);
+        if (numMatch) {
+          hrs = parseInt(numMatch[1], 10);
+          mins = numMatch[2] ? parseInt(numMatch[2], 10) : 0;
+          
+          if ((isPM || isNN) && hrs < 12) hrs += 12;
+          if (isAM && hrs === 12) hrs = 0;
+          if (isNN && hrs === 12) hrs = 12;
+          
+          parsed.preferredTime = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+        }
+      }
+    }
+
+    const msgMatch = cleanText.match(/Message for Card:\s*(.*)/is);
+    if (msgMatch) {
+      let msgPart = msgMatch[1].trim();
+      if (msgPart.toLowerCase().includes('ako nalang') || msgPart === '') {
+        parsed.message = '';
+      } else {
+        parsed.message = msgPart;
+      }
+    }
+
+    if (!name && !contact && !address) {
+      const lines = cleanText.split('\n').map(l => l.trim()).filter(l => l !== '');
+      if (lines.length >= 4 && !cleanText.toLowerCase().includes('customer name')) {
+        parsed.customer = lines[0];
+        parsed.contact = lines[1];
+        parsed.area = lines[2];
+        
+        let toParse = lines[3];
+        if (!/\d{4}/.test(toParse) && !toParse.toLowerCase().includes('tomorrow')) {
+          toParse += `, ${new Date().getFullYear()}`;
+        }
+        if (lines[3].toLowerCase().includes('tomorrow')) {
+          const d = new Date();
+          d.setDate(d.getDate() + 1);
+          parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        } else {
+          try {
+            const d = new Date(toParse);
+            if (!isNaN(d.getTime())) {
+               parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+          } catch(err) {}
+        }
+
+        if (lines[4]) {
+          const tStr = lines[4].toLowerCase();
+          let hrs = 0;
+          let mins = 0;
+          let isPM = tStr.includes('pm') || tStr.includes('p.m') || tStr.includes('afternoon') || tStr.includes('evening');
+          let isAM = tStr.includes('am') || tStr.includes('a.m') || tStr.includes('morning');
+          let isNN = tStr.includes('nn') || tStr.includes('noon');
+          const tMatch = tStr.match(/(\d+)(?::(\d+))?/);
+          if (tMatch) {
+            hrs = parseInt(tMatch[1], 10);
+            mins = tMatch[2] ? parseInt(tMatch[2], 10) : 0;
+            if ((isPM || isNN) && hrs < 12) hrs += 12;
+            if (isAM && hrs === 12) hrs = 0;
+            if (isNN && hrs === 12) hrs = 12;
+            parsed.preferredTime = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+          }
+        }
+      }
+    }
+
+    setFormData(parsed);
+    setMagicPasteText('');
+  };
 
 
 
@@ -1397,6 +1539,40 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
   return (
     <div className="fade-in">
       <h2>{editingOrder ? 'Edit Order' : 'New Order'}</h2>
+      
+      {!editingOrder && (
+        <div className="card magic-paste-section mb-20" style={{ background: '#fdf4ff', border: '1px dashed #f472b6', padding: '15px' }}>
+          <h4 style={{ color: '#be185d', marginBottom: '10px' }}>✨ Magic Paste</h4>
+          <p style={{ fontSize: '0.85rem', color: '#831843', marginBottom: '10px' }}>
+            Paste the customer's order form here, then click "Extract" to auto-fill the boxes!
+          </p>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+            <textarea
+              style={{ flex: 1, minHeight: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #fbcfe8', outline: 'none' }}
+              placeholder="Paste the order form text here..."
+              value={magicPasteText}
+              onChange={(e) => setMagicPasteText(e.target.value)}
+            />
+            <button
+              onClick={handleMagicPaste}
+              disabled={!magicPasteText.trim()}
+              style={{
+                background: magicPasteText.trim() ? '#db2777' : '#f9a8d4',
+                color: 'white',
+                border: 'none',
+                padding: '10px 15px',
+                borderRadius: '8px',
+                cursor: magicPasteText.trim() ? 'pointer' : 'not-allowed',
+                fontWeight: 'bold',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              Extract ✨
+            </button>
+          </div>
+        </div>
+      )}
+
       <form className="card order-form" onSubmit={handleSubmit}>
 
         <section className="form-section">
