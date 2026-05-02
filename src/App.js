@@ -38,7 +38,8 @@ const bouquetImages = {
   "Veto (1)": "Veto (1).jfif",
   "Veto (2)": "Veto (2.jfif",
   "Veto (3)": "Veto (3.jfif",
-  "Veto (4)": "Veto (4).jfif"
+  "Veto (4)": "Veto (4).jfif",
+  "Spring Thumbelina Bouquet (1)": "Spring Thumbelina bouquet (1).jfif"
 };
 
 const bouquetPrices = {
@@ -75,6 +76,7 @@ const bouquetPrices = {
   "Nami Bouquet (5)": 500,
   "Nami Bouquet (6)": 299,
   "Nami Bouquet (7)": 399,
+  "Spring Thumbelina Bouquet (1)": 1000,
 };
 
 const formatTime = (timeStr) => {
@@ -620,6 +622,11 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
               )}
 
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
+              {selectedOrder.customDescription && (
+                <div style={{ marginTop: '10px', padding: '10px', background: 'rgba(244,114,182,0.05)', border: '1px dashed var(--primary)', borderRadius: '10px', fontSize: '0.9rem' }}>
+                  <strong>🎨 Flowers:</strong> {selectedOrder.customDescription}
+                </div>
+              )}
               <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
 
               <div className="detail-row">
@@ -664,6 +671,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
               <div className="detail-row"><strong>Payment:</strong> {selectedOrder.payment}</div>
 
               <div className="detail-row"><strong>Total:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
+              <div className="detail-row"><strong>Amount Received:</strong> ₱{parseFloat(selectedOrder.amountReceived || (selectedOrder.total - selectedOrder.balance) || 0).toFixed(2)}</div>
               <div className="detail-row"><strong>Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
               {selectedOrder.message && <div className="detail-row"><strong>Message:</strong> "{selectedOrder.message}"</div>}
 
@@ -943,6 +951,12 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                             <div className="detail-row"><span className="detail-label">Placed:</span> {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'N/A'}</div>
                             {o.addOns && o.addOns !== 'None' && <div className="detail-row"><span className="detail-label">Add-ons:</span> {o.addOns}</div>}
                             {o.message && <div className="detail-quote">"{o.message}"</div>}
+                            {o.customDescription && <div className="detail-row"><span className="detail-label">🎨 Flowers:</span> {o.customDescription}</div>}
+                            {o.notes && (
+                              <div className="detail-row" style={{ marginTop: '5px', padding: '8px', background: '#fffbeb', borderRadius: '8px', border: '1px solid #fde68a', color: '#92400e' }}>
+                                <span className="detail-label">📝 Notes:</span> {o.notes}
+                              </div>
+                            )}
                             {o.referenceImage && (
                               <div className="detail-row mt-10" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                                 <span className="detail-label" style={{ width: 'auto' }}>Client Reference Image:</span>
@@ -1020,6 +1034,7 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
   const filteredOrders = sortedOrders.filter(o => {
     const s = searchTerm.toLowerCase();
     return o.customer.toLowerCase().includes(s) ||
+      (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
       (o.landmark && o.landmark.toLowerCase().includes(s)) ||
@@ -1154,7 +1169,23 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
               <div className="detail-row"><strong>Preferred Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
               <div className="detail-row"><strong>Payment Status:</strong> {selectedOrder.payment}</div>
               <div className="detail-row"><strong>Total Amount:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
+              <div className="detail-row"><strong>Amount Received:</strong> ₱{parseFloat(selectedOrder.amountReceived || (selectedOrder.total - selectedOrder.balance) || 0).toFixed(2)}</div>
               <div className="detail-row"><strong>Remaining Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
+              
+              {selectedOrder.customDescription && (
+                <div style={{ marginTop: '15px', padding: '12px', background: 'rgba(244,114,182,0.05)', border: '1px dashed var(--primary)', borderRadius: '10px' }}>
+                  <strong>🎨 Flowers Description:</strong><br />
+                  <span style={{ fontSize: '0.9rem' }}>{selectedOrder.customDescription}</span>
+                </div>
+              )}
+
+              {selectedOrder.notes && (
+                <div style={{ marginTop: '12px', padding: '12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', color: '#92400e' }}>
+                  <strong>📝 Notes:</strong><br />
+                  <span style={{ fontSize: '0.9rem' }}>{selectedOrder.notes}</span>
+                </div>
+              )}
+
               <div className="detail-row" style={{ marginTop: '10px', padding: '8px', background: '#f9fafb', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 📅 <strong>Order Placed On:</strong> {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : 'N/A'}
               </div>
@@ -1206,6 +1237,7 @@ const createDefaultForm = () => {
     customDescription: '',
     addOns: '',
     payment: 'Downpayment',
+    amountReceived: '',
     balance: '',
     total: '',
     message: '',
@@ -1390,6 +1422,7 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     "Nala Bouquet",
     "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)",
     "Soft Thumbelina Bouquet (1)", "Soft Thumbelina Bouquet (2)", "Soft Thumbelina Bouquet (3)", "Soft Thumbelina Bouquet (4)",
+    "Spring Thumbelina Bouquet (1)",
     "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)"
   ];
 
@@ -1402,12 +1435,16 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
   };
 
   useEffect(() => {
-    if (formData.payment === 'Downpayment' && formData.total > 0) {
-      setFormData(prev => ({ ...prev, balance: prev.total * 0.5 }));
-    } else if (formData.payment === 'Fully Paid') {
+    const total = parseFloat(formData.total) || 0;
+    // If amountReceived is empty, default to 50% of total for calculation
+    const received = formData.amountReceived === '' ? (total * 0.5) : (parseFloat(formData.amountReceived) || 0);
+
+    if (formData.payment === 'Fully Paid') {
       setFormData(prev => ({ ...prev, balance: 0 }));
+    } else {
+      setFormData(prev => ({ ...prev, balance: Math.max(0, total - received) }));
     }
-  }, [formData.payment, formData.total]);
+  }, [formData.payment, formData.total, formData.amountReceived]);
 
   const calcTotalFromItems = (items) => {
     return items.reduce((sum, item) => sum + (bouquetPrices[item] || 0), 0);
@@ -1773,14 +1810,6 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
           <h4>💳 Payment</h4>
           <div className="form-grid">
             <div className="input-group">
-              <label>Total Price (₱)</label>
-              <input type="number" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: e.target.value })} />
-            </div>
-            <div className="input-group">
-              <label>Delivery Fee (₱) (Optional)</label>
-              <input type="number" min="0" value={formData.deliveryFee} onChange={e => setFormData({ ...formData, deliveryFee: e.target.value })} />
-            </div>
-            <div className="input-group">
               <label>Payment Status</label>
               <select value={formData.payment} onChange={e => setFormData({ ...formData, payment: e.target.value })}>
                 <option>Downpayment</option>
@@ -1789,15 +1818,36 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
               </select>
             </div>
             <div className="input-group">
+              <label>Total Price (₱)</label>
+              <input type="number" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: e.target.value })} />
+            </div>
+            <div className="input-group">
+              <label>Delivery Fee (₱) (Optional)</label>
+              <input type="number" min="0" value={formData.deliveryFee} onChange={e => setFormData({ ...formData, deliveryFee: e.target.value })} />
+            </div>
+            <div className="input-group">
+              <label>Amount Received / Downpayment (₱)</label>
+              <input 
+                type="number" 
+                step="0.01" 
+                min="0" 
+                placeholder="Optional (Defaults to 50%)" 
+                value={formData.amountReceived} 
+                onChange={e => setFormData({ ...formData, amountReceived: e.target.value })} 
+              />
+              {formData.amountReceived === '' && formData.total > 0 && <span className="hint">Using 50% default: ₱{(parseFloat(formData.total) * 0.5).toFixed(2)}</span>}
+            </div>
+            <div className="input-group">
               <label>Remaining Balance (₱)</label>
               <input
+                readOnly
                 type="number"
                 step="0.01"
                 min="0"
                 value={formData.balance}
-                onChange={e => setFormData({ ...formData, balance: e.target.value })}
+                style={{ background: '#f8fafc', color: '#64748b' }}
               />
-              {formData.payment === 'Downpayment' && <span className="hint">Auto-calculated to 50%</span>}
+              <span className="hint">Auto-computed (Total - Received)</span>
             </div>
           </div>
         </section>
@@ -1817,6 +1867,7 @@ function HistorySection({ orders, deleteOrder, revertOrder }) {
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
     return o.customer.toLowerCase().includes(s) ||
+      (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
@@ -1890,6 +1941,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
     return o.customer.toLowerCase().includes(s) ||
+      (o.username && o.username.toLowerCase().includes(s)) ||
       o.deliveryDate.includes(s) ||
       o.payment.toLowerCase().includes(s) ||
       o.status.toLowerCase().includes(s);
@@ -2113,7 +2165,7 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
                     <td data-label="Placed" style={{ fontSize: '0.8rem' }}>{o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'N/A'}</td>
                     <td data-label="Customer">
                       <div style={{ fontWeight: '600' }}>{o.customer}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{o.contact} · {o.platform || 'Messenger'}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{o.contact} · {o.platform || 'Messenger'} {o.username && `· @${o.username}`}</div>
                     </td>
                     <td data-label="Items">
                       <div style={{ maxWidth: '200px', fontSize: '0.8rem' }}>{o.items?.join(', ')}</div>
