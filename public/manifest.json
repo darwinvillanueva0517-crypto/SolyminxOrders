@@ -1,6 +1,6 @@
 {
-  "short_name": "Solyminx Orders",
-  "name": "Solyminx Orders Application",
+  "short_name": "Solyminx",
+  "name": "Solyminx Orders",
   "icons": [
     {
       "src": "favicon.ico",
@@ -8,7 +8,7 @@
       "type": "image/x-icon"
     },
     {
-      "src": "logo192.png",
+      "src": "Logo.png",
       "type": "image/png",
       "sizes": "192x192"
     },
@@ -20,6 +20,7 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "orientation": "portrait",
+  "theme_color": "#ff6b8b",
+  "background_color": "#fffafa"
 }

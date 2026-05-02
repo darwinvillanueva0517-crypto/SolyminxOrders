@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import imageCompression from 'browser-image-compression';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where, deleteField } from "firebase/firestore";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 
@@ -139,7 +139,7 @@ function App() {
       if (docSnap.exists()) {
         setSavings(docSnap.data());
       } else {
-        setDoc(doc(db, "settings", user.uid), { current: 1500, target: 5000 });
+        setDoc(doc(db, "settings", user.uid), { current: 1500, target: 5000, notes: {} });
       }
     });
 
@@ -271,6 +271,24 @@ function App() {
     await setDoc(doc(db, "settings", user.uid), newSavings);
   };
 
+  const saveCalendarNote = async (dateStr, text) => {
+    if (!user) return;
+    try {
+      if (!text.trim()) {
+        await setDoc(doc(db, "settings", user.uid), {
+          notes: { [dateStr]: deleteField() }
+        }, { merge: true });
+      } else {
+        await setDoc(doc(db, "settings", user.uid), {
+          notes: { [dateStr]: text }
+        }, { merge: true });
+      }
+    } catch (e) {
+      console.error("Error saving calendar note: ", e);
+      alert("Error saving note. Please try again.");
+    }
+  };
+
   if (loading) return (
     <div className="loading-screen">
       <div className="loading-spinner"></div>
@@ -398,7 +416,7 @@ function App() {
           />
         )}
         {activeTab === 'list' && <OrderTable orders={orders} updateOrder={updateOrder} deleteOrder={deleteOrder} />}
-        {activeTab === 'calendar' && <ScheduleView orders={orders} updateOrder={updateOrder} />}
+        {activeTab === 'calendar' && <ScheduleView orders={orders} updateOrder={updateOrder} calendarNotes={savings?.notes || {}} saveCalendarNote={saveCalendarNote} />}
         {activeTab === 'settings' && <SettingsSection user={user} logout={logout} savings={savings} setSavings={updateSavings} orders={orders} expenses={expenses} />}
 
       </div>
@@ -510,14 +528,14 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
 
         {/* Bouquets Sold */}
         <div className="stat-box">
-          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>BOUQUETS SOLD</span>
+          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>BOUQUETS SOLD THIS:</span>
           <div className="dual-stat" style={{ marginTop: '8px' }}>
             <div className="stat-mini">
-              <span className="mini-label">Today</span>
+              <span className="mini-label">Day</span>
               <span className="stat-value blue" style={{ fontSize: '1.6rem' }}>{bouquetsSoldToday}</span>
             </div>
             <div className="stat-mini">
-              <span className="mini-label">This Week</span>
+              <span className="mini-label">Week</span>
               <span className="stat-value green" style={{ fontSize: '1.6rem' }}>{bouquetsSoldThisWeek}</span>
             </div>
             <div className="stat-mini">
@@ -546,9 +564,10 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
                   </div>
                   <div className="timeline-info-col">
                     <div className="customer-name">
-                      {o.customer} {o.username && <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 'normal' }}>({o.username})</span>}
+                      <span className="customer-name-text">{o.customer}</span>
+                      {o.username && <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 'normal' }}> ({o.username})</span>}
                       {o.status === 'Completed' && (
-                        <span style={{ marginLeft: '8px', fontSize: '0.7rem', background: '#22c55e', color: 'white', padding: '2px 8px', borderRadius: '20px', fontWeight: '600' }}>✓ Done</span>
+                        <span className="done-badge">✓ Done</span>
                       )}
                     </div>
                     <div className="items-summary">{o.items?.join(', ')}</div>
@@ -569,11 +588,40 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
               <button className="close-modal" onClick={() => setSelectedOrder(null)}>×</button>
             </div>
             <div className="modal-body">
-              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer} {selectedOrder.username && <span style={{ color: 'var(--primary)' }}>({selectedOrder.username})</span>}</div>
+              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
+              {selectedOrder.username && (
+                <div className="detail-row">
+                  <strong>Username:</strong>{' '}
+                  <span style={{ color: 'var(--primary)', fontWeight: '700' }}>@{selectedOrder.username}</span>
+                </div>
+              )}
+              <div className="detail-row">
+                <strong>Contacted via:</strong>{' '}
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: '#f0f4ff',
+                  color: '#3b5998',
+                  padding: '2px 10px',
+                  borderRadius: '20px',
+                  fontWeight: '700',
+                  fontSize: '0.85rem'
+                }}>
+                  {selectedOrder.platform === 'Facebook' ? '📘' :
+                   selectedOrder.platform === 'Instagram' ? '📸' :
+                   selectedOrder.platform === 'Walk-in' ? '🚶' :
+                   selectedOrder.platform === 'Shopee' ? '🛍️' : '💬'}
+                  {' '}{selectedOrder.platform || 'Messenger'}
+                </span>
+              </div>
+              {selectedOrder.contact && (
+                <div className="detail-row"><strong>Contact #:</strong> {selectedOrder.contact}</div>
+              )}
+
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
               <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
-              <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
-              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> {selectedOrder.username}</div>}
+
               <div className="detail-row">
                 <strong>Items:</strong>
                 <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
@@ -598,7 +646,23 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
                 </ul>
               </div>
               <div className="detail-row"><strong>Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
+              {selectedOrder.notes && (
+                <div style={{
+                  marginTop: '12px',
+                  padding: '12px 14px',
+                  background: '#fffbeb',
+                  border: '1.5px solid #fde68a',
+                  borderRadius: '12px',
+                  fontSize: '0.9rem',
+                  color: '#92400e',
+                  lineHeight: '1.5'
+                }}>
+                  <strong style={{ display: 'block', marginBottom: '4px', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#b45309' }}>📝 Notes</strong>
+                  {selectedOrder.notes}
+                </div>
+              )}
               <div className="detail-row"><strong>Payment:</strong> {selectedOrder.payment}</div>
+
               <div className="detail-row"><strong>Total:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
               <div className="detail-row"><strong>Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
               {selectedOrder.message && <div className="detail-row"><strong>Message:</strong> "{selectedOrder.message}"</div>}
@@ -646,7 +710,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
 }
 
 // --- Schedule View (Calendar) ---
-function ScheduleView({ orders, updateOrder }) {
+function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNote }) {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // Fix: Use local date instead of UTC to avoid "wrong day" issues
@@ -658,6 +722,8 @@ function ScheduleView({ orders, updateOrder }) {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [fullscreenImage, setFullscreenImage] = useState(null);
+  const [dayNote, setDayNote] = useState('');
+  const [isSavingNote, setIsSavingNote] = useState(false);
 
   // Swipe handling
   const [touchStart, setTouchStart] = useState(null);
@@ -705,6 +771,8 @@ function ScheduleView({ orders, updateOrder }) {
   const handleDayClick = (day, dateStr) => {
     if (!day) return;
     setSelectedDate(dateStr);
+    const existingNote = calendarNotes[dateStr];
+    setDayNote(existingNote ? existingNote : '');
     setShowModal(true);
   };
 
@@ -767,24 +835,27 @@ function ScheduleView({ orders, updateOrder }) {
             >
               {day && (
                 <>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', position: 'relative' }}>
                     <span className="day-number">{day}</span>
                     {isToday && <span className="today-label">TODAY</span>}
+                    {calendarNotes[dateStr] && (
+                      <>
+                        <div className="calendar-full-note">
+                          📝 {calendarNotes[dateStr]}
+                        </div>
+                        <span className="calendar-note-icon">📝</span>
+                      </>
+                    )}
                   </div>
                   {dayOrders.length > 0 && (
                     <div className="day-indicators">
-                      <span style={{
-                        fontSize: '0.7rem',
-                        fontWeight: '700',
+                      <span className="day-count-badge" style={{
                         color: dayOrders.every(o => o.status === 'Completed') ? '#22c55e' : 'var(--primary)',
                         background: dayOrders.every(o => o.status === 'Completed') ? 'rgba(34,197,94,0.12)' : 'rgba(244,114,182,0.12)',
-                        borderRadius: '20px',
-                        padding: '1px 6px',
-                        lineHeight: '1.4'
                       }}>
                         {dayOrders.filter(o => o.status !== 'Completed').length > 0
-                          ? `${dayOrders.filter(o => o.status !== 'Completed').length} left`
-                          : `✓ ${dayOrders.length}`}
+                          ? `${dayOrders.filter(o => o.status !== 'Completed').length}↑`
+                          : `✓${dayOrders.length}`}
                       </span>
                       {dayOrders.some(o => o.balance > 0) && <span className="unpaid-alert">💰</span>}
                     </div>
@@ -806,6 +877,37 @@ function ScheduleView({ orders, updateOrder }) {
             </div>
 
             <div className="day-modal-body">
+              <div className="day-note-section mb-20" style={{ background: '#fff', borderRadius: '12px', padding: '15px', border: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text)' }}>📝 Day Notes</label>
+                  <button 
+                    onClick={async () => {
+                      setIsSavingNote(true);
+                      await saveCalendarNote(selectedDate, dayNote);
+                      setIsSavingNote(false);
+                    }}
+                    style={{ 
+                      background: isSavingNote ? '#ccc' : 'var(--primary)', 
+                      color: 'white', 
+                      border: 'none', 
+                      padding: '4px 12px', 
+                      borderRadius: '8px', 
+                      fontSize: '0.75rem',
+                      cursor: 'pointer'
+                    }}
+                    disabled={isSavingNote}
+                  >
+                    {isSavingNote ? 'Saving...' : 'Save Note'}
+                  </button>
+                </div>
+                <textarea
+                  value={dayNote}
+                  onChange={e => setDayNote(e.target.value)}
+                  placeholder="Add a reminder or note for this day..."
+                  style={{ width: '100%', minHeight: '60px', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.9rem', resize: 'vertical' }}
+                />
+              </div>
+
               {selectedDayOrders.length === 0 ? (
                 <p className="hint" style={{ fontSize: '1rem', color: 'var(--primary)', fontWeight: '600', textAlign: 'center', padding: '40px 20px' }}>✨ Open for Bookings! Perfect time to accept new orders.</p>
               ) : (
@@ -826,27 +928,9 @@ function ScheduleView({ orders, updateOrder }) {
                             <span className="item-flowers">💐 {o.items?.join(', ')}</span>
                           </div>
                           <div className="item-status" onClick={e => e.stopPropagation()}>
-                            <select
-                              className={`status-select ${o.status.toLowerCase().includes('pending') ? 'pending' : o.status.toLowerCase()}`}
-                              value={o.status}
-                              onChange={(e) => {
-                                const newStatus = e.target.value;
-                                const updates = { status: newStatus };
-                                if (newStatus === 'Completed') {
-                                  updates.balance = 0;
-                                  updates.payment = 'Fully Paid';
-                                  updates.previousBalance = o.balance;
-                                  updates.previousPayment = o.payment;
-                                } else if (newStatus === 'Pending Orders' && o.status === 'Completed') {
-                                  updates.balance = o.previousBalance !== undefined ? o.previousBalance : (o.total / 2);
-                                  updates.payment = o.previousPayment || 'Downpayment';
-                                }
-                                updateOrder(o.id, updates);
-                              }}
-                            >
-                              <option value="Pending Orders">Pending Orders</option>
-                              <option value="Completed">Completed</option>
-                            </select>
+                            <span className={`status-pill ${o.status.toLowerCase().replace(/\s+/g, '-')}`} style={{ padding: '4px 8px', fontSize: '0.75rem' }}>
+                              {o.status === 'Completed' ? '✓ Completed' : 'Pending'}
+                            </span>
                           </div>
                         </div>
                         {isExpanded && (
@@ -1127,6 +1211,7 @@ const createDefaultForm = () => {
     message: '',
     deliveryDate: todayStr,
     preferredTime: '',
+    notes: '',
     deliveryFee: '',
     referenceImageFile: null,
     referenceImagePreview: null
@@ -1246,6 +1331,14 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     orderData.total = parseFloat(orderData.total) || 0;
     orderData.balance = parseFloat(orderData.balance) || 0;
     orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
+    
+    // Create a unified timestamp for automated notifications
+    if (orderData.deliveryDate && orderData.preferredTime) {
+      orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
+    } else {
+      orderData.dueTimestamp = null;
+    }
+
     delete orderData.referenceImagePreview; // Clean up
 
     // 3. Update UI state to "Saved" instantly
@@ -1318,10 +1411,6 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
               <input type="text" placeholder="09XXXXXXXXX" value={formData.contact} onChange={e => setFormData({ ...formData, contact: e.target.value })} />
             </div>
             <div className="input-group">
-              <label>Username / Handle (Optional)</label>
-              <input type="text" placeholder="@tiktok_user" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} />
-            </div>
-            <div className="input-group">
               <label>Contacted via</label>
               <select value={formData.platform} onChange={e => setFormData({ ...formData, platform: e.target.value })}>
                 <option value="Messenger">Messenger</option>
@@ -1332,8 +1421,8 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
               </select>
             </div>
             <div className="input-group">
-              <label>Delivery Area</label>
-              <input required type="text" placeholder="Enter delivery address..." value={formData.area} onChange={e => setFormData({ ...formData, area: e.target.value })} />
+              <label>Username / Handle (Optional)</label>
+              <input type="text" placeholder="@tiktok_user" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} />
             </div>
             <div className="input-group">
               <label>🚚 Delivery Method</label>
@@ -1344,10 +1433,22 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
                 <option value="Own Delivery">🚗 Own Delivery</option>
               </select>
             </div>
+
+            <div className="input-group">
+              <label>Delivery Area {formData.deliveryMethod === 'Home Pick-up' && <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.8rem' }}>(Optional)</span>}</label>
+              <input
+                required={formData.deliveryMethod !== 'Home Pick-up'}
+                type="text"
+                placeholder={formData.deliveryMethod === 'Home Pick-up' ? 'Leave blank for pick-up at shop' : 'Enter delivery address...'}
+                value={formData.area}
+                onChange={e => setFormData({ ...formData, area: e.target.value })}
+              />
+            </div>
             <div className="input-group">
               <label>Landmark (Optional)</label>
               <input type="text" placeholder="e.g. Near church, red gate" value={formData.landmark} onChange={e => setFormData({ ...formData, landmark: e.target.value })} />
             </div>
+
             <div className="input-group">
               <label>Delivery Date</label>
               <input required type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} />
@@ -1355,6 +1456,30 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
             <div className="input-group">
               <label>Preferred Time (Optional)</label>
               <input type="time" value={formData.preferredTime} onChange={e => setFormData({ ...formData, preferredTime: e.target.value })} />
+            </div>
+            <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+              <label>📝 Notes (Optional)</label>
+              <textarea
+                placeholder="e.g. Handle with care, fragile. Customer will call before delivery..."
+                value={formData.notes || ''}
+                onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                rows={3}
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  border: '1.5px solid #eee',
+                  borderRadius: '10px',
+                  fontFamily: 'Outfit, sans-serif',
+                  fontSize: '0.95rem',
+                  resize: 'vertical',
+                  outline: 'none',
+                  transition: 'border-color 0.2s',
+                  color: 'var(--text)',
+                  background: '#fafafa'
+                }}
+                onFocus={e => e.target.style.borderColor = 'var(--primary-light)'}
+                onBlur={e => e.target.style.borderColor = '#eee'}
+              />
             </div>
           </div>
         </section>

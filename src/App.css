@@ -19,6 +19,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -645,6 +646,8 @@ button {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   margin-bottom: 24px;
+  width: 100%;
+  overflow: hidden;
 }
 
 .calendar-day-label {
@@ -658,8 +661,11 @@ button {
 
 .calendar-cell {
   aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   border-radius: 12px;
-  padding: 8px;
+  padding: 6px 4px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -667,7 +673,6 @@ button {
   transition: var(--transition);
   border: 1px solid transparent;
   position: relative;
-  /* For the unpaid alert positioning */
 }
 
 .unpaid-alert {
@@ -710,6 +715,38 @@ button {
   margin-top: -2px;
 }
 
+.calendar-full-note {
+  font-size: 0.65rem;
+  line-height: 1.2;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 4px;
+  border-radius: 4px;
+  margin-top: 4px;
+  width: 95%;
+  text-align: left;
+  word-break: break-word;
+  white-space: pre-wrap;
+  display: block;
+}
+
+.calendar-note-icon {
+  position: absolute;
+  top: -2px;
+  right: -8px;
+  font-size: 0.65rem;
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .calendar-full-note {
+    display: none;
+  }
+  .calendar-note-icon {
+    display: block;
+  }
+}
+
 
 
 .day-number {
@@ -720,8 +757,10 @@ button {
 
 .day-indicators {
   display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  width: 100%;
 }
 
 .order-dot {
@@ -1477,7 +1516,7 @@ button {
   backdrop-filter: blur(4px);
   z-index: 2000;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
 }
 
@@ -1485,11 +1524,12 @@ button {
   background: var(--bg);
   width: 100%;
   max-width: 600px;
-  height: 85vh;
-  border-radius: 24px 24px 0 0;
+  height: auto;
+  max-height: 85vh;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
 
 .day-modal-header {
@@ -2401,7 +2441,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 20px;
+    padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(12px);
     position: sticky;
@@ -2430,8 +2470,8 @@ button {
     right: 0;
     top: auto;
     width: 100%;
-    height: 70px;
-    padding: 0 10px;
+    height: calc(70px + env(safe-area-inset-bottom));
+    padding: 0 10px env(safe-area-inset-bottom);
     flex-direction: row;
     justify-content: space-around;
     align-items: center;
@@ -2441,7 +2481,7 @@ button {
     border-top: 1px solid var(--glass-border);
     z-index: 1000;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
-    border-radius: 16px 16px 0 0;
+    border-radius: 20px 20px 0 0;
   }
 
   .desktop-title,
@@ -2480,7 +2520,7 @@ button {
   }
 
   .main-content {
-    padding: 20px 16px 100px 16px;
+    padding: 20px 16px calc(100px + env(safe-area-inset-bottom)) 16px;
   }
 
   .main-content h2 {
@@ -2541,30 +2581,37 @@ button {
   }
 
   .calendar-grid {
-    padding: 8px;
-    gap: 4px;
+    padding: 6px;
+    gap: 3px;
   }
 
   .calendar-cell {
-    padding: 4px;
-    border-radius: 8px;
+    padding: 3px 2px;
+    border-radius: 6px;
+    overflow: hidden;
   }
 
   .day-number {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+
+  .today-label {
+    font-size: 0.45rem;
   }
 
   .day-indicators {
-    gap: 2px;
+    gap: 1px;
+    margin-top: 1px;
   }
 
   .order-dot {
-    width: 5px;
-    height: 5px;
+    width: 4px;
+    height: 4px;
   }
 
   .more-indicator {
-    font-size: 0.55rem;
+    font-size: 0.5rem;
   }
 
   /* Orders List Mobile */
@@ -2587,12 +2634,27 @@ button {
     width: 100% !important;
     max-width: 100% !important;
     height: auto;
-    max-height: 85vh;
-    border-radius: 24px 24px 0 0 !important;
+    max-height: 90vh;
+    border-radius: 30px 30px 0 0 !important;
     margin: 0;
     position: fixed;
     bottom: 0;
     overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15) !important;
+  }
+
+  .day-modal-content::before {
+    content: '';
+    width: 40px;
+    height: 5px;
+    background: #e0e0e0;
+    border-radius: 10px;
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
   }
 
   .day-modal-header {
@@ -2645,6 +2707,30 @@ button {
     font-size: 0.55rem;
     display: none;
     /* Hide email to save more space */
+  }
+
+  /* Prevent iOS zoom on focus */
+  input, 
+  select, 
+  textarea,
+  .search-input-field,
+  .status-select {
+    font-size: 16px !important;
+  }
+
+  .nav-button:active {
+    transform: scale(0.95);
+    background: rgba(255, 107, 139, 0.05) !important;
+  }
+
+  .customer-name-text {
+    max-width: 120px;
+  }
+
+  .day-count-badge {
+    font-size: 0.55rem;
+    padding: 1px 3px;
+    line-height: 1.2;
   }
 }
 
@@ -2958,6 +3044,42 @@ button {
   font-weight: 700;
   font-size: 1rem;
   color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  row-gap: 4px;
+}
+
+.customer-name-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.done-badge {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  background: #22c55e;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.day-count-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  border-radius: 20px;
+  padding: 1px 5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  display: block;
+  max-width: 100%;
 }
 
 .timeline-info-col .items-summary {
