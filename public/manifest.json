@@ -3,18 +3,18 @@
   "name": "Solyminx Orders",
   "icons": [
     {
-      "src": "solyminx orders logo square.png",
+      "src": "1by1 logo orders app.png",
       "sizes": "64x64 32x32 24x24 16x16",
       "type": "image/png"
     },
     {
-      "src": "Solyminx orders logo.png",
+      "src": "1by1 logo orders app.png",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "Solyminx orders logo.png",
+      "src": "1by1 logo orders app.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
