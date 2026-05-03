@@ -613,7 +613,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
                   {selectedOrder.platform === 'Facebook' ? '📘' :
                    selectedOrder.platform === 'Instagram' ? '📸' :
                    selectedOrder.platform === 'Walk-in' ? '🚶' :
-                   selectedOrder.platform === 'Shopee' ? '🛍️' : '💬'}
+                   selectedOrder.platform === 'Shopee' ? '🛍️' :
+                   selectedOrder.platform === 'TikTok' ? '🎵' : '💬'}
                   {' '}{selectedOrder.platform || 'Messenger'}
                 </span>
               </div>
@@ -945,6 +946,27 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                           <div className="scheduled-item-details fade-in">
                             <div className="detail-row"><span className="detail-label">Area:</span> {o.area} {o.landmark && <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>· {o.landmark}</span>}</div>
                             <div className="detail-row"><span className="detail-label">Contact:</span> {o.contact || 'N/A'}</div>
+                            <div className="detail-row">
+                              <span className="detail-label">Contacted via:</span>{' '}
+                              <span style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                background: '#f0f4ff',
+                                color: '#3b5998',
+                                padding: '2px 10px',
+                                borderRadius: '20px',
+                                fontWeight: '700',
+                                fontSize: '0.85rem'
+                              }}>
+                                {o.platform === 'Facebook' ? '📘' :
+                                 o.platform === 'Instagram' ? '📸' :
+                                 o.platform === 'Walk-in' ? '🚶' :
+                                 o.platform === 'Shopee' ? '🛍️' :
+                                 o.platform === 'TikTok' ? '🎵' : '💬'}
+                                {' '}{o.platform || 'Messenger'}
+                              </span>
+                            </div>
                             <div className="detail-row"><span className="detail-label">Preferred Time:</span> {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</div>
                             <div className="detail-row"><span className="detail-label">Balance:</span> ₱{parseFloat(o.balance).toFixed(2)} {o.balance > 0 && '⚠️'}</div>
                             <div className="detail-row"><span className="detail-label">Delivery Fee:</span> ₱{parseFloat(o.deliveryFee || 0).toFixed(2)}</div>
@@ -1141,7 +1163,28 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
               <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
               <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
               <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
-              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> {selectedOrder.username}</div>}
+              <div className="detail-row">
+                <strong>Contacted via:</strong>{' '}
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: '#f0f4ff',
+                  color: '#3b5998',
+                  padding: '2px 10px',
+                  borderRadius: '20px',
+                  fontWeight: '700',
+                  fontSize: '0.85rem'
+                }}>
+                  {selectedOrder.platform === 'Facebook' ? '📘' :
+                   selectedOrder.platform === 'Instagram' ? '📸' :
+                   selectedOrder.platform === 'Walk-in' ? '🚶' :
+                   selectedOrder.platform === 'Shopee' ? '🛍️' :
+                   selectedOrder.platform === 'TikTok' ? '🎵' : '💬'}
+                  {' '}{selectedOrder.platform || 'Messenger'}
+                </span>
+              </div>
+              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> <span style={{ color: 'var(--primary)', fontWeight: '700' }}>@{selectedOrder.username}</span></div>}
               <div className="detail-row">
                 <strong>Items:</strong>
                 <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
