@@ -88,6 +88,402 @@ const formatTime = (timeStr) => {
   return `${h12}:${minutes} ${ampm}`;
 };
 
+// --- Secure Context Clipboard Helper ---
+const safeCopyToClipboard = (text) => {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text);
+  } else {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-9999px";
+    textArea.style.top = "0";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      const successful = document.execCommand('copy');
+      document.body.removeChild(textArea);
+      return successful ? Promise.resolve() : Promise.reject(new Error('Copy command failed'));
+    } catch (err) {
+      document.body.removeChild(textArea);
+      return Promise.reject(err);
+    }
+  }
+};
+
+// --- Order Detail Modal Component ---
+function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage }) {
+  const receiptRef = useRef(null);
+  const [isCopying, setIsCopying] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  if (!order) return null;
+
+  const copyTextFallback = () => {
+    const shopName = localStorage.getItem('shopName') || 'Solyminx Flower Shop';
+    const showAddress = localStorage.getItem('showAddressInReceipt') !== 'false';
+    const showContact = localStorage.getItem('showContactInReceipt') !== 'false';
+    const addressLine = (showAddress && localStorage.getItem('shopAddress')) ? `\nADDRESS: ${localStorage.getItem('shopAddress')}` : '';
+    const contactLine = (showContact && localStorage.getItem('shopContact')) ? `\nCONTACT: ${localStorage.getItem('shopContact')}` : '';
+    
+    const text = `
+---------------------------
+${shopName.toUpperCase()}
+---------------------------${addressLine}${contactLine}
+CUSTOMER: ${order.customer}
+VIA: ${order.platform || 'Messenger'}
+${order.contact ? `CONTACT: ${order.contact}` : ''}
+DATE: ${order.deliveryDate}
+TIME: ${order.preferredTime ? formatTime(order.preferredTime) : 'ANYTIME'}
+---------------------------
+ITEMS:
+${order.items?.map(it => {
+  const name = typeof it === 'string' ? it : it.name;
+  const details = typeof it === 'object' && it.details ? ` (${it.details})` : '';
+  return `- ${name}${details}`;
+}).join('\n')}
+---------------------------
+TOTAL: ₱${parseFloat(order.total).toFixed(2)}
+BALANCE: ₱${parseFloat(order.balance).toFixed(2)}
+---------------------------
+THANK YOU FOR YOUR ORDER!
+`;
+    safeCopyToClipboard(text.trim()).then(() => {
+      alert('Receipt details copied as text.');
+    }).catch(err => {
+      console.error('Text copy failed:', err);
+      alert('Failed to copy. Please try again or use a secure connection (HTTPS).');
+    });
+  };
+
+  const copyReceiptToClipboard = async () => {
+    if (!receiptRef.current) return;
+    if (typeof window.html2canvas !== 'function') {
+      copyTextFallback();
+      return;
+    }
+
+    setIsCopying(true);
+    try {
+      const canvas = await window.html2canvas(receiptRef.current, {
+        useCORS: true,
+        scale: 2,
+        backgroundColor: '#ffffff',
+        logging: false
+      });
+      
+      canvas.toBlob(async (blob) => {
+        try {
+          if (!navigator.clipboard || !window.ClipboardItem) {
+            throw new Error('Clipboard Image API not available');
+          }
+          const data = [new ClipboardItem({ [blob.type]: blob })];
+          await navigator.clipboard.write(data);
+          alert('Receipt copied to clipboard as image! 📸');
+        } catch (err) {
+          console.error('Clipboard image error:', err);
+          alert('Image copy requires a secure connection (HTTPS). Copying as text instead...');
+          copyTextFallback();
+        } finally {
+          setIsCopying(false);
+        }
+      });
+    } catch (err) {
+      console.error('html2canvas error:', err);
+      copyTextFallback();
+      setIsCopying(false);
+    }
+  };
+
+  const downloadReceiptAsImage = async () => {
+    if (!receiptRef.current) return;
+    if (typeof window.html2canvas !== 'function') {
+      alert("Still loading image engine... please try again in a second.");
+      return;
+    }
+
+    setIsDownloading(true);
+    try {
+      const canvas = await window.html2canvas(receiptRef.current, {
+        useCORS: true,
+        scale: 3, // Even higher quality for download
+        backgroundColor: '#ffffff',
+        logging: false
+      });
+      
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = image;
+      link.download = `Receipt-${order.customer.replace(/\s+/g, '_')}-${order.deliveryDate}.png`;
+      link.click();
+    } catch (err) {
+      console.error('Download error:', err);
+      alert('Failed to download image. Opening print dialog instead.');
+      window.print();
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return (
+    <div className="receipt-modal-overlay fade-in no-print-overlay" onClick={onClose}>
+      <div className="receipt-content" onClick={e => e.stopPropagation()}>
+        <button className="receipt-close no-print" onClick={onClose}>×</button>
+        
+        {viewPreference === 'receipt' ? (
+          <div className="receipt-paper print-content" ref={receiptRef}>
+            <div className="receipt-header">
+              <div className="receipt-shop-name">Solyminx Flower Shop</div>
+              <div className="receipt-shop-sub">{new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+              {( (localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) || (localStorage.getItem('showContactInReceipt') !== 'false' && localStorage.getItem('shopContact'))) && (
+                <div style={{ marginTop: '8px', borderTop: '1px dotted #ccc', paddingTop: '8px' }}>
+                  {(localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) && <div className="receipt-shop-sub">{localStorage.getItem('shopAddress')}</div>}
+                  {(localStorage.getItem('showContactInReceipt') !== 'false' && localStorage.getItem('shopContact')) && <div className="receipt-shop-sub">📞 {localStorage.getItem('shopContact')}</div>}
+                </div>
+              )}
+            </div>
+
+            <div className="receipt-divider"></div>
+
+            <div className="receipt-section">
+              <div className="receipt-section-title">Customer Info</div>
+              <div className="receipt-row"><strong>NAME:</strong> {order.customer}</div>
+              {order.username && <div className="receipt-row"><strong>USER:</strong> @{order.username}</div>}
+              <div className="receipt-row"><strong>VIA:</strong> {order.platform || 'Messenger'}</div>
+              {order.contact && <div className="receipt-row"><strong>TEL:</strong> {order.contact}</div>}
+            </div>
+
+            <div className="receipt-section">
+              <div className="receipt-section-title">Delivery Details</div>
+              <div className="receipt-row"><strong>METHOD:</strong> {order.deliveryMethod || 'Not specified'}</div>
+              <div className="receipt-row"><strong>AREA:</strong> {order.area}</div>
+              {order.landmark && <div className="receipt-row"><strong>LANDMARK:</strong> {order.landmark}</div>}
+              <div className="receipt-row"><strong>DATE:</strong> {order.deliveryDate}</div>
+              <div className="receipt-row"><strong>TIME:</strong> {order.preferredTime ? formatTime(order.preferredTime) : 'ANYTIME'}</div>
+            </div>
+
+            <div className="receipt-divider"></div>
+
+            <div className="receipt-section">
+              <div className="receipt-section-title">Order Items ({order.items?.length || 0})</div>
+              <div className="receipt-item-list">
+                {order.items?.map((item, idx) => {
+                  const itemName = typeof item === 'string' ? item : item.name;
+                  const imageFilename = bouquetImages[itemName];
+                  const isItemCustomized = typeof item === 'object' && item.isCustomized;
+                  return (
+                    <div key={idx} className="receipt-item-row">
+                      <div className="receipt-item-main">
+                        <div className="receipt-item-name">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            {itemName}
+                            {isItemCustomized && <span style={{ fontSize: '0.6rem', background: '#000', color: '#fff', padding: '1px 4px', borderRadius: '4px', fontWeight: 'bold' }}>CUSTOM</span>}
+                          </div>
+                          {typeof item === 'object' && item.details && (
+                            <div style={{ fontSize: '0.7rem', color: '#666', fontStyle: 'italic', marginTop: '2px' }}>
+                              • {item.details}
+                            </div>
+                          )}
+                        </div>
+                        <div className="receipt-item-price">₱{(bouquetPrices[itemName] || 0).toFixed(2)}</div>
+                      </div>
+                      {imageFilename && (
+                        <img 
+                          src={`/flowers/${imageFilename}`} 
+                          alt={itemName} 
+                          className="receipt-item-image no-print"
+                          onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
+                        />
+                      )}
+                      {item.referenceImage && (
+                        <div style={{ marginTop: '5px' }}>
+                          <div style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 'bold', marginBottom: '4px' }}>📸 REFERENCE PHOTO:</div>
+                          <img 
+                            src={item.referenceImage} 
+                            alt="Reference" 
+                            className="receipt-item-image"
+                            style={{ width: '100%', height: 'auto', maxHeight: '200px', borderRadius: '8px' }}
+                            onClick={(e) => { e.stopPropagation(); setFullscreenImage(item.referenceImage); }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {order.deliveryFee > 0 && (
+                  <div className="receipt-item-row">
+                    <div className="receipt-item-main">
+                      <div className="receipt-item-name">🚚 Delivery Fee</div>
+                      <div className="receipt-item-price">₱{parseFloat(order.deliveryFee).toFixed(2)}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="receipt-total-section">
+              <div className="receipt-total-row">
+                <span>SUBTOTAL:</span>
+                <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
+              </div>
+              <div className="receipt-total-row">
+                <span>DELIVERY:</span>
+                <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
+              </div>
+              <div className="receipt-total-row grand-total">
+                <span>TOTAL:</span>
+                <span>₱{parseFloat(order.total).toFixed(2)}</span>
+              </div>
+              <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
+                <span>PAYMENT ({order.payment}):</span>
+                <span>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
+              </div>
+              <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+                <span>BALANCE DUE:</span>
+                <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{parseFloat(order.balance).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="receipt-footer">
+              <div className="receipt-thanks">THANK YOU FOR YOUR TRUST!</div>
+              <div className="receipt-shop-sub">Follow us for more blooms</div>
+              <div className="receipt-barcode-box">
+                <div className="receipt-barcode-line"></div>
+                <div className="receipt-order-num">ORD-{order.id?.substring(0,8).toUpperCase()}</div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="classic-order-view" style={{ padding: '25px 20px', background: 'white' }} ref={receiptRef}>
+            <h2 style={{ fontSize: '1.4rem', color: '#1e293b', marginBottom: '25px', fontWeight: '800' }}>Order Details</h2>
+            
+            <div className="classic-details-grid" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Customer:</strong>
+                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.customer}</span>
+              </div>
+
+              {order.username && (
+                <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                  <strong style={{ minWidth: '90px', color: '#475569' }}>Username:</strong>
+                  <span style={{ color: '#f472b6', fontWeight: '700' }}>@{order.username}</span>
+                </div>
+              )}
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Contacted via:</strong>
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: order.platform === 'TikTok' ? '#000' :
+                              order.platform === 'Instagram' ? '#fee2e2' :
+                              order.platform === 'Walk-in' ? '#dcfce7' :
+                              '#eff6ff',
+                  color: order.platform === 'TikTok' ? '#fff' :
+                         order.platform === 'Instagram' ? '#e1306c' :
+                         order.platform === 'Walk-in' ? '#15803d' :
+                         '#1d4ed8',
+                  padding: '2px 10px',
+                  borderRadius: '20px',
+                  fontSize: '0.8rem',
+                  fontWeight: '600'
+                }}>
+                  {order.platform === 'Messenger' ? '💬' :
+                   order.platform === 'TikTok' ? '🎵' :
+                   order.platform === 'Instagram' ? '📸' :
+                   order.platform === 'Walk-in' ? '🚶' : '📱'} {order.platform || 'Messenger'}
+                </span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Contact #:</strong>
+                <span style={{ color: '#1e293b' }}>{order.contact || 'N/A'}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Area:</strong>
+                <span style={{ color: '#1e293b' }}>{order.area}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>🚚 Delivery:</strong>
+                <span style={{ color: '#1e293b' }}>{order.landmark || 'N/A'}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '5px' }}>
+                <strong style={{ color: '#475569' }}>Items:</strong>
+                <div style={{ paddingLeft: '15px' }}>
+                  {order.items?.map((it, i) => (
+                    <div key={i} style={{ marginBottom: '15px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '500' }}>
+                        <span style={{ fontSize: '1.2rem' }}>•</span> {typeof it === 'string' ? it : it.name}
+                      </div>
+                      {it.details && <div style={{ fontSize: '0.8rem', color: '#64748b', paddingLeft: '15px' }}>{it.details}</div>}
+                      {(it.referenceImage || (typeof it === 'object' && it.referenceImage) || bouquetImages[typeof it === 'string' ? it : it.name]) && (
+                        <div style={{ paddingLeft: '15px', marginTop: '8px' }}>
+                          <img 
+                            src={(typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage)} 
+                            alt="Item" 
+                            style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '12px', border: '1px solid #e2e8f0' }} 
+                            onClick={() => setFullscreenImage((typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage))}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Time:</strong>
+                <span style={{ color: '#1e293b' }}>{order.preferredTime ? formatTime(order.preferredTime) : 'Anytime'}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Payment:</strong>
+                <span style={{ color: '#1e293b' }}>{order.payment}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Total:</strong>
+                <span style={{ color: '#1e293b', fontWeight: '600' }}>₱{parseFloat(order.total).toFixed(2)}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Received:</strong>
+                <span style={{ color: '#059669', fontWeight: '600' }}>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Balance:</strong>
+                <span style={{ color: order.balance > 0 ? '#ef4444' : '#059669', fontWeight: '700' }}>₱{parseFloat(order.balance).toFixed(2)}</span>
+              </div>
+
+              {order.message && (
+                <div className="classic-row" style={{ display: 'flex', gap: '8px', marginTop: '5px' }}>
+                  <strong style={{ minWidth: '90px', color: '#475569' }}>Message:</strong>
+                  <span style={{ color: '#1e293b', fontStyle: 'italic' }}>"{order.message}"</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="receipt-actions no-print" style={{ borderTop: '1px solid #eee', padding: '20px' }}>
+          <button className="receipt-btn secondary" onClick={copyReceiptToClipboard} disabled={isCopying || isDownloading}>
+            {isCopying ? '⌛ Generating...' : '📋 Copy Image'}
+          </button>
+          <button className="receipt-btn secondary" onClick={downloadReceiptAsImage} disabled={isCopying || isDownloading}>
+            {isDownloading ? '⌛ Saving...' : '💾 Save as Image'}
+          </button>
+          <button className="receipt-btn primary" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -96,6 +492,27 @@ function App() {
   const [expenses, setExpenses] = useState([]);
   const [savings, setSavings] = useState({ current: 0, target: 5000 });
   const [editingOrder, setEditingOrder] = useState(null);
+  const [confirmConfig, setConfirmConfig] = useState(null); 
+
+  const triggerConfirm = (config) => {
+    setConfirmConfig(config);
+  };
+  const [viewPreference, setViewPreference] = useState(() => localStorage.getItem('viewPreference') || 'receipt');
+  const [fullscreenImage, setFullscreenImage] = useState(null);
+  const [showAddressInReceipt, setShowAddressInReceipt] = useState(() => localStorage.getItem('showAddressInReceipt') !== 'false');
+  const [showContactInReceipt, setShowContactInReceipt] = useState(() => localStorage.getItem('showContactInReceipt') !== 'false');
+
+  useEffect(() => {
+    localStorage.setItem('showAddressInReceipt', showAddressInReceipt);
+  }, [showAddressInReceipt]);
+
+  useEffect(() => {
+    localStorage.setItem('showContactInReceipt', showContactInReceipt);
+  }, [showContactInReceipt]);
+
+  useEffect(() => {
+    localStorage.setItem('viewPreference', viewPreference);
+  }, [viewPreference]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -209,9 +626,7 @@ function App() {
   };
 
   const deleteOrder = async (id) => {
-    if (window.confirm('Delete this order?')) {
-      await deleteDoc(doc(db, "orders", id));
-    }
+    await deleteDoc(doc(db, "orders", id));
   };
 
   const updateOrder = async (id, updates) => {
@@ -233,8 +648,7 @@ function App() {
   };
 
   const revertOrder = async (id) => {
-    if (window.confirm('Are you sure you want to revert this order to Pending?')) {
-      const orderSnap = await getDoc(doc(db, "orders", id));
+    const orderSnap = await getDoc(doc(db, "orders", id));
       if (orderSnap.exists()) {
         const data = orderSnap.data();
         await updateDoc(doc(db, "orders", id), {
@@ -245,7 +659,6 @@ function App() {
           previousPayment: null
         });
       }
-    }
   };
 
   const addExpense = async (amount, description) => {
@@ -263,9 +676,7 @@ function App() {
   };
 
   const deleteExpense = async (id) => {
-    if (window.confirm('Delete this expense?')) {
-      await deleteDoc(doc(db, "expenses", id));
-    }
+    await deleteDoc(doc(db, "expenses", id));
   };
 
   const updateSavings = async (newSavings) => {
@@ -385,7 +796,7 @@ function App() {
       </div>
 
       <div className="main-content">
-        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} />}
+        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} triggerConfirm={triggerConfirm} viewPreference={viewPreference} setFullscreenImage={setFullscreenImage} />}
         {activeTab === 'dashboard' && (
           <Dashboard
             orders={orders.filter(o => o.status !== 'Completed')}
@@ -394,6 +805,9 @@ function App() {
             deleteOrder={deleteOrder}
             setActiveTab={setActiveTab}
             setEditingOrder={setEditingOrder}
+            triggerConfirm={triggerConfirm}
+            viewPreference={viewPreference}
+            setFullscreenImage={setFullscreenImage}
           />
         )}
         {activeTab === 'orders' && (
@@ -404,9 +818,19 @@ function App() {
             activeTab={activeTab}
             editingOrder={editingOrder}
             setEditingOrder={setEditingOrder}
+            setFullscreenImage={setFullscreenImage}
           />
         )}
-        {activeTab === 'history' && <HistorySection orders={orders.filter(o => o.status === 'Completed')} deleteOrder={deleteOrder} revertOrder={revertOrder} />}
+        {activeTab === 'history' && (
+          <HistorySection 
+            orders={orders.filter(o => o.status === 'Completed')} 
+            deleteOrder={deleteOrder} 
+            revertOrder={revertOrder} 
+            triggerConfirm={triggerConfirm} 
+            viewPreference={viewPreference}
+            setFullscreenImage={setFullscreenImage}
+          />
+        )}
         {activeTab === 'sales' && (
           <SalesTracker
             orders={orders}
@@ -415,21 +839,59 @@ function App() {
             setSavings={updateSavings}
             addExpense={addExpense}
             deleteExpense={deleteExpense}
+            triggerConfirm={triggerConfirm}
           />
         )}
-        {activeTab === 'list' && <OrderTable orders={orders} updateOrder={updateOrder} deleteOrder={deleteOrder} />}
+        {activeTab === 'list' && <OrderTable orders={orders} updateOrder={updateOrder} deleteOrder={deleteOrder} triggerConfirm={triggerConfirm} />}
         {activeTab === 'calendar' && <ScheduleView orders={orders} updateOrder={updateOrder} calendarNotes={savings?.notes || {}} saveCalendarNote={saveCalendarNote} />}
-        {activeTab === 'settings' && <SettingsSection user={user} logout={logout} savings={savings} setSavings={updateSavings} orders={orders} expenses={expenses} />}
-
+        {activeTab === 'settings' && (
+          <SettingsSection 
+            user={user} 
+            logout={logout} 
+            savings={savings} 
+            setSavings={updateSavings} 
+            orders={orders} 
+            expenses={expenses} 
+            viewPreference={viewPreference} 
+            setViewPreference={setViewPreference}
+            showAddressInReceipt={showAddressInReceipt}
+            setShowAddressInReceipt={setShowAddressInReceipt}
+            showContactInReceipt={showContactInReceipt}
+            setShowContactInReceipt={setShowContactInReceipt}
+          />
+        )}
       </div>
+
+      {activeTab !== 'orders' && (
+        <button 
+          className="fab-btn" 
+          onClick={() => { setActiveTab('orders'); setEditingOrder(null); }}
+          title="New Order"
+        >
+          <span className="fab-icon">+</span>
+          <span className="fab-text">New Order</span>
+        </button>
+      )}
+
+      <ConfirmModal 
+        config={confirmConfig} 
+        onClose={() => setConfirmConfig(null)} 
+      />
+
+      {/* Fullscreen Image Lightbox */}
+      {fullscreenImage && (
+        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
+          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
     </div>
   );
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [fullscreenImage, setFullscreenImage] = useState(null);
   const pendingOrders = orders.filter(o => o.status === 'Pending Orders');
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -567,12 +1029,13 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
                   <div className="timeline-info-col">
                     <div className="customer-name">
                       <span className="customer-name-text">{o.customer}</span>
-                      {o.username && <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 'normal' }}> ({o.username})</span>}
                       {o.status === 'Completed' && (
                         <span className="done-badge">✓ Done</span>
                       )}
                     </div>
-                    <div className="items-summary">{o.items?.join(', ')}</div>
+                    <div className="items-summary">
+                      {o.items?.map(it => typeof it === 'string' ? it : it.name).join(', ')}
+                    </div>
                     <div className="area-label">📍 {o.area}</div>
                   </div>
                 </div>
@@ -581,139 +1044,13 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab })
         )}
       </div>
 
-      {/* Timeline Order Detail Modal */}
-      {selectedOrder && (
-        <div className="modal-overlay fade-in" onClick={() => setSelectedOrder(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Order Details</h3>
-              <button className="close-modal" onClick={() => setSelectedOrder(null)}>×</button>
-            </div>
-            <div className="modal-body">
-              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer}</div>
-              {selectedOrder.username && (
-                <div className="detail-row">
-                  <strong>Username:</strong>{' '}
-                  <span style={{ color: 'var(--primary)', fontWeight: '700' }}>@{selectedOrder.username}</span>
-                </div>
-              )}
-              <div className="detail-row">
-                <strong>Contacted via:</strong>{' '}
-                <span style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: '#f0f4ff',
-                  color: '#3b5998',
-                  padding: '2px 10px',
-                  borderRadius: '20px',
-                  fontWeight: '700',
-                  fontSize: '0.85rem'
-                }}>
-                  {selectedOrder.platform === 'Facebook' ? '📘' :
-                   selectedOrder.platform === 'Instagram' ? '📸' :
-                   selectedOrder.platform === 'Walk-in' ? '🚶' :
-                   selectedOrder.platform === 'Shopee' ? '🛍️' :
-                   selectedOrder.platform === 'TikTok' ? '🎵' : '💬'}
-                  {' '}{selectedOrder.platform || 'Messenger'}
-                </span>
-              </div>
-              {selectedOrder.contact && (
-                <div className="detail-row"><strong>Contact #:</strong> {selectedOrder.contact}</div>
-              )}
-
-              <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
-              {selectedOrder.customDescription && (
-                <div style={{ marginTop: '10px', padding: '10px', background: 'rgba(244,114,182,0.05)', border: '1px dashed var(--primary)', borderRadius: '10px', fontSize: '0.9rem' }}>
-                  <strong>🎨 Flowers:</strong> {selectedOrder.customDescription}
-                </div>
-              )}
-              <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
-
-              <div className="detail-row">
-                <strong>Items:</strong>
-                <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
-                  {selectedOrder.items?.map((item, idx) => {
-                    const imageFilename = bouquetImages[item];
-                    return (
-                      <li key={idx} style={{ marginBottom: '4px' }}>
-                        {item}
-                        {imageFilename && (
-                          <div style={{ marginTop: '8px', marginBottom: '8px' }}>
-                            <img 
-                              src={`/flowers/${imageFilename}`} 
-                              alt={item} 
-                              style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '12px', cursor: 'pointer', border: '1px solid #f0f0f0', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }} 
-                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="detail-row"><strong>Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
-              {selectedOrder.notes && (
-                <div style={{
-                  marginTop: '12px',
-                  padding: '12px 14px',
-                  background: '#fffbeb',
-                  border: '1.5px solid #fde68a',
-                  borderRadius: '12px',
-                  fontSize: '0.9rem',
-                  color: '#92400e',
-                  lineHeight: '1.5'
-                }}>
-                  <strong style={{ display: 'block', marginBottom: '4px', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#b45309' }}>📝 Notes</strong>
-                  {selectedOrder.notes}
-                </div>
-              )}
-              <div className="detail-row"><strong>Payment:</strong> {selectedOrder.payment}</div>
-
-              <div className="detail-row"><strong>Total:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
-              <div className="detail-row"><strong>Amount Received:</strong> ₱{parseFloat(selectedOrder.amountReceived || (selectedOrder.total - selectedOrder.balance) || 0).toFixed(2)}</div>
-              <div className="detail-row"><strong>Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
-              {selectedOrder.message && <div className="detail-row"><strong>Message:</strong> "{selectedOrder.message}"</div>}
-
-              {selectedOrder.referenceImage && (
-                <div className="mt-20">
-                  <strong>Reference Image:</strong>
-                  <img 
-                    src={selectedOrder.referenceImage} 
-                    alt="Reference" 
-                    style={{ width: '100%', borderRadius: '12px', marginTop: '10px', cursor: 'pointer' }} 
-                    onClick={(e) => { e.stopPropagation(); setFullscreenImage(selectedOrder.referenceImage); }}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="modal-footer">
-              {selectedOrder.status === 'Pending Orders' && (
-                <button
-                  className="submit-btn"
-                  style={{ background: '#22c55e', color: 'white', marginRight: '10px' }}
-                  onClick={() => {
-                    completeOrder(selectedOrder.id);
-                    setSelectedOrder(null);
-                  }}
-                >
-                  ✓ Mark as Completed
-                </button>
-              )}
-              <button className="submit-btn" style={{ background: '#f1f2f6', color: 'var(--text)' }} onClick={() => setSelectedOrder(null)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Fullscreen Image Lightbox */}
-      {fullscreenImage && (
-        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
-          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
-          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
-        </div>
-      )}
+      {/* Consolidated Order Detail Modal */}
+      <OrderDetailModal 
+        order={selectedOrder} 
+        onClose={() => setSelectedOrder(null)} 
+        viewPreference={viewPreference}
+        setFullscreenImage={setFullscreenImage}
+      />
     </div>
   );
 }
@@ -921,7 +1258,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                 <p className="hint" style={{ fontSize: '1rem', color: 'var(--primary)', fontWeight: '600', textAlign: 'center', padding: '40px 20px' }}>✨ Open for Bookings! Perfect time to accept new orders.</p>
               ) : (
                 <div className="scheduled-list">
-                  {selectedDayOrders.map(o => {
+                  {[...selectedDayOrders].sort((a, b) => (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99')).map(o => {
                     const isExpanded = expandedOrderId === o.id;
                     const isDimmedCard = filter !== 'All' && !(
                       (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
@@ -933,8 +1270,43 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                       <div key={o.id} className={`scheduled-item-card ${isDimmedCard ? 'dimmed-card' : ''}`} onClick={() => setExpandedOrderId(isExpanded ? null : o.id)}>
                         <div className="scheduled-item-header">
                           <div className="item-info">
-                            <span className="item-customer">{o.customer}</span>
-                            <span className="item-flowers">💐 {o.items?.join(', ')}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              {o.preferredTime && (
+                                <span style={{
+                                  background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))',
+                                  color: 'white',
+                                  fontSize: '0.72rem',
+                                  fontWeight: '700',
+                                  padding: '2px 8px',
+                                  borderRadius: '20px',
+                                  letterSpacing: '0.3px',
+                                  flexShrink: 0
+                                }}>⏰ {formatTime(o.preferredTime)}</span>
+                              )}
+                              <span className="item-customer">{o.customer}</span>
+                              {o.platform && (
+                                <span style={{
+                                  fontSize: '0.72rem',
+                                  fontWeight: '700',
+                                  padding: '2px 7px',
+                                  borderRadius: '20px',
+                                  background: o.platform === 'TikTok' ? '#000' :
+                                              o.platform === 'Instagram' ? '#e1306c' :
+                                              o.platform === 'Walk-in' ? '#22c55e' :
+                                              '#1877f2',
+                                  color: 'white',
+                                  flexShrink: 0
+                                }}>
+                                  {o.platform === 'Messenger' ? '💬' :
+                                   o.platform === 'TikTok' ? '🎵' :
+                                   o.platform === 'Instagram' ? '📸' :
+                                   o.platform === 'Walk-in' ? '🚶' : '📱'} {o.platform}
+                                </span>
+                              )}
+                            </div>
+                            <span className="item-flowers">
+                              💐 {o.items?.map(it => typeof it === 'string' ? it : it.name).join(', ')}
+                            </span>
                           </div>
                           <div className="item-status" onClick={e => e.stopPropagation()}>
                             <span className={`status-pill ${o.status.toLowerCase().replace(/\s+/g, '-')}`} style={{ padding: '4px 8px', fontSize: '0.75rem' }}>
@@ -1036,11 +1408,10 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
   );
 }
 
-// --- Dashboard ---
-function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder }) {
+// --- Dashboard Section ---
+function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [fullscreenImage, setFullscreenImage] = useState(null);
 
   const sortedOrders = [...orders].sort((a, b) => {
     const dateA = new Date(a.deliveryDate);
@@ -1058,7 +1429,7 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
     return o.customer.toLowerCase().includes(s) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
-      (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
+      (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
       (o.landmark && o.landmark.toLowerCase().includes(s)) ||
       (o.contact && o.contact.toLowerCase().includes(s)) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
@@ -1121,9 +1492,10 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
                   </div>
                 </div>
                 <div className="order-details">
-                  {order.items?.map((item, idx) => (
-                    <span key={idx} className="detail-chip">💐 {item}</span>
-                  ))}
+                  {order.items?.map((item, idx) => {
+                    const itemName = typeof item === 'string' ? item : item.name;
+                    return <span key={idx} className="detail-chip">💐 {itemName}</span>;
+                  })}
                   {order.addOns && order.addOns !== 'None' && <span className="detail-chip">🎁 {order.addOns}</span>}
                   {order.deliveryFee > 0 && <span className="detail-chip">🚚 Fee ₱{parseFloat(order.deliveryFee).toFixed(2)}</span>}
                   <span className="detail-chip price">₱{parseFloat(order.total).toFixed(2)}</span>
@@ -1131,12 +1503,29 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
                 {order.message && <p className="order-message">"{order.message}"</p>}
 
                 <div className="card-footer-actions">
-                  <button className="complete-btn-action" onClick={(e) => { e.stopPropagation(); completeOrder(order.id); }}>
+                  <button className="complete-btn-action" onClick={(e) => { 
+                    e.stopPropagation(); 
+                    triggerConfirm({
+                      title: 'Complete Order?',
+                      message: 'Move this order to completed list?',
+                      type: 'success',
+                      confirmText: 'Complete',
+                      onConfirm: () => completeOrder(order.id)
+                    });
+                  }}>
                     ✓ Mark as Completed
                   </button>
                   <div className="secondary-actions">
                     <button className="edit-btn-footer" onClick={(e) => { e.stopPropagation(); setEditingOrder(order); setActiveTab('orders'); }}>✏️ Edit</button>
-                    <button className="delete-btn-footer" onClick={(e) => { e.stopPropagation(); deleteOrder(order.id); }}>🗑️ Delete</button>
+                    <button className="delete-btn-footer" onClick={(e) => { 
+                      e.stopPropagation(); 
+                      triggerConfirm({
+                        title: 'Delete Order?',
+                        message: 'This action cannot be undone. Are you sure?',
+                        type: 'danger',
+                        onConfirm: () => deleteOrder(order.id)
+                      });
+                    }}>🗑️ Delete</button>
                   </div>
                 </div>
               </div>
@@ -1145,121 +1534,17 @@ function Dashboard({ orders, updateOrder, completeOrder, deleteOrder, setActiveT
 
           <div className="mt-30">
             <h3>Detailed List View</h3>
-            <OrderTable orders={filteredOrders} updateOrder={updateOrder} deleteOrder={deleteOrder} />
+            <OrderTable orders={filteredOrders} updateOrder={updateOrder} deleteOrder={deleteOrder} triggerConfirm={triggerConfirm} />
           </div>
         </>
       )}
-
-      {/* Order Detail Modal */}
-      {selectedOrder && (
-        <div className="modal-overlay fade-in" onClick={() => setSelectedOrder(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Order Details</h3>
-              <button className="close-modal" onClick={() => setSelectedOrder(null)}>×</button>
-            </div>
-            <div className="modal-body">
-              <div className="detail-row"><strong>Customer:</strong> {selectedOrder.customer} {selectedOrder.username && <span style={{ color: 'var(--primary)' }}>({selectedOrder.username})</span>}</div>
-              <div className="detail-row"><strong>Area:</strong> {selectedOrder.area} {selectedOrder.landmark && `(${selectedOrder.landmark})`}</div>
-              <div className="detail-row"><strong>🚚 Delivery:</strong> {selectedOrder.deliveryMethod || 'Not specified'}</div>
-              <div className="detail-row"><strong>Contact:</strong> {selectedOrder.contact || 'N/A'}</div>
-              <div className="detail-row">
-                <strong>Contacted via:</strong>{' '}
-                <span style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: '#f0f4ff',
-                  color: '#3b5998',
-                  padding: '2px 10px',
-                  borderRadius: '20px',
-                  fontWeight: '700',
-                  fontSize: '0.85rem'
-                }}>
-                  {selectedOrder.platform === 'Facebook' ? '📘' :
-                   selectedOrder.platform === 'Instagram' ? '📸' :
-                   selectedOrder.platform === 'Walk-in' ? '🚶' :
-                   selectedOrder.platform === 'Shopee' ? '🛍️' :
-                   selectedOrder.platform === 'TikTok' ? '🎵' : '💬'}
-                  {' '}{selectedOrder.platform || 'Messenger'}
-                </span>
-              </div>
-              {selectedOrder.username && <div className="detail-row"><strong>Username:</strong> <span style={{ color: 'var(--primary)', fontWeight: '700' }}>@{selectedOrder.username}</span></div>}
-              <div className="detail-row">
-                <strong>Items:</strong>
-                <ul style={{ paddingLeft: '20px', margin: '5px 0' }}>
-                  {selectedOrder.items?.map((item, idx) => {
-                    const imageFilename = bouquetImages[item];
-                    return (
-                      <li key={idx} style={{ marginBottom: '4px' }}>
-                        {item}
-                        {imageFilename && (
-                          <div style={{ marginTop: '8px', marginBottom: '8px' }}>
-                            <img 
-                              src={`/flowers/${imageFilename}`} 
-                              alt={item} 
-                              style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '12px', cursor: 'pointer', border: '1px solid #f0f0f0', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }} 
-                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="detail-row"><strong>Delivery Date:</strong> {selectedOrder.deliveryDate}</div>
-              <div className="detail-row"><strong>Preferred Time:</strong> {selectedOrder.preferredTime ? formatTime(selectedOrder.preferredTime) : 'Anytime'}</div>
-              <div className="detail-row"><strong>Payment Status:</strong> {selectedOrder.payment}</div>
-              <div className="detail-row"><strong>Total Amount:</strong> ₱{parseFloat(selectedOrder.total).toFixed(2)}</div>
-              <div className="detail-row"><strong>Amount Received:</strong> ₱{parseFloat(selectedOrder.amountReceived || (selectedOrder.total - selectedOrder.balance) || 0).toFixed(2)}</div>
-              <div className="detail-row"><strong>Remaining Balance:</strong> ₱{parseFloat(selectedOrder.balance).toFixed(2)}</div>
-              
-              {selectedOrder.customDescription && (
-                <div style={{ marginTop: '15px', padding: '12px', background: 'rgba(244,114,182,0.05)', border: '1px dashed var(--primary)', borderRadius: '10px' }}>
-                  <strong>🎨 Flowers Description:</strong><br />
-                  <span style={{ fontSize: '0.9rem' }}>{selectedOrder.customDescription}</span>
-                </div>
-              )}
-
-              {selectedOrder.notes && (
-                <div style={{ marginTop: '12px', padding: '12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', color: '#92400e' }}>
-                  <strong>📝 Notes:</strong><br />
-                  <span style={{ fontSize: '0.9rem' }}>{selectedOrder.notes}</span>
-                </div>
-              )}
-
-              <div className="detail-row" style={{ marginTop: '10px', padding: '8px', background: '#f9fafb', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                📅 <strong>Order Placed On:</strong> {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : 'N/A'}
-              </div>
-              {selectedOrder.message && <div className="detail-row" style={{ marginTop: '15px' }}><strong>Card Message:</strong><br /><em>"{selectedOrder.message}"</em></div>}
-
-              {selectedOrder.referenceImage && (
-                <div className="mt-20">
-                  <strong>Reference Image:</strong>
-                  <img 
-                    src={selectedOrder.referenceImage} 
-                    alt="Reference" 
-                    style={{ width: '100%', borderRadius: '12px', marginTop: '10px', cursor: 'pointer' }} 
-                    onClick={(e) => { e.stopPropagation(); setFullscreenImage(selectedOrder.referenceImage); }}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="modal-footer">
-              <button className="submit-btn" onClick={() => setSelectedOrder(null)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Fullscreen Image Lightbox */}
-      {fullscreenImage && (
-        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
-          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
-          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
-        </div>
-      )}
+      {/* Consolidated Order Detail Modal */}
+      <OrderDetailModal 
+        order={selectedOrder} 
+        onClose={() => setSelectedOrder(null)} 
+        viewPreference={viewPreference}
+        setFullscreenImage={setFullscreenImage}
+      />
     </div>
   );
 }
@@ -1274,10 +1559,8 @@ const createDefaultForm = () => {
     area: '',
     landmark: '',
     deliveryMethod: 'Lalamove',
-    platform: 'Messenger',
-    items: [''],
-    isCustomized: false,
-    customDescription: '',
+    platform: '',
+    items: [{ name: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }],
     addOns: '',
     payment: 'Downpayment',
     amountReceived: '',
@@ -1294,13 +1577,16 @@ const createDefaultForm = () => {
 };
 
 // --- Order Form ---
-function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, setEditingOrder }) {
+function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   useEffect(() => {
     if (editingOrder) {
       setFormData({
         ...editingOrder,
+        items: editingOrder.items?.map(item => 
+          typeof item === 'string' ? { name: item, details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null } : { ...item, isCustomized: item.isCustomized || false, referenceImagePreview: item.referenceImage || null, referenceImageFile: null }
+        ) || [{ name: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }],
         referenceImageFile: null,
         referenceImagePreview: editingOrder.referenceImage || null
       });
@@ -1490,21 +1776,29 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
   }, [formData.payment, formData.total, formData.amountReceived]);
 
   const calcTotalFromItems = (items) => {
-    return items.reduce((sum, item) => sum + (bouquetPrices[item] || 0), 0);
+    return items.reduce((sum, item) => {
+      const name = typeof item === 'string' ? item : item.name;
+      return sum + (bouquetPrices[name] || 0);
+    }, 0);
   };
 
-  const handleItemChange = (idx, value) => {
+  const handleItemChange = (idx, field, value) => {
     const newItems = [...formData.items];
-    newItems[idx] = value;
-    const newTotal = calcTotalFromItems(newItems);
-    setFormData(prev => ({ 
-      ...prev, 
-      items: newItems,
-      total: newTotal > 0 ? newTotal : prev.total
-    }));
+    if (typeof newItems[idx] === 'string') {
+      newItems[idx] = { name: newItems[idx], details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null };
+    }
+    newItems[idx] = { ...newItems[idx], [field]: value };
+    
+    const updates = { items: newItems };
+    if (field === 'name') {
+      const newTotal = calcTotalFromItems(newItems);
+      if (newTotal > 0) updates.total = newTotal;
+    }
+    
+    setFormData(prev => ({ ...prev, ...updates }));
   };
 
-  const addItem = () => setFormData({ ...formData, items: [...formData.items, ''] });
+  const addItem = () => setFormData({ ...formData, items: [...formData.items, { name: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }] });
   const removeItem = (idx) => {
     if (formData.items.length > 1) {
       const newItems = formData.items.filter((_, i) => i !== idx);
@@ -1514,6 +1808,25 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
         items: newItems,
         total: newTotal > 0 ? newTotal : prev.total
       }));
+    }
+  };
+
+  const handleItemImageUpload = async (idx, e) => {
+    const file = e.target.files[0];
+    if (file) {
+      try {
+        const options = {
+          maxSizeMB: 0.5,
+          maxWidthOrHeight: 1920,
+          useWebWorker: true,
+        };
+        const compressedFile = await imageCompression(file, options);
+        const previewUrl = URL.createObjectURL(compressedFile);
+        handleItemChange(idx, 'referenceImageFile', compressedFile);
+        handleItemChange(idx, 'referenceImagePreview', previewUrl);
+      } catch (error) {
+        console.error('Error compressing item image:', error);
+      }
     }
   };
 
@@ -1545,23 +1858,23 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
     
     // Capture data immediately
     const { referenceImageFile, ...orderData } = formData;
+    
+    // Also extract file objects from items to prevent them from being saved to Firestore
+    const itemFiles = formData.items.map(it => it.referenceImageFile);
+    orderData.items = orderData.items.map(it => {
+      const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
+      return cleanItem;
+    });
+
     const isEditing = !!editingOrder;
     const orderId = editingOrder?.id;
 
-    // 2. Prepare for background work
-    // Sanitize numeric values
-    orderData.total = parseFloat(orderData.total) || 0;
-    orderData.balance = parseFloat(orderData.balance) || 0;
-    orderData.deliveryFee = parseFloat(orderData.deliveryFee) || 0;
-    
-    // Create a unified timestamp for automated notifications
+    // 2. Local Validation & Enrichment
     if (orderData.deliveryDate && orderData.preferredTime) {
       orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
     } else {
       orderData.dueTimestamp = null;
     }
-
-    delete orderData.referenceImagePreview; // Clean up
 
     // 3. Update UI state to "Saved" instantly
     setSubmitted(true);
@@ -1583,37 +1896,56 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
           ? onUpdate(orderId, orderData).then(() => orderId)
           : onAdd(orderData);
 
+        const docId = await savePromise;
+        if (!docId) return;
+
+        // Background Image Upload Logic
+        const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
+        const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
+
+        // Global Image Upload
+        let globalImageUrl = orderData.referenceImage || null;
         if (referenceImageFile) {
-          const docId = await savePromise;
-          if (!docId) return;
+          console.log("Uploading global image...");
+          const fd = new FormData();
+          fd.append('file', referenceImageFile);
+          fd.append('upload_preset', uploadPreset);
+          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
+          const data = await response.json();
+          if (data.secure_url) {
+            globalImageUrl = data.secure_url;
+            await onUpdate(docId, { referenceImage: globalImageUrl });
+          }
+        }
 
-            console.log("Uploading image to Cloudinary in background...");
-            // Use env variables if available, otherwise fallback to hardcoded values
-            const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
-            const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
-          
+        // Per-item Image Uploads
+        const updatedItems = [...orderData.items];
+        let hasItemUploads = false;
+
+        for (let i = 0; i < itemFiles.length; i++) {
+          if (itemFiles[i]) {
+            console.log(`Uploading image for item #${i + 1}...`);
             const fd = new FormData();
-            fd.append('file', referenceImageFile);
+            fd.append('file', itemFiles[i]);
             fd.append('upload_preset', uploadPreset);
-
-            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-              method: 'POST',
-              body: fd
-            });
-
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
             const data = await response.json();
             if (data.secure_url) {
-              await onUpdate(docId, { referenceImage: data.secure_url });
-              console.log("Background upload complete!");
-            } else {
-              console.error("Cloudinary Error Details:", data.error?.message || data);
-              alert("Cloudinary Error: " + (data.error?.message || JSON.stringify(data)));
+              updatedItems[i].referenceImage = data.secure_url;
+              hasItemUploads = true;
             }
+          }
         }
+
+        if (hasItemUploads) {
+          await onUpdate(docId, { items: updatedItems });
+          console.log("Background item uploads complete!");
+        }
+
       } catch (err) {
-        console.error("Background save/upload error:", err);
+        console.error("Critical background error:", err);
       }
-    }, 0);
+    }, 500);
   };
 
   return (
@@ -1668,7 +2000,8 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
             </div>
             <div className="input-group">
               <label>Contacted via</label>
-              <select value={formData.platform} onChange={e => setFormData({ ...formData, platform: e.target.value })}>
+              <select required value={formData.platform} onChange={e => setFormData({ ...formData, platform: e.target.value })}>
+                <option value="">-- Select Platform --</option>
                 <option value="Messenger">Messenger</option>
                 <option value="TikTok">TikTok</option>
                 <option value="Instagram">Instagram</option>
@@ -1743,72 +2076,123 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
         <section className="form-section">
           <h4>💐 Bouquets Selection</h4>
 
-          {/* Customized toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', padding: '12px 16px', background: formData.isCustomized ? 'rgba(244,114,182,0.1)' : '#f9fafb', borderRadius: '12px', border: `2px solid ${formData.isCustomized ? 'var(--primary)' : 'transparent'}`, cursor: 'pointer' }}
-            onClick={() => setFormData({ ...formData, isCustomized: !formData.isCustomized })}
-          >
-            <input
-              type="checkbox"
-              id="isCustomized"
-              checked={formData.isCustomized}
-              onChange={e => setFormData({ ...formData, isCustomized: e.target.checked })}
-              style={{ width: '18px', height: '18px', accentColor: 'var(--primary)', cursor: 'pointer' }}
-              onClick={e => e.stopPropagation()}
-            />
-            <label htmlFor="isCustomized" style={{ cursor: 'pointer', fontWeight: '600', color: formData.isCustomized ? 'var(--primary)' : 'var(--text)' }}>
-              🎨 Customized Bouquet
-            </label>
-            {formData.isCustomized && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No need to choose a bouquet name</span>}
-          </div>
-
-          {formData.isCustomized && (
-            <div className="input-group" style={{ marginBottom: '12px' }}>
-              <label>Custom Bouquet Description</label>
-              <input
-                type="text"
-                placeholder="e.g. Pink and white mix, sunflowers, dried flowers..."
-                value={formData.customDescription || ''}
-                onChange={e => setFormData({ ...formData, customDescription: e.target.value })}
-              />
-            </div>
-          )}
 
           {/* Always show bouquet list — optional when customized */}
           <div className="items-list">
-            {formData.items.map((item, idx) => (
-              <div key={idx} className="item-row">
-                <div className="input-group flex-1" style={{ position: 'relative' }}>
-                  <label>
-                    {formData.isCustomized ? `Additional Bouquet #${idx + 1} (Optional)` : `Bouquet Name ${formData.items.length > 1 ? `#${idx + 1}` : ''}`}
-                  </label>
-                  <input
-                    required={!formData.isCustomized}
-                    type="text"
-                    placeholder={formData.isCustomized ? 'Add extra bouquet (optional)' : 'e.g. Mochi Bouquet (2)'}
-                    value={item}
-                    onChange={e => handleItemChange(idx, e.target.value)}
-                    onFocus={() => setFocusedItemIdx(idx)}
-                    onBlur={() => setTimeout(() => setFocusedItemIdx(null), 200)}
-                  />
-                  {focusedItemIdx === idx && getSuggestions(item).length > 0 && (
-                    <div className="suggestions-dropdown fade-in">
-                      {getSuggestions(item).map(s => (
-                        <div
-                          key={s}
-                          className="suggestion-item"
-                          onClick={() => handleItemChange(idx, s)}
-                        >
-                          {s}
+            {formData.items.map((item, idx) => {
+              const itemName = typeof item === 'string' ? item : item.name;
+              const itemDetails = typeof item === 'string' ? '' : item.details;
+              const isItemCustomized = typeof item === 'object' ? item.isCustomized : false;
+              
+              return (
+                <div key={idx} className="item-row-container" style={{ marginBottom: '15px', padding: '15px', background: isItemCustomized ? 'rgba(244,114,182,0.05)' : '#f8f9fa', borderRadius: '12px', border: isItemCustomized ? '1.5px solid var(--primary-light)' : '1px solid #eee' }}>
+                  <div className="item-row" style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                    <div className="input-group flex-1" style={{ position: 'relative', marginBottom: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <label style={{ fontSize: '0.75rem', color: isItemCustomized ? 'var(--primary)' : '#666', fontWeight: '700', marginBottom: 0 }}>
+                          {isItemCustomized ? `✨ Custom Bouquet #${idx + 1}` : `Bouquet Name #${idx + 1}`}
+                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: isItemCustomized ? 'var(--primary)' : '#e2e8f0', padding: '2px 8px', borderRadius: '20px', transition: 'all 0.2s' }}>
+                          <input 
+                            type="checkbox" 
+                            id={`custom-${idx}`}
+                            checked={isItemCustomized}
+                            onChange={(e) => handleItemChange(idx, 'isCustomized', e.target.checked)}
+                            style={{ width: '12px', height: '12px', accentColor: 'white', cursor: 'pointer' }}
+                          />
+                          <label htmlFor={`custom-${idx}`} style={{ fontSize: '0.65rem', fontWeight: '800', color: isItemCustomized ? 'white' : '#666', cursor: 'pointer', marginBottom: 0 }}>CUSTOM</label>
                         </div>
-                      ))}
+                      </div>
+                      <input
+                        required={!isItemCustomized}
+                        type="text"
+                        placeholder={isItemCustomized ? 'Brief description (e.g. Mixed Pink & White)' : 'e.g. Mochi Bouquet (2)'}
+                        value={itemName}
+                        onChange={e => handleItemChange(idx, 'name', e.target.value)}
+                        onFocus={() => setFocusedItemIdx(idx)}
+                        onBlur={() => setTimeout(() => setFocusedItemIdx(null), 200)}
+                        style={{ background: 'white', borderColor: isItemCustomized ? 'var(--primary-light)' : '#eee' }}
+                      />
+                      {focusedItemIdx === idx && getSuggestions(itemName).length > 0 && (
+                        <div className="suggestions-dropdown fade-in" style={{ zIndex: 10 }}>
+                          {getSuggestions(itemName).map(s => (
+                            <div
+                              key={s}
+                              className="suggestion-item"
+                              onClick={() => handleItemChange(idx, 'name', s)}
+                            >
+                              {s}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div style={{ marginTop: '10px' }}>
+                        {item.referenceImagePreview ? (
+                          <div style={{ position: 'relative', width: 'fit-content' }}>
+                            <img 
+                              src={item.referenceImagePreview} 
+                              alt="Preview" 
+                              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', border: '2px solid var(--primary-light)' }} 
+                            />
+                            <button 
+                              type="button" 
+                              onClick={() => {
+                                handleItemChange(idx, 'referenceImageFile', null);
+                                handleItemChange(idx, 'referenceImagePreview', null);
+                              }}
+                              style={{ position: 'absolute', top: '-5px', right: '-5px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '50%', width: '20px', height: '20px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : (
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'var(--primary)', fontWeight: '600', cursor: 'pointer', background: 'white', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--primary-light)', width: 'fit-content' }}>
+                            <input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={(e) => handleItemImageUpload(idx, e)}
+                              style={{ display: 'none' }}
+                            />
+                            📸 Add Reference Image
+                          </label>
+                        )}
+                        {item.referenceImage && (
+                          <div style={{ marginTop: '5px' }}>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 'bold', marginBottom: '4px' }}>📸 REFERENCE PHOTO:</div>
+                            <img 
+                              src={item.referenceImage} 
+                              alt="Reference" 
+                              className="receipt-item-image"
+                              style={{ width: '100%', height: 'auto', maxHeight: '200px', borderRadius: '8px' }}
+                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(item.referenceImage); }}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
+                    {formData.items.length > 1 && (
+                      <button type="button" className="remove-item-btn" onClick={() => removeItem(idx)} style={{ marginTop: '24px' }}>×</button>
+                    )}
+                  </div>
+                  <div className="input-group" style={{ marginTop: '10px', marginBottom: 0 }}>
+                    <textarea 
+                      placeholder="Add specific details for this bouquet (e.g. color, wrapper, special requests...)"
+                      value={itemDetails}
+                      onChange={e => handleItemChange(idx, 'details', e.target.value)}
+                      rows={1}
+                      style={{ 
+                        fontSize: '0.85rem', 
+                        padding: '8px 12px', 
+                        minHeight: '40px', 
+                        resize: 'none', 
+                        background: 'white',
+                        border: '1px dashed #ccc'
+                      }}
+                    />
+                  </div>
                 </div>
-                {formData.items.length > 1 && (
-                  <button type="button" className="remove-item-btn" onClick={() => removeItem(idx)}>×</button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
           <button type="button" className="add-item-btn" onClick={addItem}>+ Add Another Bouquet</button>
 
@@ -1904,15 +2288,16 @@ function OrderForm({ onAdd, onUpdate, setActiveTab, activeTab, editingOrder, set
 }
 
 // --- History Section ---
-function HistorySection({ orders, deleteOrder, revertOrder }) {
+function HistorySection({ orders, deleteOrder, revertOrder, triggerConfirm, viewPreference, setFullscreenImage }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
     return o.customer.toLowerCase().includes(s) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
-      (o.items && o.items.some(i => i.toLowerCase().includes(s))) ||
+      (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
   });
 
@@ -1944,8 +2329,16 @@ function HistorySection({ orders, deleteOrder, revertOrder }) {
       ) : (
         <div className="order-list">
           {filteredOrders.map(order => (
-            <div key={order.id} className="order-card history-card">
-              <button className="delete-order-btn" onClick={() => deleteOrder(order.id)}>×</button>
+            <div key={order.id} className="order-card history-card" onClick={() => setSelectedOrder(order)} style={{ cursor: 'pointer' }}>
+              <button className="delete-order-btn" onClick={(e) => {
+                e.stopPropagation();
+                triggerConfirm({
+                  title: 'Delete History?',
+                  message: 'Permanently remove this order from history? This cannot be undone.',
+                  type: 'danger',
+                  onConfirm: () => deleteOrder(order.id)
+                });
+              }}>×</button>
               <div className="order-header">
                 <div>
                   <h3>{order.customer}</h3>
@@ -1956,16 +2349,25 @@ function HistorySection({ orders, deleteOrder, revertOrder }) {
                   <button 
                     className="submit-btn outline" 
                     style={{ padding: '4px 8px', fontSize: '0.75rem', marginTop: '5px' }} 
-                    onClick={() => revertOrder(order.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerConfirm({
+                        title: 'Revert Order?',
+                        message: 'This will move the order back to the active list and restore its previous balance.',
+                        type: 'primary',
+                        onConfirm: () => revertOrder(order.id)
+                      });
+                    }}
                   >
                     ↩ Revert to Pending
                   </button>
                 </div>
               </div>
               <div className="order-details">
-                {order.items?.map((item, idx) => (
-                  <span key={idx} className="detail-chip">💐 {item}</span>
-                ))}
+                {order.items?.map((item, idx) => {
+                  const itemName = typeof item === 'string' ? item : item.name;
+                  return <span key={idx} className="detail-chip">💐 {itemName}</span>;
+                })}
                 {order.deliveryFee > 0 && <span className="detail-chip">🚚 Fee ₱{parseFloat(order.deliveryFee).toFixed(2)}</span>}
                 <span className="detail-chip price">₱{parseFloat(order.total).toFixed(2)}</span>
               </div>
@@ -1973,12 +2375,20 @@ function HistorySection({ orders, deleteOrder, revertOrder }) {
           ))}
         </div>
       )}
+
+      {/* Consolidated Order Detail Modal */}
+      <OrderDetailModal 
+        order={selectedOrder} 
+        onClose={() => setSelectedOrder(null)} 
+        viewPreference={viewPreference}
+        setFullscreenImage={setFullscreenImage}
+      />
     </div>
   );
 }
 
 // --- Sales Tracker ---
-function SalesTracker({ orders, expenses, savings, setSavings, addExpense, deleteExpense }) {
+function SalesTracker({ orders, expenses, savings, setSavings, addExpense, deleteExpense, triggerConfirm }) {
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredOrders = orders.filter(o => {
@@ -2118,7 +2528,14 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                     <td data-label="Date">{new Date(e.date).toLocaleDateString()}</td>
                     <td data-label="Amount" className="red">-₱{parseFloat(e.amount).toFixed(2)}</td>
                     <td data-label="Action">
-                      <button onClick={() => deleteExpense(e.id)} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
+                      <button onClick={() => {
+                        triggerConfirm({
+                          title: 'Delete Expense?',
+                          message: 'Remove this expense from your logs?',
+                          type: 'danger',
+                          onConfirm: () => deleteExpense(e.id)
+                        });
+                      }} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
                     </td>
                   </tr>
                 ))}
@@ -2164,7 +2581,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 }
 
 // --- Order Table Component ---
-function OrderTable({ orders, updateOrder, deleteOrder }) {
+function OrderTable({ orders, updateOrder, deleteOrder, triggerConfirm }) {
   const [fullscreenImage, setFullscreenImage] = useState(null);
 
   return (
@@ -2208,10 +2625,12 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
                     <td data-label="Placed" style={{ fontSize: '0.8rem' }}>{o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'N/A'}</td>
                     <td data-label="Customer">
                       <div style={{ fontWeight: '600' }}>{o.customer}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{o.contact} · {o.platform || 'Messenger'} {o.username && `· @${o.username}`}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{o.contact} · {o.platform || 'Messenger'}</div>
                     </td>
                     <td data-label="Items">
-                      <div style={{ maxWidth: '200px', fontSize: '0.8rem' }}>{o.items?.join(', ')}</div>
+                      <div style={{ maxWidth: '200px', fontSize: '0.8rem' }}>
+                        {o.items?.map(item => typeof item === 'string' ? item : item.name).join(', ')}
+                      </div>
                       {o.referenceImage && (
                         <div 
                           style={{ fontSize: '0.75rem', color: '#0ea5e9', cursor: 'pointer', marginTop: '4px', fontWeight: '600' }}
@@ -2253,7 +2672,14 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
                       ₱{parseFloat(o.balance).toFixed(2)}
                     </td>
                     <td data-label="Action">
-                      <button className="delete-order-btn" style={{ position: 'static', fontSize: '1.2rem' }} onClick={() => deleteOrder(o.id)}>×</button>
+                      <button className="delete-order-btn" style={{ position: 'static', fontSize: '1.2rem' }} onClick={() => {
+                        triggerConfirm({
+                          title: 'Delete Order?',
+                          message: 'Are you sure you want to delete this order? This action is permanent.',
+                          type: 'danger',
+                          onConfirm: () => deleteOrder(o.id)
+                        });
+                      }}>×</button>
                     </td>
                   </tr>
                 ))
@@ -2275,7 +2701,7 @@ function OrderTable({ orders, updateOrder, deleteOrder }) {
 }
 
 // --- Settings Section ---
-function SettingsSection({ user, logout, savings, setSavings, orders, expenses }) {
+function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt }) {
   const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Solyminx');
   const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
   const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
@@ -2309,6 +2735,64 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses }
       <div className="settings-header">
         <h2>Settings</h2>
         <p className="subtitle">Manage your account and preferences</p>
+      </div>
+
+      {/* Receipt Settings */}
+      <div className="card settings-card">
+        <div className="settings-group">
+          <h4>📑 Receipt Details</h4>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+            Control what information appears on your receipts.
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0' }}>
+            <span style={{ fontSize: '0.9rem' }}>Show Shop Address</span>
+            <label className="switch">
+              <input 
+                type="checkbox" 
+                checked={showAddressInReceipt} 
+                onChange={(e) => setShowAddressInReceipt(e.target.checked)}
+              />
+              <span className="slider round"></span>
+            </label>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderTop: '1px solid #f1f5f9' }}>
+            <span style={{ fontSize: '0.9rem' }}>Show Shop Contact #</span>
+            <label className="switch">
+              <input 
+                type="checkbox" 
+                checked={showContactInReceipt} 
+                onChange={(e) => setShowContactInReceipt(e.target.checked)}
+              />
+              <span className="slider round"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {/* View Preference */}
+      <div className="card settings-card">
+        <div className="settings-group">
+          <h4>🎨 View Preference</h4>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+            Choose how you want to view order details.
+          </p>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button 
+              className={`settings-btn ${viewPreference === 'receipt' ? 'primary' : ''}`}
+              onClick={() => setViewPreference('receipt')}
+              style={{ flex: 1, background: viewPreference === 'receipt' ? 'var(--primary)' : 'white', color: viewPreference === 'receipt' ? 'white' : 'var(--text)' }}
+            >
+              📄 Receipt View
+            </button>
+            <button 
+              className={`settings-btn ${viewPreference === 'classic' ? 'primary' : ''}`}
+              onClick={() => setViewPreference('classic')}
+              style={{ flex: 1, background: viewPreference === 'classic' ? 'var(--primary)' : 'white', color: viewPreference === 'classic' ? 'white' : 'var(--text)' }}
+            >
+              📝 Classic View
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Profile */}
@@ -2468,6 +2952,36 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses }
           <div className="info-row"><span>Image Hosting</span><span>Cloudinary</span></div>
           <div className="info-row"><span>Database</span><span>Firebase Firestore</span></div>
           <div className="info-row"><span>Developer</span><span style={{ fontWeight: '700', color: 'var(--primary)' }}>Darwin Jr. C. Villanueva</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmModal({ config, onClose }) {
+  if (!config) return null;
+
+  const { title, message, onConfirm, type = 'primary', confirmText } = config;
+
+  return (
+    <div className="confirm-modal-overlay fade-in" onClick={onClose}>
+      <div className="confirm-modal-content" onClick={e => e.stopPropagation()}>
+        <div className={`confirm-icon-container ${type}`}>
+          {type === 'danger' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️'}
+        </div>
+        <h3 className="confirm-title">{title}</h3>
+        <p className="confirm-message">{message}</p>
+        <div className="confirm-actions">
+          <button className="confirm-btn cancel" onClick={onClose}>Cancel</button>
+          <button 
+            className={`confirm-btn proceed ${type}`} 
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            {confirmText || (type === 'danger' ? 'Delete' : 'Confirm')}
+          </button>
         </div>
       </div>
     </div>
