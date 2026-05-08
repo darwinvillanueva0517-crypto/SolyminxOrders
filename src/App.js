@@ -246,21 +246,11 @@ THANK YOU FOR YOUR ORDER!
     });
   };
 
+  const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
   const copyReceiptToClipboard = async () => {
     if (!receiptRef.current) return;
     if (typeof window.html2canvas !== 'function') {
-      copyTextFallback();
-      return;
-    }
-
-    // iOS Safari check: ClipboardItem with image/png works on iOS 16+,
-    // but the blob must be passed as a Promise to ClipboardItem (not resolved value)
-    // to stay within the user gesture context.
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    const canWriteImage = navigator.clipboard && window.ClipboardItem;
-
-    if (isIOS && !canWriteImage) {
-      // Older iOS: skip image attempt, go straight to text
       copyTextFallback();
       return;
     }
@@ -274,34 +264,56 @@ THANK YOU FOR YOUR ORDER!
         logging: false
       });
 
+      const blobPromise = new Promise((resolve, reject) =>
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png')
+      );
+
+      // iOS: Use Web Share API — opens native share sheet (Save to Photos, Messages, etc.)
+      // This is far more reliable than clipboard writes on iOS Safari.
+      if (isIOSDevice) {
+        try {
+          const blob = await blobPromise;
+          const file = new File([blob], 'receipt.png', { type: 'image/png' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Receipt' });
+          } else {
+            // Older iOS without Share API: trigger download
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'receipt.png';
+            a.click();
+            alert('Receipt saved! 📸 Long-press the image to share or copy.');
+          }
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            copyTextFallback();
+          }
+        }
+        setIsCopying(false);
+        return;
+      }
+
+      // Non-iOS: Try clipboard write with ClipboardItem
+      const canWriteImage = navigator.clipboard && window.ClipboardItem;
       if (!canWriteImage) {
-        // No ClipboardItem support at all — use text fallback
         copyTextFallback();
         setIsCopying(false);
         return;
       }
 
       try {
-        // Wrap toBlob in a Promise so we can pass it directly to ClipboardItem.
-        // This is required for iOS Safari to keep the clipboard write within
-        // the user gesture context (passing the Promise, not the resolved Blob).
-        const blobPromise = new Promise((resolve, reject) =>
-          canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png')
-        );
-
         const data = [new ClipboardItem({ 'image/png': blobPromise })];
         await navigator.clipboard.write(data);
         alert('Receipt copied to clipboard as image! 📸');
       } catch (err) {
         console.error('Clipboard image error:', err);
-        // Silent fallback to text — no scary HTTPS alert
         copyTextFallback();
-      } finally {
-        setIsCopying(false);
       }
     } catch (err) {
       console.error('html2canvas error:', err);
       copyTextFallback();
+    } finally {
       setIsCopying(false);
     }
   };
@@ -477,7 +489,6 @@ THANK YOU FOR YOUR ORDER!
               {order.landmark && <div className="receipt-row"><strong>LANDMARK:</strong> {order.landmark}</div>}
               <div className="receipt-row"><strong>DATE:</strong> {order.deliveryDate}</div>
               <div className="receipt-row"><strong>SHIP/DELIVER:</strong> {order.preferredTime ? formatTime(order.preferredTime) : 'ANYTIME'}</div>
-              <div className="receipt-row" style={{ color: 'var(--primary-dark)', fontWeight: 'bold' }}><strong>START PREP:</strong> {order.preferredTime ? formatTime(getAdjustedTime(order.preferredTime)) : 'ANYTIME'}</div>
             </div>
 
             <div className="receipt-divider"></div>
@@ -705,7 +716,7 @@ THANK YOU FOR YOUR ORDER!
 
         <div className="receipt-actions no-print" style={{ borderTop: '1px solid #eee', padding: '20px' }}>
           <button className="receipt-btn secondary" onClick={copyReceiptToClipboard} disabled={isCopying || isDownloading}>
-            {isCopying ? '⌛ Generating...' : '📋 Copy Image'}
+            {isCopying ? '⌛ Generating...' : isIOSDevice ? '📤 Share Image' : '📋 Copy Image'}
           </button>
           <button className="receipt-btn secondary" onClick={downloadReceiptAsImage} disabled={isCopying || isDownloading}>
             {isDownloading ? '⌛ Saving...' : '💾 Save as Image'}
