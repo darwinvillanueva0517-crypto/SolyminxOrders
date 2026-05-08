@@ -253,6 +253,18 @@ THANK YOU FOR YOUR ORDER!
       return;
     }
 
+    // iOS Safari check: ClipboardItem with image/png works on iOS 16+,
+    // but the blob must be passed as a Promise to ClipboardItem (not resolved value)
+    // to stay within the user gesture context.
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const canWriteImage = navigator.clipboard && window.ClipboardItem;
+
+    if (isIOS && !canWriteImage) {
+      // Older iOS: skip image attempt, go straight to text
+      copyTextFallback();
+      return;
+    }
+
     setIsCopying(true);
     try {
       const canvas = await window.html2canvas(receiptRef.current, {
@@ -261,23 +273,32 @@ THANK YOU FOR YOUR ORDER!
         backgroundColor: '#ffffff',
         logging: false
       });
-      
-      canvas.toBlob(async (blob) => {
-        try {
-          if (!navigator.clipboard || !window.ClipboardItem) {
-            throw new Error('Clipboard Image API not available');
-          }
-          const data = [new ClipboardItem({ [blob.type]: blob })];
-          await navigator.clipboard.write(data);
-          alert('Receipt copied to clipboard as image! 📸');
-        } catch (err) {
-          console.error('Clipboard image error:', err);
-          alert('Image copy requires a secure connection (HTTPS). Copying as text instead...');
-          copyTextFallback();
-        } finally {
-          setIsCopying(false);
-        }
-      });
+
+      if (!canWriteImage) {
+        // No ClipboardItem support at all — use text fallback
+        copyTextFallback();
+        setIsCopying(false);
+        return;
+      }
+
+      try {
+        // Wrap toBlob in a Promise so we can pass it directly to ClipboardItem.
+        // This is required for iOS Safari to keep the clipboard write within
+        // the user gesture context (passing the Promise, not the resolved Blob).
+        const blobPromise = new Promise((resolve, reject) =>
+          canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png')
+        );
+
+        const data = [new ClipboardItem({ 'image/png': blobPromise })];
+        await navigator.clipboard.write(data);
+        alert('Receipt copied to clipboard as image! 📸');
+      } catch (err) {
+        console.error('Clipboard image error:', err);
+        // Silent fallback to text — no scary HTTPS alert
+        copyTextFallback();
+      } finally {
+        setIsCopying(false);
+      }
     } catch (err) {
       console.error('html2canvas error:', err);
       copyTextFallback();
