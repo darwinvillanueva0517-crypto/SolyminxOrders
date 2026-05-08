@@ -427,14 +427,18 @@ THANK YOU FOR YOUR ORDER!
           </div>
 
           <div className="receipt-total-section">
-            <div className="receipt-total-row">
-              <span>SUBTOTAL:</span>
-              <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
-            </div>
-            <div className="receipt-total-row">
-              <span>DELIVERY:</span>
-              <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
-            </div>
+            {order.deliveryFee > 0 && (
+              <div className="receipt-total-row">
+                <span>SUBTOTAL:</span>
+                <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
+              </div>
+            )}
+            {order.deliveryFee > 0 && (
+              <div className="receipt-total-row">
+                <span>DELIVERY:</span>
+                <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
+              </div>
+            )}
             <div className="receipt-total-row grand-total">
               <span>TOTAL:</span>
               <span>₱{parseFloat(order.total).toFixed(2)}</span>
@@ -556,14 +560,18 @@ THANK YOU FOR YOUR ORDER!
             </div>
 
             <div className="receipt-total-section">
-              <div className="receipt-total-row">
-                <span>SUBTOTAL:</span>
-                <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
-              </div>
-              <div className="receipt-total-row">
-                <span>DELIVERY:</span>
-                <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
-              </div>
+              {order.deliveryFee > 0 && (
+                <div className="receipt-total-row">
+                  <span>SUBTOTAL:</span>
+                  <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
+                </div>
+              )}
+              {order.deliveryFee > 0 && (
+                <div className="receipt-total-row">
+                  <span>DELIVERY:</span>
+                  <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
+                </div>
+              )}
               <div className="receipt-total-row grand-total">
                 <span>TOTAL:</span>
                 <span>₱{parseFloat(order.total).toFixed(2)}</span>
