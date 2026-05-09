@@ -1370,7 +1370,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                       {o.status === 'Completed' ? (
                         <span className="done-badge">✓ Completed</span>
                       ) : (
-                        <span className={`status-badge-mini ${o.status?.toLowerCase() || 'pending'}`}>
+                        <span className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}>
                           {o.status || 'Pending'}
                         </span>
                       )}
@@ -1482,7 +1482,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
           </div>
         </div>
         <div className="filter-chips">
-          {['All', 'Pending Orders', 'Completed', 'Unpaid'].map(f => (
+          {['All', 'Pending Orders', 'Bouquet Done', 'Completed', 'Unpaid'].map(f => (
             <button
               key={f}
               className={`filter-chip ${filter === f ? 'active' : filter !== 'All' ? 'inactive' : ''}`}
@@ -1511,6 +1511,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
 
           const hasMatching = filter === 'All' || dayOrders.some(o =>
             (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
+            (filter === 'Bouquet Done' && o.status === 'Bouquet Done') ||
             (filter === 'Completed' && o.status === 'Completed') ||
             (filter === 'Unpaid' && o.balance > 0)
           );
@@ -1605,6 +1606,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                     const isExpanded = expandedOrderId === o.id;
                     const isDimmedCard = filter !== 'All' && !(
                       (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
+                      (filter === 'Bouquet Done' && o.status === 'Bouquet Done') ||
                       (filter === 'Completed' && o.status === 'Completed') ||
                       (filter === 'Unpaid' && o.balance > 0)
                     );
@@ -1900,6 +1902,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       <span className="current-status-label">
                         {order.status === 'Booked' ? '📘 Booked' : 
                          order.status === 'Shipped' ? '🚚 Shipped' : 
+                         order.status === 'Bouquet Done' ? '✨ Bouquet Done' :
                          order.status === 'Completed' ? '✅ Completed' : '🕒 Pending'}
                       </span>
                       <span className="dropdown-arrow">▼</span>
@@ -1910,6 +1913,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                         <div className="status-menu-top-row">
                           {[
                             { id: 'Pending Orders', label: 'Pending', icon: '🕒', class: 'pending' },
+                            { id: 'Bouquet Done', label: 'Bouquet Done', icon: '✨', class: 'ready' },
                             { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
                             { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
                           ].map((s) => (
@@ -3323,6 +3327,9 @@ function OrderTable({ orders, updateOrder, deleteOrder, triggerConfirm }) {
                         style={{ padding: '4px 8px' }}
                       >
                         <option value="Pending Orders">Pending Orders</option>
+                        <option value="Booked">Booked</option>
+                        <option value="Bouquet Done">Bouquet Done</option>
+                        <option value="Shipped">Shipped</option>
                         <option value="Completed">Completed</option>
                       </select>
                     </td>

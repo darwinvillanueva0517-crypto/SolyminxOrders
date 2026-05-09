@@ -319,10 +319,11 @@ button {
   border-color: #93c5fd;
 }
 
-.status-select.ready-for-pickup-delivery {
-  background: #dcfce7;
-  color: #166534;
-  border-color: #86efac;
+.status-select.ready-for-pickup-delivery,
+.status-select.bouquet-done {
+  background: #fdf2f8;
+  color: #db2777;
+  border-color: #f9a8d4;
 }
 
 .status-select.completed {
@@ -1229,9 +1230,10 @@ button {
   color: #856404;
 }
 
-.status-pill.for-dispatch {
-  background: #dbeafe;
-  color: #1e40af;
+.status-pill.for-dispatch,
+.status-pill.bouquet-done {
+  background: #fdf2f8;
+  color: #db2777;
 }
 
 .status-pill.completed {
@@ -3327,6 +3329,11 @@ button {
   color: white;
 }
 
+.status-badge-mini.bouquet-done {
+  background: #f472b6;
+  color: white;
+}
+
 .status-badge-mini.pending {
   background: #94a3b8;
   color: white;
@@ -3357,6 +3364,7 @@ button {
 .status-selector-btn.pending-orders { border-color: #94a3b8; color: #475569; background: #f8fafc; }
 .status-selector-btn.booked { border-color: #93c5fd; color: #2563eb; background: #eff6ff; }
 .status-selector-btn.shipped { border-color: #fcd34d; color: #d97706; background: #fffbeb; }
+.status-selector-btn.bouquet-done { border-color: #f9a8d4; color: #db2777; background: #fdf2f8; }
 .status-selector-btn.completed { border-color: #86efac; color: #16a34a; background: #f0fdf4; }
 
 .current-status-label {
@@ -3397,7 +3405,7 @@ button {
 
 .status-menu-top-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
 }
 
@@ -3433,6 +3441,7 @@ button {
 .status-menu-item.pending.active { color: #64748b; background: #f1f5f9; }
 .status-menu-item.booked.active { color: #3b82f6; background: #eff6ff; }
 .status-menu-item.shipped.active { color: #f59e0b; background: #fffbeb; }
+.status-menu-item.ready.active { color: #db2777; background: #fdf2f8; }
 
 /* Large Completed Button */
 .status-menu-item.completed {
@@ -3469,6 +3478,7 @@ button {
 
 /* Timeline Dot Colors */
 .timeline-card.booked .timeline-dot { border-color: #3b82f6; }
+.timeline-card.bouquet-done .timeline-dot { border-color: #f472b6; }
 .timeline-card.shipped .timeline-dot { border-color: #f59e0b; }
 .timeline-card.completed .timeline-dot { border-color: #22c55e; background: #22c55e; }
 
