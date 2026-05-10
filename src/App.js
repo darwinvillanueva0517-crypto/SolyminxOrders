@@ -203,7 +203,7 @@ const safeCopyToClipboard = (text) => {
 
 // --- Order Detail Modal Component ---
 // --- Order Detail Modal Component ---
-function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder }) {
+function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm }) {
   const receiptRef = useRef(null);
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -722,17 +722,85 @@ THANK YOU FOR YOUR ORDER!
           </div>
         )}
 
-        <div className="receipt-actions no-print" style={{ borderTop: '1px solid #eee', padding: '20px' }}>
-          <button className="receipt-btn secondary" onClick={copyReceiptToClipboard} disabled={isCopying || isDownloading}>
-            {isCopying ? '⌛ Generating...' : isIOSDevice ? '📤 Share Image' : '📋 Copy Image'}
-          </button>
-          <button className="receipt-btn secondary" onClick={downloadReceiptAsImage} disabled={isCopying || isDownloading}>
-            {isDownloading ? '⌛ Saving...' : '💾 Save as Image'}
-          </button>
-          <button className="receipt-btn secondary" onClick={(e) => { e.stopPropagation(); setReschedulingOrder(order); }} disabled={isCopying || isDownloading}>
-            📅 Reschedule
-          </button>
-          <button className="receipt-btn primary" onClick={onClose}>Close</button>
+        <div className="receipt-actions no-print" style={{ display: 'flex', borderTop: '1px solid #eee', padding: '20px', flexDirection: 'column', gap: '15px' }}>
+          <div className="modal-status-workflow" style={{ 
+            width: '100%', 
+            background: 'rgba(0,0,0,0.03)', 
+            padding: '15px', 
+            borderRadius: '14px',
+            border: '1px solid rgba(0,0,0,0.05)'
+          }}>
+            <p style={{ 
+              fontSize: '0.7rem', 
+              fontWeight: '800', 
+              color: 'var(--text-muted)', 
+              marginBottom: '12px', 
+              textAlign: 'center',
+              textTransform: 'uppercase',
+              letterSpacing: '1px'
+            }}>✨ Update Order Status</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+              {[
+                { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
+                { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
+                { id: 'Bouquet Done', label: 'Done', icon: '✨', class: 'ready' },
+                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
+                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+              ].map((s) => (
+                <button 
+                  key={s.id}
+                  className={`status-item-btn ${s.class} ${(order.status || 'Incoming') === s.id ? 'active' : ''}`}
+                  onClick={() => {
+                    if ((order.status || 'Incoming') === s.id) return;
+                    triggerConfirm({
+                      title: `Update to ${s.label}?`,
+                      message: `Change order status to ${s.label}?`,
+                      type: s.class === 'ready' ? 'success' : s.class === 'booked' ? 'info' : s.class === 'shipped' ? 'warning' : 'primary',
+                      confirmText: `Set to ${s.label}`,
+                      onConfirm: () => updateOrder(order.id, { status: s.id })
+                    });
+                  }}
+                  style={{ flex: '1 1 auto', minWidth: '80px' }}
+                >
+                  <span className="btn-icon">{s.icon}</span>
+                  <span className="btn-text">{s.label}</span>
+                </button>
+              ))}
+              <button 
+                className={`status-item-btn completed ${order.status === 'Completed' ? 'active' : ''}`}
+                onClick={() => {
+                  if (order.status === 'Completed') return;
+                  triggerConfirm({
+                    title: 'Mark as Completed?',
+                    message: 'Move this order to history? 🎉',
+                    type: 'success',
+                    confirmText: 'Complete',
+                    onConfirm: () => completeOrder(order.id)
+                  });
+                }}
+                style={{ flex: '1 1 auto', minWidth: '80px' }}
+              >
+                <span className="btn-icon">✅</span>
+                <span className="btn-text">Complete</span>
+              </button>
+            </div>
+          </div>
+          
+          <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+            <button className="receipt-btn secondary" style={{ flex: 1 }} onClick={copyReceiptToClipboard} disabled={isCopying || isDownloading}>
+              {isCopying ? '⌛ Generating...' : isIOSDevice ? '📤 Share Image' : '📋 Copy Image'}
+            </button>
+            <button className="receipt-btn secondary" style={{ flex: 1 }} onClick={downloadReceiptAsImage} disabled={isCopying || isDownloading}>
+              {isDownloading ? '⌛ Saving...' : '💾 Save as Image'}
+            </button>
+          </div>
+          
+          <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+            <button className="receipt-btn secondary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); setReschedulingOrder(order); }} disabled={isCopying || isDownloading}>
+              📅 Reschedule
+            </button>
+            <button className="receipt-btn primary" style={{ flex: 1 }} onClick={onClose}>Close</button>
+          </div>
         </div>
       </div>
     </div>
@@ -872,7 +940,7 @@ function App() {
       const currentTodayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
       orders.forEach(o => {
-        if (o.status === 'Pending Orders' && o.deliveryDate === currentTodayStr && o.preferredTime) {
+        if ((o.status === 'Incoming' || o.status === 'Pending Orders') && o.deliveryDate === currentTodayStr && o.preferredTime) {
           const [h, m] = o.preferredTime.split(':').map(Number);
           const orderTime = new Date();
           orderTime.setHours(h, m, 0, 0);
@@ -902,7 +970,7 @@ function App() {
     try {
       const docRef = await addDoc(collection(db, "orders"), {
         ...newOrder,
-        status: 'Pending Orders',
+        status: 'Incoming',
         createdAt: new Date().toISOString(),
         uid: user.uid
       });
@@ -942,7 +1010,7 @@ function App() {
       if (orderSnap.exists()) {
         const data = orderSnap.data();
         await updateDoc(doc(db, "orders", id), {
-          status: 'Pending Orders',
+          status: 'Incoming',
           balance: data.previousBalance !== undefined ? data.previousBalance : 0,
           payment: data.previousPayment !== undefined ? data.previousPayment : 'Downpayment',
           previousBalance: null,
@@ -1135,6 +1203,7 @@ function App() {
             editingOrder={editingOrder}
             setEditingOrder={setEditingOrder}
             setFullscreenImage={setFullscreenImage}
+            triggerConfirm={triggerConfirm}
           />
         )}
         {activeTab === 'history' && (
@@ -1147,6 +1216,8 @@ function App() {
             viewPreference={viewPreference}
             setFullscreenImage={setFullscreenImage}
             setReschedulingOrder={setReschedulingOrder}
+            updateOrder={updateOrder}
+            completeOrder={completeOrder}
           />
         )}
         {activeTab === 'sales' && (
@@ -1221,7 +1292,26 @@ function App() {
 // --- Home Component (Landing Page) ---
 function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const pendingOrders = orders.filter(o => o.status === 'Pending Orders');
+  const [activeStatusMenu, setActiveStatusMenu] = useState(null);
+
+  useEffect(() => {
+    if (selectedOrder) {
+      const latest = orders.find(o => o.id === selectedOrder.id);
+      if (latest && JSON.stringify(latest) !== JSON.stringify(selectedOrder)) {
+        setSelectedOrder(latest);
+      }
+    }
+  }, [orders, selectedOrder]);
+
+  useEffect(() => {
+    const handleGlobalClick = () => setActiveStatusMenu(null);
+    if (activeStatusMenu) {
+      window.addEventListener('click', handleGlobalClick);
+    }
+    return () => window.removeEventListener('click', handleGlobalClick);
+  }, [activeStatusMenu]);
+
+  const pendingOrders = orders.filter(o => o.status === 'Incoming' || o.status === 'Pending Orders' || o.status === 'Preparing');
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todaysOrders = orders.filter(o => o.deliveryDate === todayStr);
@@ -1354,7 +1444,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                 return timeA.localeCompare(timeB);
               })
               .map((o, idx) => (
-                <div key={idx} className={`timeline-card ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`} onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer' }}>
+                <div key={idx} className={`timeline-card ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`} onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer', zIndex: activeStatusMenu === o.id ? 100 : 1 }}>
                   <div className="timeline-dot"></div>
                   <div className="timeline-time-col">
                     <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime)) : 'Anytime'}</span>
@@ -1367,13 +1457,57 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                         {o.username && <span className="timeline-username">@{o.username}</span>}
                         <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
                       </div>
-                      {o.status === 'Completed' ? (
-                        <span className="done-badge">✓ Completed</span>
-                      ) : (
-                        <span className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}>
-                          {o.status || 'Pending'}
-                        </span>
-                      )}
+                      
+                      <div className="status-selector-container" style={{ width: 'auto', minWidth: '100px' }} onClick={e => e.stopPropagation()}>
+                        <button 
+                          className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveStatusMenu(activeStatusMenu === o.id ? null : o.id);
+                          }}
+                          style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                        >
+                          {o.status === 'Completed' ? '✓ Completed' : o.status === 'Incoming' ? '📥 Incoming' : o.status === 'Preparing' ? '🌸 Preparing' : (o.status || 'Incoming')}
+                          <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>▼</span>
+                        </button>
+
+                        {activeStatusMenu === o.id && (
+                          <div className="status-menu-popup fade-in" style={{ width: '180px', right: 0, left: 'auto' }}>
+                            <div className="status-menu-top-row">
+                              {[
+                                { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
+                                { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
+                                { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
+                                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
+                                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                              ].map((s) => (
+                                <button 
+                                  key={s.id}
+                                  className={`status-menu-item ${s.class} ${(o.status || 'Incoming') === s.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setActiveStatusMenu(null);
+                                    if (s.id === o.status) return;
+                                    updateOrder(o.id, { status: s.id });
+                                  }}
+                                >
+                                  <span className="item-icon">{s.icon}</span>
+                                </button>
+                              ))}
+                            </div>
+                            <button 
+                              className={`status-menu-item completed ${o.status === 'Completed' ? 'active' : ''}`}
+                              onClick={() => {
+                                setActiveStatusMenu(null);
+                                if (o.status === 'Completed') return;
+                                completeOrder(o.id);
+                              }}
+                            >
+                              <span className="item-icon">✅</span>
+                              <span className="item-text">Complete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div className="items-summary">
                       {o.items?.map(it => typeof it === 'string' ? it : it.name).join(', ')}
@@ -1393,6 +1527,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
         setReschedulingOrder={setReschedulingOrder}
+        updateOrder={updateOrder}
+        completeOrder={completeOrder}
+        triggerConfirm={triggerConfirm}
       />
     </div>
   );
@@ -1482,7 +1619,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
           </div>
         </div>
         <div className="filter-chips">
-          {['All', 'Pending Orders', 'Bouquet Done', 'Completed', 'Unpaid'].map(f => (
+          {['All', 'Incoming', 'Preparing', 'Bouquet Done', 'Completed', 'Unpaid'].map(f => (
             <button
               key={f}
               className={`filter-chip ${filter === f ? 'active' : filter !== 'All' ? 'inactive' : ''}`}
@@ -1510,7 +1647,8 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
           const isSelected = selectedDate === dateStr;
 
           const hasMatching = filter === 'All' || dayOrders.some(o =>
-            (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
+            (filter === 'Incoming' && (o.status === 'Incoming' || o.status === 'Pending Orders')) ||
+            (filter === 'Preparing' && o.status === 'Preparing') ||
             (filter === 'Bouquet Done' && o.status === 'Bouquet Done') ||
             (filter === 'Completed' && o.status === 'Completed') ||
             (filter === 'Unpaid' && o.balance > 0)
@@ -1605,7 +1743,8 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                   {[...selectedDayOrders].sort((a, b) => (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99')).map(o => {
                     const isExpanded = expandedOrderId === o.id;
                     const isDimmedCard = filter !== 'All' && !(
-                      (filter === 'Pending Orders' && o.status === 'Pending Orders') ||
+                      (filter === 'Incoming' && (o.status === 'Incoming' || o.status === 'Pending Orders')) ||
+                      (filter === 'Preparing' && o.status === 'Preparing') ||
                       (filter === 'Bouquet Done' && o.status === 'Bouquet Done') ||
                       (filter === 'Completed' && o.status === 'Completed') ||
                       (filter === 'Unpaid' && o.balance > 0)
@@ -1760,6 +1899,15 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
 
   useEffect(() => {
+    if (selectedOrder) {
+      const latest = allOrders.find(o => o.id === selectedOrder.id);
+      if (latest && JSON.stringify(latest) !== JSON.stringify(selectedOrder)) {
+        setSelectedOrder(latest);
+      }
+    }
+  }, [allOrders, selectedOrder]);
+
+  useEffect(() => {
     const handleGlobalClick = () => setActiveStatusMenu(null);
     if (activeStatusMenu) {
       window.addEventListener('click', handleGlobalClick);
@@ -1790,6 +1938,12 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
   });
 
   const pendingCount = sortedOrders.length;
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
 
   return (
     <div className="fade-in">
@@ -1824,16 +1978,34 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
       ) : (
         <>
           <div className="order-list">
-            {filteredOrders.map(order => (
-              <div 
-                key={order.id} 
-                className="order-card" 
-                onClick={() => setSelectedOrder(order)} 
-                style={{ 
-                  cursor: 'pointer',
-                  zIndex: activeStatusMenu === order.id ? 100 : 1 
-                }}
-              >
+            {filteredOrders.map((order, idx) => {
+              const prevOrder = idx > 0 ? filteredOrders[idx - 1] : null;
+              const showDateHeader = !prevOrder || prevOrder.deliveryDate !== order.deliveryDate;
+
+              return (
+                <React.Fragment key={order.id}>
+                  {showDateHeader && (
+                    <div className="date-group-header">
+                      <div className="date-group-line"></div>
+                      <div className="date-group-content">
+                        <span className="date-icon">📅</span>
+                        <span className="date-text">
+                          {order.deliveryDate === todayStr ? 'Today' : 
+                           order.deliveryDate === tomorrowStr ? 'Tomorrow' : 
+                           new Date(order.deliveryDate).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                        </span>
+                        <span className="date-count">{filteredOrders.filter(o => o.deliveryDate === order.deliveryDate).length} orders</span>
+                      </div>
+                    </div>
+                  )}
+                  <div 
+                    className="order-card" 
+                    onClick={() => setSelectedOrder(order)} 
+                    style={{ 
+                      cursor: 'pointer',
+                      zIndex: activeStatusMenu === order.id ? 100 : 1 
+                    }}
+                  >
                 <div className="order-header">
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
@@ -1893,7 +2065,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                 <div className="card-footer-actions">
                   <div className="status-selector-container">
                     <button 
-                      className={`status-selector-btn ${(order.status || 'Pending Orders').toLowerCase().replace(' ', '-')}`}
+                      className={`status-selector-btn ${(order.status || 'Incoming').toLowerCase().replace(/ /g, '-')}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveStatusMenu(activeStatusMenu === order.id ? null : order.id);
@@ -1903,7 +2075,9 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                         {order.status === 'Booked' ? '📘 Booked' : 
                          order.status === 'Shipped' ? '🚚 Shipped' : 
                          order.status === 'Bouquet Done' ? '✨ Bouquet Done' :
-                         order.status === 'Completed' ? '✅ Completed' : '🕒 Pending'}
+                         order.status === 'Completed' ? '✅ Completed' :
+                         order.status === 'Preparing' ? '🌸 Preparing' :
+                         '📥 Incoming'}
                       </span>
                       <span className="dropdown-arrow">▼</span>
                     </button>
@@ -1912,17 +2086,18 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       <div className="status-menu-popup fade-in" onClick={e => e.stopPropagation()}>
                         <div className="status-menu-top-row">
                           {[
-                            { id: 'Pending Orders', label: 'Pending', icon: '🕒', class: 'pending' },
+                            { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
+                            { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
                             { id: 'Bouquet Done', label: 'Bouquet Done', icon: '✨', class: 'ready' },
                             { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
                             { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
                           ].map((s) => (
                             <button 
                               key={s.id}
-                              className={`status-menu-item ${s.class} ${(order.status || 'Pending Orders') === s.id ? 'active' : ''}`}
+                              className={`status-menu-item ${s.class} ${(order.status || 'Incoming') === s.id ? 'active' : ''}`}
                               onClick={() => {
                                 setActiveStatusMenu(null);
-                                const currentStatus = order.status || 'Pending Orders';
+                                const currentStatus = order.status || 'Incoming';
                                 if (s.id === currentStatus) return;
 
                                 triggerConfirm({
@@ -1941,7 +2116,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                         </div>
                         
                         <button 
-                          className={`status-menu-item completed ${(order.status || 'Pending Orders') === 'Completed' ? 'active' : ''}`}
+                          className={`status-menu-item completed ${order.status === 'Completed' ? 'active' : ''}`}
                           onClick={() => {
                             setActiveStatusMenu(null);
                             if (order.status === 'Completed') return;
@@ -1976,7 +2151,9 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                   </div>
                 </div>
               </div>
-            ))}
+            </React.Fragment>
+          );
+        })}
           </div>
 
           <div className="mt-30">
@@ -1992,6 +2169,9 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
         setReschedulingOrder={setReschedulingOrder}
+        updateOrder={updateOrder}
+        completeOrder={completeOrder}
+        triggerConfirm={triggerConfirm}
       />
     </div>
   );
@@ -2048,7 +2228,7 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
 };
 
 // --- Order Form ---
-function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage }) {
+function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   const uniqueCustomers = useMemo(() => {
@@ -2353,6 +2533,82 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   const handleSubmit = (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+
+    // Check for time conflicts (within 30 mins)
+    if (formData.deliveryDate && formData.preferredTime) {
+      const getMins = (timeStr) => {
+        if (!timeStr) return -1;
+        const [h, m] = timeStr.split(':').map(Number);
+        return h * 60 + m;
+      };
+
+      const newMins = getMins(formData.preferredTime);
+      
+      const conflict = orders.find(o => {
+        if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
+        const oMins = getMins(o.preferredTime);
+        return Math.abs(newMins - oMins) < 30; // Within 30 minutes
+      });
+
+      if (conflict) {
+        // Round requested time to nearest 30 mins for cleaner suggestions
+        let nearestMins = Math.round(newMins / 30) * 30;
+        let nearestTime = '';
+        let offset = 0; // Start checking from rounded time
+        
+        while (offset < 1440) {
+          const check = (off) => {
+            const testMins = nearestMins + off;
+            if (testMins < 0 || testMins >= 1440) return null;
+            
+            const hasConflict = orders.some(o => {
+              if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
+              const oMins = getMins(o.preferredTime);
+              return Math.abs(testMins - oMins) < 30;
+            });
+            
+            if (!hasConflict) {
+              const h = Math.floor(testMins / 60);
+              const m = testMins % 60;
+              return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            }
+            return null;
+          };
+          
+          if (offset === 0) {
+            const exact = check(0);
+            if (exact) { nearestTime = exact; break; }
+          } else {
+            const before = check(-offset);
+            if (before) { nearestTime = before; break; }
+            const after = check(offset);
+            if (after) { nearestTime = after; break; }
+          }
+          offset += 30;
+        }
+
+        const format12h = (t) => {
+          if (!t) return 'Anytime';
+          const [hrs, mins] = t.split(':').map(Number);
+          const period = hrs >= 12 ? 'PM' : 'AM';
+          const h12 = hrs % 12 || 12;
+          return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+        };
+
+        if (triggerConfirm) {
+          triggerConfirm({
+            title: '⏰ Time Slot Unavailable',
+            message: `There is an order for ${conflict.customer} at ${format12h(conflict.preferredTime)}.\n\nPlease allow a 30-minute gap between orders.\n\nNearest available time: ${format12h(nearestTime)}`,
+            type: 'warning',
+            confirmText: 'Got it',
+            onConfirm: () => {}
+          });
+        } else {
+          alert(`⚠️ TIME CONFLICT!\n\nThere is an order for ${conflict.customer} at ${format12h(conflict.preferredTime)}.\n\nNearest available time: ${format12h(nearestTime)}`);
+        }
+        return;
+      }
+    }
 
     // 1. Instant UI Feedback (Zero Delay)
     setIsSubmitting(true);
@@ -2864,10 +3120,19 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 }
 
 // --- History Section ---
-function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder }) {
+function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'delivery'
+  
+  useEffect(() => {
+    if (selectedOrder) {
+      const latest = allOrders.find(o => o.id === selectedOrder.id);
+      if (latest && JSON.stringify(latest) !== JSON.stringify(selectedOrder)) {
+        setSelectedOrder(latest);
+      }
+    }
+  }, [allOrders, selectedOrder]);
 
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
@@ -2999,6 +3264,9 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
         setReschedulingOrder={setReschedulingOrder}
+        updateOrder={updateOrder}
+        completeOrder={completeOrder}
+        triggerConfirm={triggerConfirm}
       />
     </div>
   );
@@ -3318,7 +3586,7 @@ function OrderTable({ orders, updateOrder, deleteOrder, triggerConfirm }) {
                             updates.previousBalance = o.balance;
                             updates.previousPayment = o.payment;
                             updates.completedAt = new Date().toISOString();
-                          } else if (newStatus === 'Pending Orders' && o.status === 'Completed') {
+                          } else if (newStatus === 'Incoming' && o.status === 'Completed') {
                             updates.balance = o.previousBalance !== undefined ? o.previousBalance : (o.total / 2);
                             updates.payment = o.previousPayment || 'Downpayment';
                           }
@@ -3326,7 +3594,8 @@ function OrderTable({ orders, updateOrder, deleteOrder, triggerConfirm }) {
                         }}
                         style={{ padding: '4px 8px' }}
                       >
-                        <option value="Pending Orders">Pending Orders</option>
+                        <option value="Incoming">Incoming</option>
+                        <option value="Preparing">Preparing</option>
                         <option value="Booked">Booked</option>
                         <option value="Bouquet Done">Bouquet Done</option>
                         <option value="Shipped">Shipped</option>
@@ -3392,7 +3661,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   };
 
   const totalOrders = orders?.length || 0;
-  const pendingOrders = orders?.filter(o => o.status === 'Pending Orders').length || 0;
+  const pendingOrders = orders?.filter(o => o.status === 'Incoming' || o.status === 'Pending Orders' || o.status === 'Preparing').length || 0;
   const completedOrders = orders?.filter(o => o.status === 'Completed').length || 0;
   const totalExpenses = expenses?.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0) || 0;
   const grossEarned = orders?.reduce((sum, o) => sum + (parseFloat(o.total || 0) - parseFloat(o.balance || 0)), 0) || 0;

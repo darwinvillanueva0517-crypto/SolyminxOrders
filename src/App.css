@@ -1870,6 +1870,80 @@ button {
   text-align: center;
 }
 
+/* Date Grouping */
+.date-group-header {
+  margin: 35px 0 20px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.date-group-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(0,0,0,0.06), transparent);
+  z-index: 1;
+}
+
+.date-group-content {
+  position: relative;
+  z-index: 2;
+  background: var(--white);
+  padding: 8px 24px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.02);
+}
+
+.date-icon {
+  font-size: 1.2rem;
+}
+
+.date-text {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.date-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-light-alpha, rgba(224, 82, 112, 0.08));
+  padding: 3px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 768px) {
+  .date-group-header {
+    margin: 25px 0 15px;
+  }
+  
+  .date-group-content {
+    padding: 6px 16px;
+    gap: 8px;
+  }
+  
+  .date-text {
+    font-size: 0.88rem;
+  }
+  
+  .date-count {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+  }
+}
+
 /* Order Table Styles */
 .table-responsive {
   overflow-x: auto;
@@ -2329,6 +2403,110 @@ button {
   .sales-table td>div {
     text-align: right;
   }
+}
+
+/* Modal Status Buttons - Premium Redesign */
+.modal-status-workflow {
+  background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%) !important;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+}
+
+.status-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(0,0,0,0.06);
+  background: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  position: relative;
+  overflow: hidden;
+}
+
+.status-item-btn .btn-icon {
+  font-size: 1.2rem;
+  margin-bottom: 2px;
+  transition: transform 0.3s ease;
+}
+
+.status-item-btn:hover {
+  transform: translateY(-3px);
+  background: white;
+  border-color: rgba(0,0,0,0.1);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.05);
+}
+
+.status-item-btn:hover .btn-icon {
+  transform: scale(1.2);
+}
+
+/* Pulse animation for active status */
+@keyframes status-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--pulse-color), 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(var(--pulse-color), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--pulse-color), 0); }
+}
+
+.status-item-btn.active {
+  color: white !important;
+  border-color: transparent !important;
+  animation: status-pulse 2s infinite;
+  transform: scale(1.05);
+  z-index: 2;
+}
+
+.status-item-btn.active .btn-icon {
+  transform: scale(1.1) translateY(-2px);
+}
+
+/* Individual Status Colors (Active) */
+.status-item-btn.pending.active { 
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); 
+  --pulse-color: 245, 158, 11;
+}
+.status-item-btn.ready.active { 
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); 
+  --pulse-color: 139, 92, 246;
+}
+.status-item-btn.booked.active { 
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); 
+  --pulse-color: 59, 130, 246;
+}
+.status-item-btn.shipped.active { 
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); 
+  --pulse-color: 236, 72, 153;
+}
+.status-item-btn.completed.active { 
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%); 
+  --pulse-color: 16, 185, 129;
+}
+
+/* Hover highlights for inactive buttons */
+.status-item-btn.incoming:hover:not(.active) { color: #0ea5e9; border-color: #0ea5e9; }
+.status-item-btn.preparing:hover:not(.active) { color: #f97316; border-color: #f97316; }
+.status-item-btn.pending:hover:not(.active) { color: #f59e0b; border-color: #f59e0b; }
+.status-item-btn.ready:hover:not(.active) { color: #8b5cf6; border-color: #8b5cf6; }
+.status-item-btn.booked:hover:not(.active) { color: #3b82f6; border-color: #3b82f6; }
+.status-item-btn.shipped:hover:not(.active) { color: #ec4899; border-color: #ec4899; }
+.status-item-btn.completed:hover:not(.active) { color: #10b981; border-color: #10b981; }
+
+/* Active gradients for Incoming and Preparing */
+.status-item-btn.incoming.active { 
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); 
+  --pulse-color: 14, 165, 233;
+}
+.status-item-btn.preparing.active { 
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); 
+  --pulse-color: 249, 115, 22;
 }
 
 /* Login Screen */
@@ -3362,6 +3540,8 @@ button {
 }
 
 .status-selector-btn.pending-orders { border-color: #94a3b8; color: #475569; background: #f8fafc; }
+.status-selector-btn.incoming { border-color: #7dd3fc; color: #0284c7; background: #f0f9ff; }
+.status-selector-btn.preparing { border-color: #fed7aa; color: #ea580c; background: #fff7ed; }
 .status-selector-btn.booked { border-color: #93c5fd; color: #2563eb; background: #eff6ff; }
 .status-selector-btn.shipped { border-color: #fcd34d; color: #d97706; background: #fffbeb; }
 .status-selector-btn.bouquet-done { border-color: #f9a8d4; color: #db2777; background: #fdf2f8; }
@@ -3439,6 +3619,8 @@ button {
 .status-menu-item .item-text { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2px; }
 
 .status-menu-item.pending.active { color: #64748b; background: #f1f5f9; }
+.status-menu-item.incoming.active { color: #0ea5e9; background: #f0f9ff; }
+.status-menu-item.preparing.active { color: #f97316; background: #fff7ed; }
 .status-menu-item.booked.active { color: #3b82f6; background: #eff6ff; }
 .status-menu-item.shipped.active { color: #f59e0b; background: #fffbeb; }
 .status-menu-item.ready.active { color: #db2777; background: #fdf2f8; }
