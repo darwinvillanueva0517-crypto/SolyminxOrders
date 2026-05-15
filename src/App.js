@@ -830,6 +830,8 @@ function App() {
   const [reschedulingOrder, setReschedulingOrder] = useState(null);
   const [confirmConfig, setConfirmConfig] = useState(null); 
   const [adminFeedback, setAdminFeedback] = useState([]);
+  const [globalUploadProgress, setGlobalUploadProgress] = useState(null);
+  const [globalUploadLabel, setGlobalUploadLabel] = useState('');
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
   const triggerConfetti = () => {
     const container = document.createElement('div');
@@ -1240,6 +1242,9 @@ function App() {
             setEditingOrder={setEditingOrder}
             setFullscreenImage={setFullscreenImage}
             triggerConfirm={triggerConfirm}
+            triggerToast={triggerToast}
+            setGlobalUploadProgress={setGlobalUploadProgress}
+            setGlobalUploadLabel={setGlobalUploadLabel}
           />
         )}
         {activeTab === 'history' && (
@@ -1291,6 +1296,8 @@ function App() {
             deleteFeedback={deleteFeedback}
             triggerConfirm={triggerConfirm}
             triggerToast={triggerToast}
+            setGlobalUploadProgress={setGlobalUploadProgress}
+            setGlobalUploadLabel={setGlobalUploadLabel}
           />
         )}
       </div>
@@ -1312,12 +1319,17 @@ function App() {
        />
 
       {/* Toast Notification */}
-      {toast && (
-        <div className="toast-notification fade-in slide-up">
-          <span className="toast-icon">✨</span>
-          <span className="toast-msg">{toast}</span>
+      {globalUploadProgress !== null && (
+        <div className="global-upload-bar">
+          <div className="global-upload-progress" style={{ width: `${globalUploadProgress}%` }}></div>
+          <div className="upload-toast">
+            <span className="spinner-mini"></span>
+            {globalUploadLabel || 'Uploading Image...'} {Math.round(globalUploadProgress)}%
+          </div>
         </div>
       )}
+
+      {toast && <div className="toast-premium fade-in">{toast}</div>}
 
       {/* Reschedule Modal */}
       {reschedulingOrder && (
@@ -1399,24 +1411,24 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
     <div className="fade-in home-container">
       <div className="home-hero">
         <div>
-          <h2>Welcome Back! 🌸</h2>
+          <h2><span className="gradient-text">Welcome Back!</span> 🌸</h2>
           <p className="subtitle">Here's your schedule and business overview.</p>
         </div>
       </div>
 
       {/* TODAY'S ORDERS - Big Featured Card */}
       <div className="featured-stat-container mb-20" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
-        <div className="stat-box featured" style={{ padding: '24px', borderRadius: '20px' }}>
-          <span className="stat-label" style={{ fontSize: '0.7rem', letterSpacing: '2px', opacity: 0.85 }}>TODAY'S ORDERS</span>
-          <span className="stat-value" style={{ fontSize: '3.5rem', lineHeight: 1.1 }}>{todaysOrders.length}</span>
+        <div className="stat-box featured">
+          <span className="stat-label">TODAY'S ORDERS</span>
+          <span className="stat-value">{todaysOrders.length}</span>
 
           {/* Done / Left split bar */}
           <div style={{ display: 'flex', gap: '10px', marginTop: '12px', marginBottom: '10px' }}>
-            <div style={{ flex: 1, background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+            <div className="featured-sub-card">
               <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status === 'Completed').length}</div>
               <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>✅ DONE</div>
             </div>
-            <div style={{ flex: 1, background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+            <div className="featured-sub-card">
               <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status !== 'Completed').length}</div>
               <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>⏳ LEFT</div>
             </div>
@@ -1428,15 +1440,11 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
               <span>Daily Progress</span>
               <span>{todaysOrders.length > 0 ? Math.round((todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100) : 0}%</span>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.2)', height: '8px', borderRadius: '10px', overflow: 'hidden' }}>
-              <div style={{ 
-                width: `${todaysOrders.length > 0 ? (todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100 : 0}%`, 
-                background: 'white', 
-                height: '100%', 
-                borderRadius: '10px',
-                transition: 'width 0.5s ease-out',
-                boxShadow: '0 0 10px rgba(255,255,255,0.5)'
-              }}></div>
+            <div className="featured-progress-container">
+              <div 
+                className="featured-progress-bar"
+                style={{ width: `${todaysOrders.length > 0 ? (todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100 : 0}%` }}
+              ></div>
             </div>
           </div>
 
@@ -1450,10 +1458,10 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
       </div>
 
       {/* STATS ROW */}
-      <div className="stats-row mb-30" style={{ marginTop: '16px' }}>
+      <div className="stats-row mb-30">
         {/* All Upcoming */}
-        <div className="stat-box clickable" onClick={() => setActiveTab('calendar')} style={{ position: 'relative', overflow: 'hidden' }}>
-          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>ALL UPCOMING</span>
+        <div className="stat-box clickable" onClick={() => setActiveTab('calendar')}>
+          <span className="stat-label">ALL UPCOMING</span>
           <span className="stat-value amber" style={{ fontSize: '2.5rem' }}>{pendingOrders.length}</span>
           <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>orders still pending</p>
           <div style={{ position: 'absolute', bottom: '10px', right: '12px', fontSize: '1.4rem', opacity: 0.12 }}>🗂️</div>
@@ -1461,8 +1469,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
 
         {/* Bouquets Sold */}
         <div className="stat-box">
-          <span className="stat-label" style={{ fontSize: '0.65rem', letterSpacing: '1.5px' }}>BOUQUETS SOLD THIS:</span>
-          <div className="dual-stat" style={{ marginTop: '8px' }}>
+          <span className="stat-label">BOUQUETS SOLD THIS:</span>
+          <div className="dual-stat">
             <div className="stat-mini">
               <span className="mini-label">Day</span>
               <span className="stat-value blue" style={{ fontSize: '1.6rem' }}>{bouquetsSoldToday}</span>
@@ -2297,7 +2305,43 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
 };
 
 // --- Order Form ---
-function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm }) {
+// --- Helper for Cloudinary Upload with Progress ---
+const uploadToCloudinaryWithProgress = (file, onProgress) => {
+  return new Promise((resolve, reject) => {
+    const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
+    const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
+    const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        // Cap data transfer at 95% to allow for server processing/finalizing
+        const percentComplete = (e.loaded / e.total) * 95;
+        if (onProgress) onProgress(percentComplete);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        const response = JSON.parse(xhr.responseText);
+        resolve(response.secure_url);
+      } else {
+        reject(new Error("Upload failed"));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error("Upload failed"));
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", uploadPreset);
+    xhr.send(fd);
+  });
+};
+
+function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   const uniqueCustomers = useMemo(() => {
@@ -2339,6 +2383,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [focusedItemIdx, setFocusedItemIdx] = useState(null);
   const isSubmittingRef = useRef(false);
   
@@ -2565,6 +2610,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   const handleItemImageUpload = async (idx, e) => {
     const file = e.target.files[0];
     if (file) {
+      setIsProcessingImage(true);
       try {
         const options = {
           maxSizeMB: 0.5,
@@ -2577,6 +2623,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         handleItemChange(idx, 'referenceImagePreview', previewUrl);
       } catch (error) {
         console.error('Error compressing item image:', error);
+      } finally {
+        setIsProcessingImage(false);
       }
     }
   };
@@ -2584,6 +2632,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (file) {
+      setIsProcessingImage(true);
       try {
         const options = {
           maxSizeMB: 0.5,
@@ -2595,6 +2644,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         setFormData({ ...formData, referenceImageFile: compressedFile, referenceImagePreview: previewUrl });
       } catch (error) {
         console.error('Error compressing image:', error);
+      } finally {
+        setIsProcessingImage(false);
       }
     }
   };
@@ -2727,22 +2778,20 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         if (!docId) return;
 
         // Background Image Upload Logic
-        const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
-        const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
 
         // Global Image Upload
         let globalImageUrl = orderData.referenceImage || null;
         if (referenceImageFile) {
-          console.log("Uploading global image...");
-          const fd = new FormData();
-          fd.append('file', referenceImageFile);
-          fd.append('upload_preset', uploadPreset);
-          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
-          const data = await response.json();
-          if (data.secure_url) {
-            globalImageUrl = data.secure_url;
-            await onUpdate(docId, { referenceImage: globalImageUrl });
-          }
+          setGlobalUploadLabel("Uploading main reference...");
+          const url = await uploadToCloudinaryWithProgress(referenceImageFile, (progress) => {
+            setGlobalUploadProgress(progress);
+            if (progress >= 95) setGlobalUploadLabel("Finalizing main photo...");
+          });
+          globalImageUrl = url;
+          await onUpdate(docId, { referenceImage: globalImageUrl });
+          setGlobalUploadProgress(100);
+          setGlobalUploadLabel("Main photo uploaded! ✅");
+          setTimeout(() => setGlobalUploadProgress(null), 800);
         }
 
         // Per-item Image Uploads
@@ -2751,25 +2800,25 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
         for (let i = 0; i < itemFiles.length; i++) {
           if (itemFiles[i]) {
-            console.log(`Uploading image for item #${i + 1}...`);
-            const fd = new FormData();
-            fd.append('file', itemFiles[i]);
-            fd.append('upload_preset', uploadPreset);
-            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
-            const data = await response.json();
-            if (data.secure_url) {
-              updatedItems[i].referenceImage = data.secure_url;
-              hasItemUploads = true;
-            }
+            setGlobalUploadLabel(`Uploading bouquet ${i+1}...`);
+            const url = await uploadToCloudinaryWithProgress(itemFiles[i], (progress) => {
+              setGlobalUploadProgress(progress);
+              if (progress >= 95) setGlobalUploadLabel(`Finalizing bouquet ${i+1}...`);
+            });
+            updatedItems[i].referenceImage = url;
+            hasItemUploads = true;
           }
         }
 
         if (hasItemUploads) {
           await onUpdate(docId, { items: updatedItems });
-          console.log("Background item uploads complete!");
+          setGlobalUploadProgress(100);
+          setGlobalUploadLabel("All bouquets uploaded! ✅");
+          setTimeout(() => setGlobalUploadProgress(null), 1000);
         }
 
       } catch (err) {
+        setGlobalUploadProgress(null);
         console.error("Critical background error:", err);
       }
     }, 500);
@@ -3059,6 +3108,12 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
                             📸 Add Reference Image
                           </label>
                         )}
+                        {isProcessingImage && (
+                          <div className="processing-indicator">
+                            <span className="spinner-mini"></span>
+                            <span>Optimizing Image...</span>
+                          </div>
+                        )}
                         {item.referenceImage && (
                           <div style={{ marginTop: '5px' }}>
                             <div style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 'bold', marginBottom: '4px' }}>📸 REFERENCE PHOTO:</div>
@@ -3129,6 +3184,12 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
                   <span>📸 Click to Choose Reference Image</span>
                 </label>
 
+              </div>
+            )}
+            {isProcessingImage && (
+              <div className="processing-indicator" style={{ marginTop: '12px' }}>
+                <span className="spinner-mini"></span>
+                <span>Optimizing Reference Photo...</span>
               </div>
             )}
           </div>
@@ -3665,7 +3726,7 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
   );
 }
 
-function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt, darkMode, setDarkMode, isAdmin, adminFeedback, deleteFeedback, triggerConfirm, triggerToast }) {
+function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt, darkMode, setDarkMode, isAdmin, adminFeedback, deleteFeedback, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
   const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Solyminx');
   const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
   const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
@@ -3677,6 +3738,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [feedbackImagePreview, setFeedbackImagePreview] = useState(null);
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [activeSubView, setActiveSubView] = useState(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   const handleFeedbackTextChange = (e) => {
     const val = e.target.value;
@@ -3706,6 +3768,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const handleFeedbackImageUpload = async (e) => {
     const file = e.target.files[0];
     if (file) {
+      setIsProcessingImage(true);
       try {
         const options = { maxSizeMB: 0.5, maxWidthOrHeight: 1200, useWebWorker: true };
         const compressedFile = await imageCompression(file, options);
@@ -3714,6 +3777,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
         setFeedbackImagePreview(previewUrl);
       } catch (error) {
         console.error('Error compressing feedback image:', error);
+      } finally {
+        setIsProcessingImage(false);
       }
     }
   };
@@ -3726,15 +3791,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     try {
       let imageUrl = null;
       if (feedbackImageFile) {
-        const cloudName = process.env.REACT_APP_CLOUDINARY_CLOUD_NAME || "duplirojs";
-        const uploadPreset = process.env.REACT_APP_CLOUDINARY_UPLOAD_PRESET || "solyminx_preset";
-        const fd = new FormData();
-        fd.append('file', feedbackImageFile);
-        fd.append('upload_preset', uploadPreset);
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: fd });
-        if (!response.ok) throw new Error("Upload failed");
-        const data = await response.json();
-        imageUrl = data.secure_url;
+        setGlobalUploadLabel("Sending feedback image...");
+        const url = await uploadToCloudinaryWithProgress(feedbackImageFile, (progress) => {
+          setGlobalUploadProgress(progress);
+          if (progress >= 95) setGlobalUploadLabel("Finalizing feedback...");
+        });
+        imageUrl = url;
+        setGlobalUploadProgress(100);
+        setGlobalUploadLabel("Image sent! ✅");
+        setTimeout(() => setGlobalUploadProgress(null), 1000);
       }
 
       await addDoc(collection(db, "feedback"), {
@@ -3752,6 +3817,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
       setFeedbackImagePreview(null);
       triggerToast("Feedback sent successfully! 🚀✨");
     } catch (error) {
+      setGlobalUploadProgress(null);
       console.error("Error sending feedback:", error);
       triggerToast("Failed to send feedback. ❌");
     } finally {
@@ -3911,8 +3977,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
         <div className="settings-row-premium">
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #D4B3FF, #B38EFF)' }}>💡</div>
           <div className="row-label-premium">
-            <span>Feedback & Admin</span>
-            <p>Type /admin for the dashboard</p>
+            <span>Feedback and support</span>
           </div>
         </div>
         <div className="feedback-box-premium">
@@ -3934,7 +3999,13 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
                 📸 Add Image
               </label>
             )}
-            <button className="native-save-btn" style={{ width: 'auto', padding: '10px 30px', background: 'linear-gradient(135deg, #A2A2D0, #7E7EBC)' }} disabled={isSendingFeedback || (!feedbackText.trim() && !feedbackImageFile)} onClick={handleFeedbackSubmit}>
+            {isProcessingImage && (
+              <div className="processing-indicator">
+                <span className="spinner-mini"></span>
+                <span>Processing...</span>
+              </div>
+            )}
+            <button className="native-save-btn" style={{ width: 'auto', padding: '10px 30px', background: 'linear-gradient(135deg, #A2A2D0, #7E7EBC)' }} disabled={isSendingFeedback || isProcessingImage || (!feedbackText.trim() && !feedbackImageFile)} onClick={handleFeedbackSubmit}>
               {isSendingFeedback ? '...' : 'Send'}
             </button>
           </div>
