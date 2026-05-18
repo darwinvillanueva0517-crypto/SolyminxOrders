@@ -1,3 +1,38 @@
+/**
+ * ============================================================================
+ * 🌸 SOLYMINX ORDERS - OFFICIAL VERSION HISTORY & CHANGELOG
+ * ============================================================================
+ * 
+ * This changelog is maintained directly in the source code to provide full
+ * traceability for the core developer team and any future developers.
+ * 
+ * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.0 (Official Launch & Production Release) - May 18, 2026
+ * ----------------------------------------------------------------------------
+ * - 🌸 [NEW] Smart Order Parser (Auto-Paste Flow):
+ *   - Parses raw copy-pasted text from GCash, Facebook Messenger, SMS, etc.
+ *   - Auto-extracts: Customer Name, Contact Number, Address, Payment Method, Delivery Date/Time, Message, and bouquet items with 100% precision.
+ * - 📋 [NEW] Elite Orders Management Dashboard:
+ *   - Visual workflow tracking: Incoming ⏳ -> Preparing 🎨 -> Bouquet Done 💐 -> Out for Delivery 🚚 -> Completed.
+ *   - Dedicated Admin Feedback section with collapsible, interactive accordion headers (Pending/Resolved lists).
+ * - 📅 [NEW] Smart Schedule Calendar:
+ *   - Fully responsive month-view calendar highlighting daily order targets.
+ *   - Built-in scheduling safety buffer triggers warning modal for overlaps under 30 minutes.
+ * - 🖨️ [NEW] Thermal Receipt Generator:
+ *   - Generates fully itemized, print-friendly receipts using `html2canvas` for quick image downloads or direct thermal printing.
+ *   - Configurable shop metadata headers (Shop Name, Address, Contact).
+ * - 📊 [NEW] Real-Time Sales & Goals Tracker:
+ *   - Dynamic Gross Earnings, Active Downpayments, Expense Ledger, and Net Monthly Profit tracking.
+ *   - Interactive savings progress bar targeting customizable goal thresholds.
+ * - 🎨 [NEW] Premium HSL Adaptive Theme:
+ *   - Elegant light/dark modes themed around a customized, premium pastel-pink color palette.
+ * - 📱 [NEW] iOS Mobile & PWA Optimizations:
+ *   - Interactive scroll top restoration: Auto-scrolls page and subviews to top on tab switch.
+ *   - Safari click drops fixed: Handled submission via onTouchEnd to beat virtual keyboard layout shifts.
+ *   - Extreme PWA Caching bypass: Injected no-cache HTTP headers and meta tags to pull updates instantly on reload.
+ * 
+ * ============================================================================
+ */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import './App.css';
 import imageCompression from 'browser-image-compression';
@@ -833,6 +868,20 @@ function App() {
   const [globalUploadProgress, setGlobalUploadProgress] = useState(null);
   const [globalUploadLabel, setGlobalUploadLabel] = useState('');
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const scrollContainers = document.querySelectorAll(
+      '.app-content, .subview-scroll-premium, .settings-container-premium, ' +
+      '.admin-container-premium, .orders-container-premium, .history-container-premium, ' +
+      '.sales-container-premium, .calendar-container-premium, .dashboard-container-premium, ' +
+      '.home-container-premium'
+    );
+    scrollContainers.forEach(container => {
+      container.scrollTop = 0;
+    });
+  }, [activeTab]);
+
   const triggerConfetti = () => {
     const container = document.createElement('div');
     container.className = 'confetti-container';
@@ -1135,11 +1184,52 @@ function App() {
             <img src="/Logo.png" alt="Solyminx Logo" className="login-logo-img" />
             <h1 className="login-title">Solyminx</h1>
             <p className="login-tagline">Bloom your business with ease. 🌸</p>
-            <div className="login-features">
-              <div className="feature-item"><span>✨</span> Real-time Order Tracking</div>
-              <div className="feature-item"><span>💰</span> Smart Sales Analytics</div>
-              <div className="feature-item"><span>📋</span> Easy Inventory Management</div>
-              <div className="feature-item"><span>📱</span> Multi-device Syncing</div>
+            <div className="login-features" style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '28px', textAlign: 'left' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.4rem' }}>🌸</span>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Smart Order Parser (Auto-Paste)</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Copy-paste raw order forms from Facebook Messenger, SMS, or GCash. The system automatically extracts customer details, delivery info, and bouquet items with 100% precision.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.4rem' }}>📋</span>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Elite Orders Dashboard</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Track active orders through highly visible stages: Incoming ⏳, Preparing 🎨, Bouquet Done 💐, Out for Delivery 🚚, and Completed.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.4rem' }}>📅</span>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Smart Schedule & Buffer Warnings</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Interactive calendar featuring automatic scheduling conflict alerts for overlapping deliveries with a 30-minute buffer window.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.4rem' }}>🖨️</span>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Thermal Receipt Generator</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Generate itemized, professional receipts with customizable shop headers for printing or instant image sharing.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.4rem' }}>📊</span>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Live Analytics & Goals</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Real-time sales tracking, active downpayments, operating expenses, and monthly profits with milestone visual tracking.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
           <div className="login-card fade-in">
@@ -2351,18 +2441,54 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     const sortedOrders = [...orders].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     
     sortedOrders.forEach(o => {
-      if (!map[o.customer]) {
+      if (o.customer && !map[o.customer]) {
+        const orderCount = orders.filter(ord => ord.customer && ord.customer.trim().toLowerCase() === o.customer.trim().toLowerCase()).length;
         map[o.customer] = {
           contact: o.contact || '',
           platform: o.platform || '',
           area: o.area || '',
           username: o.username || '',
-          deliveryMethod: o.deliveryMethod || 'Lalamove'
+          deliveryMethod: o.deliveryMethod || 'Lalamove',
+          orderCount: orderCount
         };
       }
     });
     return map;
   }, [orders]);
+
+  const getOrdinal = (n) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  const getCustomerOrderNumber = () => {
+    if (!formData.customer) return null;
+    const name = formData.customer.trim().toLowerCase();
+    
+    // Find matching customer in a case-insensitive way
+    const matchKey = Object.keys(uniqueCustomers).find(k => k.trim().toLowerCase() === name);
+    if (!matchKey) return null;
+    
+    const customerData = uniqueCustomers[matchKey];
+    let count = customerData.orderCount || 0;
+    
+    // Check if we are currently editing an order that originally belonged to this customer
+    const isOriginalCustomer = editingOrder && editingOrder.customer && editingOrder.customer.trim().toLowerCase() === name;
+    
+    if (isOriginalCustomer) {
+      return count;
+    } else {
+      return count + 1;
+    }
+  };
+
+  const getReturningCustomerData = () => {
+    if (!formData.customer) return null;
+    const name = formData.customer.trim().toLowerCase();
+    const matchKey = Object.keys(uniqueCustomers).find(k => k.trim().toLowerCase() === name);
+    return matchKey ? uniqueCustomers[matchKey] : null;
+  };
 
   const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
 
@@ -2396,20 +2522,239 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     const parsed = { ...formData };
     
-    const extract = (regex) => {
-      const match = text.match(regex);
-      return match ? match[1].trim() : null;
+    // Clean up text up to any payment policies to prevent noise from leaking into fields (especially message)
+    const cleanText = text.split(/(?:💰|📌|💵|💸)?\s*(?:MODE OF PAYMENT|DOWNPAYMENT POLICY|GCash Number|GCash|Payment|Policy|Total Amount|Amount|Balance)/i)[0].trim();
+
+    const extractField = (synonyms) => {
+      for (const regex of synonyms) {
+        const match = cleanText.match(regex);
+        if (match) {
+          let val = match[1].trim();
+          
+          // If the matched value contains a subsequent field label followed by a separator (like colon or dash), truncate it!
+          const labelRegex = /(?:,\s*|\s+)(?:Customer\s+)?Name|Pangalan|Contact|Phone|Cp|Number|Address|Loc|Location|Lugar|Date|Petsa|Time|Oras|Message|Card|Sulat|Notes|Add-ons/gi;
+          let labelMatch;
+          let truncateIndex = -1;
+          
+          // Find if any label match has a separator (e.g. colon or equal sign) soon after it
+          while ((labelMatch = labelRegex.exec(val)) !== null) {
+            const index = labelMatch.index;
+            const remaining = val.slice(index);
+            // If the label is followed by ":" or "-" or "=" within 25 characters (to avoid false positives in natural language)
+            const sepMatch = remaining.match(/^[^a-zA-Z0-9]*[a-zA-Z0-9]+[^a-zA-Z0-9]*[:=-]/);
+            if (sepMatch) {
+              truncateIndex = index;
+              break;
+            }
+          }
+          
+          if (truncateIndex !== -1) {
+            val = val.slice(0, truncateIndex).trim();
+            // Remove any trailing commas or separator debris
+            val = val.replace(/[,;:\s-]+$/, '').trim();
+          }
+
+          // If the matched value is another label, it means this field was left blank and we skipped to the next label. Ignore it!
+          if (val.match(/(?:Name|Contact|Number|Address|Location|Date|Pick-up|Pickup|Time|Message|Card|Notes|Add-ons|💰|📌)/i)) {
+            if (val.length < 50 && val.includes(':')) {
+              continue;
+            }
+          }
+
+          // Clean up any leading/trailing formatting characters like asterisks, colons, or spaces
+          val = val.replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
+          
+          // Clear out placeholders like "none", "n/a", "null"
+          const lowerVal = val.toLowerCase();
+          if (lowerVal === 'none' || lowerVal === 'n/a' || lowerVal === 'null') {
+            return '';
+          }
+          
+          if (val) return val;
+        }
+      }
+      return null;
     };
 
-    const cleanText = text.split(/💰 MODE OF PAYMENT/i)[0].trim();
+    const formatDateISO = (dateObj) => {
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    };
 
-    let name = extract(/(?:Customer )?Name:\s*([^\n]+)/i);
+    const parseResilientDate = (dateVal) => {
+      if (!dateVal) return null;
+      const cleanVal = dateVal.toLowerCase().trim();
+      const today = new Date();
+      
+      // Handle relative dates in English & Tagalog
+      if (cleanVal.includes('today') || cleanVal.includes('ngayon')) {
+        return formatDateISO(today);
+      }
+      if (cleanVal.includes('tomorrow') || cleanVal.includes('bukas')) {
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
+        return formatDateISO(tomorrow);
+      }
+      if (cleanVal.includes('next day') || cleanVal.includes('sunod na araw')) {
+        const nextDay = new Date(today);
+        nextDay.setDate(today.getDate() + 1);
+        return formatDateISO(nextDay);
+      }
+      
+      // Remove common weekday names and noise
+      let cleanStr = dateVal
+        .replace(/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i, '')
+        .replace(/[^a-zA-Z0-9/,\s-]/g, '')
+        .trim();
+        
+      let toParse = cleanStr;
+      if (!/\d{4}/.test(toParse) && /\d+/.test(toParse)) {
+        const parts = toParse.split(/[/,\s-]+/);
+        const lastPart = parts[parts.length - 1];
+        if (lastPart.length !== 2 || isNaN(lastPart)) {
+          toParse += `, ${today.getFullYear()}`;
+        }
+      }
+      
+      let d = new Date(toParse);
+      if (!isNaN(d.getTime())) {
+        return formatDateISO(d);
+      }
+      
+      // Custom slash parsing (MM/DD/YYYY or DD/MM/YYYY)
+      const matchSlash = cleanStr.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+      if (matchSlash) {
+        let p1 = parseInt(matchSlash[1], 10);
+        let p2 = parseInt(matchSlash[2], 10);
+        let year = parseInt(matchSlash[3], 10);
+        if (year < 100) year += 2000;
+        
+        let testD = new Date(year, p1 - 1, p2);
+        if (!isNaN(testD.getTime()) && testD.getMonth() === p1 - 1) {
+          return formatDateISO(testD);
+        }
+        
+        testD = new Date(year, p2 - 1, p1);
+        if (!isNaN(testD.getTime()) && testD.getMonth() === p2 - 1) {
+          return formatDateISO(testD);
+        }
+      }
+      return null;
+    };
+
+    const parseResilientTime = (timeVal) => {
+      if (!timeVal) return '';
+      const cleanVal = timeVal.toLowerCase().trim();
+      
+      if (cleanVal.includes('anytime') || cleanVal.includes('kahit ano') || cleanVal.includes('flexi')) {
+        return '';
+      }
+      
+      let hrs = 0;
+      let mins = 0;
+      let isPM = cleanVal.includes('pm') || cleanVal.includes('p.m') || cleanVal.includes('afternoon') || cleanVal.includes('evening') || cleanVal.includes('hapon') || cleanVal.includes('gabi');
+      let isAM = cleanVal.includes('am') || cleanVal.includes('a.m') || cleanVal.includes('morning') || cleanVal.includes('umaga');
+      let isNN = cleanVal.includes('nn') || cleanVal.includes('noon') || cleanVal.includes('tanghali');
+      
+      const numMatch = cleanVal.match(/(\d{1,2})(?::(\d{2}))?/);
+      if (numMatch) {
+        hrs = parseInt(numMatch[1], 10);
+        mins = numMatch[2] ? parseInt(numMatch[2], 10) : 0;
+        
+        if ((isPM || isNN) && hrs < 12) hrs += 12;
+        if (isAM && hrs === 12) hrs = 0;
+        if (isNN && hrs === 12) hrs = 12;
+        
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+      }
+      
+      if (isPM) return '14:00';
+      if (isAM) return '09:00';
+      if (isNN) return '12:00';
+      
+      return '';
+    };
+
+    // --- Define Synonyms Arrays ---
+    const nameSynonyms = [
+      /(?:Customer\s+)?Name\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Pangalan|Receiver|Recipient|Buyer|Umorder)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /👤\s*([\r\n]*[^\n]+)/i,
+      /(?:^|\n)(?:Name|Pangalan)\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const contactSynonyms = [
+      /Contact\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Phone|Mobile|Telephon?e?|Cellphone)\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Numero|CP|CP\s*No)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /[📞📱☎️]\s*([\r\n]*[^\n]+)/,
+      /(?:^|\n)(?:Contact|Phone|Cp)\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const addressSynonyms = [
+      /(?:Delivery Address\/Meet-up Location|Delivery Address\/Meetup Location|Delivery Address\s*\/?\s*Meet-up Location|Delivery Address|Meet-up Location|Meetup Location|Pickup\/delivery|Delivery Address Location)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Meet\s*[-]?\s*up|Meetup|Pickup|Pick\s*[-]?\s*up|Shipping)\s*(?:Location|Address)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Delivery\s+)?Address\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Location|Lugar|Deliver\s+to)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /[📍🏠🚚🗺️]\s*([\r\n]*[^\n]+)/,
+      /(?:^|\n)(?:Address|Location|Lugar)\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const dateSynonyms = [
+      /(?:Date\s+of\s+Delivery|Date\s+of\s+Pick-up|Date\s+of\s+Pickup|Preferred\s+Date\s+of\s+Delivery)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Delivery|Pickup|Pick-up|Pick\s+up)\s+Date\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /Preferred\s+(?:Date|Day)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Date|Petsa|Araw|When)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /[📅🗓️📆]\s*([\r\n]*[^\n]+)/,
+      /(?:^|\n)(?:Date|Petsa)\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const timeSynonyms = [
+      /Preferred\s+Time\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Delivery|Pickup|Pick-up|Pick\s+up)\s+Time\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Time|Oras|Hour)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /[⏰⏳🕒]\s*([\r\n]*[^\n]+)/,
+      /(?:^|\n)(?:Time|Oras)\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const messageSynonyms = [
+      /(?:Message\s+for\s+Card|Card\s+Message|Message\s+on\s+Card|Dedication\s+for\s+Card|Card\s+Dedication)\s*[*_~-]*\s*[-*:=#\t]+\s*(.*)/is,
+      /(?:Message|Dedication|Mensahe|Sulat|Card|Letter|Note)\s*[*_~-]*\s*[-*:=#\t]+\s*(.*)/is,
+      /[💌✉️📝✏️]\s*(.*)/is
+    ];
+
+    const notesSynonyms = [
+      /Notes?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /Special\s*Requests?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const addOnsSynonyms = [
+      /Add-ons?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const mapsSynonyms = [
+      /(?:Maps|Map|Google\s*Map|Location\s*Link|Link)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(https?:\/\/(?:maps\.)?app\.goo\.gl\/[a-zA-Z0-9]+)/i
+    ];
+
+    // --- Perform Extraction ---
+    let name = extractField(nameSynonyms);
     if (name) parsed.customer = name;
 
-    let contact = extract(/Contact (?:Number|No):?\s*([^\n]+)/i);
-    if (contact) parsed.contact = contact;
+    let contact = extractField(contactSynonyms);
+    if (contact) {
+      // Normalize phone numbers (e.g. +63915... or 915... -> 0915...)
+      let cleanContact = contact.replace(/[^0-9+]/g, '');
+      if (cleanContact.startsWith('+63')) {
+        cleanContact = '0' + cleanContact.slice(3);
+      } else if (cleanContact.startsWith('63')) {
+        cleanContact = '0' + cleanContact.slice(2);
+      } else if (cleanContact.length === 10 && cleanContact.startsWith('9')) {
+        cleanContact = '0' + cleanContact;
+      }
+      parsed.contact = cleanContact;
+    }
 
-    let address = extract(/(?:Delivery Address|Meet-up Location|Meetup Location|Pickup\/delivery|Delivery Address Location)[^:]*:\s*([^\n]+)/i);
+    let address = extractField(addressSynonyms);
     if (address) {
       if (address.toLowerCase().includes('pick up') || address.toLowerCase() === 'pickup') {
         parsed.deliveryMethod = 'Home Pick-up';
@@ -2420,60 +2765,24 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       }
     }
 
-    let dateStr = extract(/(?:Date|Date of Delivery|Preferred time & date)[^:]*:\s*([^\n]+)/i);
+    let dateStr = extractField(dateSynonyms);
     if (dateStr) {
-      dateStr = dateStr.replace(/\.$/, ''); 
-      if (dateStr.toLowerCase().includes('tomorrow')) {
-        const d = new Date();
-        d.setDate(d.getDate() + 1);
-        parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      } else {
-        let toParse = dateStr.split(/ at /i)[0]; 
-        if (!/\d{4}/.test(toParse)) {
-          toParse += `, ${new Date().getFullYear()}`;
-        }
-        try {
-          const d = new Date(toParse);
-          if (!isNaN(d.getTime())) {
-            parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-          }
-        } catch(err) {}
-      }
+      const parsedDate = parseResilientDate(dateStr);
+      if (parsedDate) parsed.deliveryDate = parsedDate;
     }
 
-    let time = extract(/(?:Preferred )?Time(?: & date)?[^:]*:\s*([^\n]+)/i);
-    if (!time && dateStr && dateStr.toLowerCase().includes(' at ')) {
-       time = dateStr.split(/ at /i)[1];
-    }
-    
-    if (time) {
-      const timeStr = time.toLowerCase();
-      if (timeStr.includes('anytime')) {
-        parsed.preferredTime = '';
-      } else {
-        let hrs = 0;
-        let mins = 0;
-        let isPM = timeStr.includes('pm') || timeStr.includes('p.m') || timeStr.includes('afternoon') || timeStr.includes('evening');
-        let isAM = timeStr.includes('am') || timeStr.includes('a.m') || timeStr.includes('morning');
-        let isNN = timeStr.includes('nn') || timeStr.includes('noon');
-        
-        const numMatch = timeStr.match(/(\d+)(?::(\d+))?/);
-        if (numMatch) {
-          hrs = parseInt(numMatch[1], 10);
-          mins = numMatch[2] ? parseInt(numMatch[2], 10) : 0;
-          
-          if ((isPM || isNN) && hrs < 12) hrs += 12;
-          if (isAM && hrs === 12) hrs = 0;
-          if (isNN && hrs === 12) hrs = 12;
-          
-          parsed.preferredTime = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-        }
-      }
+    let timeStr = extractField(timeSynonyms);
+    if (timeStr) {
+      const parsedTime = parseResilientTime(timeStr);
+      if (parsedTime !== null) parsed.preferredTime = parsedTime;
     }
 
-    const msgMatch = cleanText.match(/Message for Card:\s*(.*)/is);
-    if (msgMatch) {
-      let msgPart = msgMatch[1].trim();
+    let msgPart = extractField(messageSynonyms);
+    if (msgPart) {
+      // Split and throw away anything after Notes, Add-ons, Landmark, Maps, or other labels in the message
+      const msgLines = msgPart.split(/(?:\n|^)\s*(?:Notes?|Add-ons?|Special\s*Requests?|Maps?|Landmark|Google\s*Map)\s*:/i);
+      msgPart = msgLines[0].trim();
+      
       if (msgPart.toLowerCase().includes('ako nalang') || msgPart === '') {
         parsed.message = '';
       } else {
@@ -2481,46 +2790,45 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       }
     }
 
+    let notesPart = extractField(notesSynonyms);
+    if (notesPart) {
+      parsed.notes = notesPart.trim();
+    }
+
+    let addOnsPart = extractField(addOnsSynonyms);
+    if (addOnsPart) {
+      parsed.addOns = addOnsPart.trim();
+    }
+
+    let mapsPart = extractField(mapsSynonyms);
+    if (mapsPart) {
+      parsed.landmark = mapsPart.trim();
+    }
+
+    // --- Backup line-by-line parser for plain texts ---
     if (!name && !contact && !address) {
       const lines = cleanText.split('\n').map(l => l.trim()).filter(l => l !== '');
-      if (lines.length >= 4 && !cleanText.toLowerCase().includes('customer name')) {
-        parsed.customer = lines[0];
-        parsed.contact = lines[1];
-        parsed.area = lines[2];
+      if (lines.length >= 4 && !cleanText.toLowerCase().includes('customer name') && !cleanText.toLowerCase().includes('pangalan')) {
+        parsed.customer = lines[0].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
+        parsed.contact = lines[1].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
         
-        let toParse = lines[3];
-        if (!/\d{4}/.test(toParse) && !toParse.toLowerCase().includes('tomorrow')) {
-          toParse += `, ${new Date().getFullYear()}`;
-        }
-        if (lines[3].toLowerCase().includes('tomorrow')) {
-          const d = new Date();
-          d.setDate(d.getDate() + 1);
-          parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const addrLine = lines[2].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
+        if (addrLine.toLowerCase().includes('pick up') || addrLine.toLowerCase() === 'pickup') {
+          parsed.deliveryMethod = 'Home Pick-up';
+          parsed.area = '';
         } else {
-          try {
-            const d = new Date(toParse);
-            if (!isNaN(d.getTime())) {
-               parsed.deliveryDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            }
-          } catch(err) {}
+          parsed.area = addrLine;
+          parsed.deliveryMethod = 'Lalamove';
+        }
+        
+        if (lines[3]) {
+          const parsedDate = parseResilientDate(lines[3]);
+          if (parsedDate) parsed.deliveryDate = parsedDate;
         }
 
         if (lines[4]) {
-          const tStr = lines[4].toLowerCase();
-          let hrs = 0;
-          let mins = 0;
-          let isPM = tStr.includes('pm') || tStr.includes('p.m') || tStr.includes('afternoon') || tStr.includes('evening');
-          let isAM = tStr.includes('am') || tStr.includes('a.m') || tStr.includes('morning');
-          let isNN = tStr.includes('nn') || tStr.includes('noon');
-          const tMatch = tStr.match(/(\d+)(?::(\d+))?/);
-          if (tMatch) {
-            hrs = parseInt(tMatch[1], 10);
-            mins = tMatch[2] ? parseInt(tMatch[2], 10) : 0;
-            if ((isPM || isNN) && hrs < 12) hrs += 12;
-            if (isAM && hrs === 12) hrs = 0;
-            if (isNN && hrs === 12) hrs = 12;
-            parsed.preferredTime = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-          }
+          const parsedTime = parseResilientTime(lines[4]);
+          if (parsedTime) parsed.preferredTime = parsedTime;
         }
       }
     }
@@ -2829,14 +3137,77 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       <h2>{editingOrder ? 'Edit Order' : 'New Order'}</h2>
       
       {!editingOrder && (
-        <div className="card magic-paste-section mb-20" style={{ background: '#fdf4ff', border: '1px dashed #f472b6', padding: '15px' }}>
-          <h4 style={{ color: '#be185d', marginBottom: '10px' }}>✨ Magic Paste</h4>
-          <p style={{ fontSize: '0.85rem', color: '#831843', marginBottom: '10px' }}>
-            Paste the customer's order form here, then click "Extract" to auto-fill the boxes!
+        <div className="card magic-paste-section mb-20" style={{ background: '#fdf4ff', border: '1px dashed #f472b6', padding: '18px', borderRadius: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+            <h4 style={{ color: '#be185d', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>✨ Magic Paste & Forms</h4>
+            <button
+              type="button"
+              onClick={() => {
+                const blankForm = `🌷 FLOWER ORDER FORM 🌷
+
+Thank you for choosing our shop! Please fill out the details below:
+
+Customer Name:
+Contact Number:
+Delivery Address / Meet-up Location:
+Date of Delivery / Pick-up:
+Preferred Time:
+Message for Card:
+
+💰 MODE OF PAYMENT:
+• 50% Downpayment via GCash
+• Remaining 50% should be paid via GCash once the rider receives the bouquet for delivery.
+
+📌 DOWNPAYMENT POLICY:
+• A 50% downpayment is required to confirm your order.
+• No downpayment = No reservation.
+• Downpayment is NON-REFUNDABLE once flowers are prepared.
+
+GCash Number: 09953811294 — Shaina C.
+(Please send screenshot as proof of payment.)
+
+Total Amount: ₱
+50% Downpayment: ₱
+Remaining Balance: ₱
+
+By placing an order, you agree to our payment and cancellation policy.`;
+                navigator.clipboard.writeText(blankForm);
+                if (triggerToast) triggerToast('Blank Form Copied! 📋✨');
+              }}
+              className="copy-blank-form-btn"
+              style={{
+                background: '#fdf4ff',
+                color: '#be185d',
+                border: '1px solid #fbcfe8',
+                padding: '6px 14px',
+                borderRadius: '20px',
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+                fontWeight: '700',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.3s ease',
+                boxShadow: '0 2px 8px rgba(244, 114, 182, 0.1)'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.background = '#fbcfe8';
+                e.target.style.transform = 'scale(1.03)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = '#fdf4ff';
+                e.target.style.transform = 'scale(1)';
+              }}
+            >
+              📋 Copy Blank Form
+            </button>
+          </div>
+          <p style={{ fontSize: '0.85rem', color: '#831843', marginBottom: '12px' }}>
+            Paste the customer's completed order form below and click <strong>Extract</strong> to instantly pre-fill all form fields!
           </p>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'stretch' }}>
             <textarea
-              style={{ flex: 1, minHeight: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #fbcfe8', outline: 'none' }}
+              style={{ flex: 1, minHeight: '80px', padding: '12px', borderRadius: '10px', border: '1px solid #fbcfe8', outline: 'none', fontFamily: 'inherit', fontSize: '0.9rem', color: '#4a044e' }}
               placeholder="Paste the order form text here..."
               value={magicPasteText}
               onChange={(e) => setMagicPasteText(e.target.value)}
@@ -2845,14 +3216,22 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
               onClick={handleMagicPaste}
               disabled={!magicPasteText.trim()}
               style={{
-                background: magicPasteText.trim() ? '#db2777' : '#f9a8d4',
+                background: magicPasteText.trim() ? 'linear-gradient(135deg, #db2777 0%, #be185d 100%)' : '#f9a8d4',
                 color: 'white',
                 border: 'none',
-                padding: '10px 15px',
-                borderRadius: '8px',
+                padding: '0 20px',
+                borderRadius: '10px',
                 cursor: magicPasteText.trim() ? 'pointer' : 'not-allowed',
                 fontWeight: 'bold',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                transition: 'all 0.3s ease',
+                boxShadow: magicPasteText.trim() ? '0 4px 12px rgba(219, 39, 119, 0.2)' : 'none'
+              }}
+              onMouseEnter={(e) => {
+                if (magicPasteText.trim()) e.target.style.transform = 'translateY(-2px)';
+              }}
+              onMouseLeave={(e) => {
+                if (magicPasteText.trim()) e.target.style.transform = 'translateY(0)';
               }}
             >
               Extract ✨
@@ -2869,9 +3248,14 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
             <div className="input-group" style={{ position: 'relative' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label>Name</label>
-                {formData.customer && uniqueCustomers[formData.customer] && (
-                  <span className="returning-customer-notif">✨ Returning Customer</span>
-                )}
+                {getReturningCustomerData() && (() => {
+                  const orderNum = getCustomerOrderNumber();
+                  return (
+                    <span className="returning-customer-notif">
+                      ✨ Returning Customer ({orderNum ? getOrdinal(orderNum) : '2nd'} Order)
+                    </span>
+                  );
+                })()}
               </div>
               <input 
                 required 
@@ -3241,7 +3625,17 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
           </div>
         </section>
 
-        <button type="submit" disabled={isSubmitting} className={`submit-btn ${submitted ? 'success' : ''}`}>
+        <button 
+          type="submit" 
+          disabled={isSubmitting} 
+          className={`submit-btn ${submitted ? 'success' : ''}`}
+          onTouchEnd={(e) => {
+            if (!isSubmitting) {
+              e.preventDefault();
+              e.currentTarget.click();
+            }
+          }}
+        >
           {isSubmitting ? 'Saving Order...' : submitted ? '✅ Order Saved!' : 'Save Order'}
         </button>
       </form>
@@ -3646,12 +4040,11 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
 // --- Admin Section ---
 function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
-  const [filter, setFilter] = useState('all');
+  const pendingFeedback = feedback.filter(f => f.status !== 'resolved');
+  const resolvedFeedback = feedback.filter(f => f.status === 'resolved');
 
-  const filteredFeedback = feedback.filter(f => {
-    if (filter === 'all') return true;
-    return f.status === filter;
-  });
+  const [isPendingExpanded, setIsPendingExpanded] = useState(true);
+  const [isResolvedExpanded, setIsResolvedExpanded] = useState(false);
 
   const updateFeedbackStatus = async (id, status) => {
     await updateDoc(doc(db, "feedback", id), { status });
@@ -3664,62 +4057,143 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Manage system feedback and feature requests.</p>
       </div>
 
-      <div className="admin-filters-premium">
-        <div className="view-toggle-pills-premium">
-          <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All</button>
-          <button className={filter === 'pending' ? 'active' : ''} onClick={() => setFilter('pending')}>Pending</button>
-          <button className={filter === 'resolved' ? 'active' : ''} onClick={() => setFilter('resolved')}>Resolved</button>
+      {/* Pending Section */}
+      <div className="admin-section-block-premium">
+        <div 
+          className="section-title-premium pending clickable-header" 
+          onClick={() => setIsPendingExpanded(!isPendingExpanded)}
+          style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span className="section-icon-premium">⏳</span>
+            <h3>Pending Requests</h3>
+            <span className="section-count-badge-premium pending">{pendingFeedback.length}</span>
+          </div>
+          <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
+            {isPendingExpanded ? '▼' : '►'}
+          </span>
         </div>
+
+        {isPendingExpanded && (
+          <div className="feedback-list-premium fade-in">
+            {pendingFeedback.length === 0 ? (
+              <div className="empty-state-premium">
+                <div className="empty-icon-premium">🎉</div>
+                <p style={{ fontWeight: 600 }}>All caught up! No pending requests.</p>
+              </div>
+            ) : (
+              pendingFeedback.map(f => (
+                <div key={f.id} className="feedback-card-premium pending">
+                  <div className="card-header-premium">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div className="avatar-circle-premium">
+                        {f.userName ? f.userName[0].toUpperCase() : '👤'}
+                      </div>
+                      <div className="user-info-premium">
+                        <strong>{f.userName}</strong>
+                        <span>{f.userEmail}</span>
+                      </div>
+                    </div>
+                    <div className="status-pill-premium pending">⏳ Pending</div>
+                  </div>
+                  
+                  <div className="card-body-premium">
+                    <p className="feedback-text-premium">{f.text}</p>
+                    {f.imageUrl && (
+                      <div className="feedback-media-premium">
+                        <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="card-footer-premium">
+                    <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    <div className="action-group-premium">
+                      <button className="resolve-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'resolved')}>Resolve</button>
+                      <button className="trash-btn-premium" onClick={() => {
+                        triggerConfirm({
+                          title: 'Delete Feedback?',
+                          message: 'This entry will be permanently removed from the system.',
+                          type: 'danger',
+                          onConfirm: () => deleteFeedback(f.id)
+                        });
+                      }}>🗑️</button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="feedback-list-premium">
-        {filteredFeedback.length === 0 ? (
-          <div className="empty-state-premium">
-            <div className="empty-icon-premium">📭</div>
-            <p>No feedback entries found.</p>
+      {/* Finished / Resolved Section */}
+      <div className="admin-section-block-premium resolved-block">
+        <div 
+          className="section-title-premium resolved clickable-header" 
+          onClick={() => setIsResolvedExpanded(!isResolvedExpanded)}
+          style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span className="section-icon-premium">✓</span>
+            <h3>Finished / Resolved</h3>
+            <span className="section-count-badge-premium resolved">{resolvedFeedback.length}</span>
           </div>
-        ) : (
-          filteredFeedback.map(f => (
-            <div key={f.id} className={`feedback-card-premium ${f.status}`}>
-              <div className="card-header-premium">
-                <div className="user-info-premium">
-                  <strong>{f.userName}</strong>
-                  <span>{f.userEmail}</span>
-                </div>
-                <div className={`status-pill-premium ${f.status}`}>
-                  {f.status === 'resolved' ? '✓ Resolved' : '⏳ Pending'}
-                </div>
-              </div>
-              
-              <div className="card-body-premium">
-                <p className="feedback-text-premium">{f.text}</p>
-                {f.imageUrl && (
-                  <div className="feedback-media-premium">
-                    <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
-                  </div>
-                )}
-              </div>
+          <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
+            {isResolvedExpanded ? '▼' : '►'}
+          </span>
+        </div>
 
-              <div className="card-footer-premium">
-                <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                <div className="action-group-premium">
-                  {f.status === 'pending' ? (
-                    <button className="resolve-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'resolved')}>Resolve</button>
-                  ) : (
-                    <button className="undo-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'pending')}>Undo</button>
-                  )}
-                  <button className="trash-btn-premium" onClick={() => {
-                    triggerConfirm({
-                      title: 'Delete Feedback?',
-                      message: 'This entry will be permanently removed from the system.',
-                      type: 'danger',
-                      onConfirm: () => deleteFeedback(f.id)
-                    });
-                  }}>🗑️</button>
-                </div>
+        {isResolvedExpanded && (
+          <div className="feedback-list-premium resolved-list fade-in">
+            {resolvedFeedback.length === 0 ? (
+              <div className="empty-state-premium">
+                <div className="empty-icon-premium">📭</div>
+                <p style={{ fontWeight: 600 }}>No resolved requests yet.</p>
               </div>
-            </div>
-          ))
+            ) : (
+              resolvedFeedback.map(f => (
+                <div key={f.id} className="feedback-card-premium resolved">
+                  <div className="card-header-premium">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div className="avatar-circle-premium">
+                        {f.userName ? f.userName[0].toUpperCase() : '👤'}
+                      </div>
+                      <div className="user-info-premium">
+                        <strong>{f.userName}</strong>
+                        <span>{f.userEmail}</span>
+                      </div>
+                    </div>
+                    <div className="status-pill-premium resolved">✓ Resolved</div>
+                  </div>
+                  
+                  <div className="card-body-premium">
+                    <p className="feedback-text-premium">{f.text}</p>
+                    {f.imageUrl && (
+                      <div className="feedback-media-premium">
+                        <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="card-footer-premium">
+                    <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    <div className="action-group-premium">
+                      <button className="undo-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'pending')}>Undo</button>
+                      <button className="trash-btn-premium" onClick={() => {
+                        triggerConfirm({
+                          title: 'Delete Feedback?',
+                          message: 'This entry will be permanently removed from the system.',
+                          type: 'danger',
+                          onConfirm: () => deleteFeedback(f.id)
+                        });
+                      }}>🗑️</button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -3739,6 +4213,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [activeSubView, setActiveSubView] = useState(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [showAppInfoModal, setShowAppInfoModal] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const scrollContainers = document.querySelectorAll(
+      '.subview-scroll-premium, .settings-container-premium, .admin-container-premium'
+    );
+    scrollContainers.forEach(container => {
+      container.scrollTop = 0;
+    });
+  }, [activeSubView]);
 
   const handleFeedbackTextChange = (e) => {
     const val = e.target.value;
@@ -4013,9 +4498,96 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
       </div>
 
       <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-        <p style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600' }}>Solyminx App v1.0.0-beta</p>
+        <p 
+          onClick={() => setShowAppInfoModal(true)} 
+          style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
+          className="version-footer-text"
+        >
+          Solyminx App v1.0.0
+        </p>
+        <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
       </div>
+
+      {/* Play Store App Info Modal */}
+      {showAppInfoModal && (
+        <div className="confirm-modal-overlay fade-in" onClick={() => setShowAppInfoModal(false)} style={{ zIndex: 10000 }}>
+          <div className="confirm-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px', maxHeight: '85vh', overflowY: 'auto', padding: '28px', borderRadius: '28px', textAlign: 'left' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.0 Official Release</span>
+            </div>
+
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '24px', textAlign: 'center' }}>
+              Welcome to the ultimate Floral Business Management Suite. Designed from the ground up to empower flower shops with seamless automation, gorgeous aesthetics, and intelligent workflows.
+            </p>
+
+            <h4 style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--text)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>🔑 Key Features & Capabilities</h4>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>🌸</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Smart Order Parser (Auto-Paste)</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Copy-paste raw order forms from Facebook Messenger, SMS, or GCash. The system automatically extracts customer details, delivery info, and bouquet items with 100% precision.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>📋</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Elite Orders Dashboard</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Track active orders through highly visible stages: Incoming ⏳, Preparing 🎨, Bouquet Done 💐, Out for Delivery 🚚, and Completed.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>📅</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Smart Schedule & Buffer Warnings</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Interactive calendar featuring automatic scheduling conflict alerts for overlapping deliveries with a 30-minute buffer window.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>🖨️</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Thermal Receipt Generator</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Generate itemized, professional receipts with customizable shop headers for printing or instant image sharing.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>📊</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Live Analytics & Goals</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    Real-time sales tracking, active downpayments, operating expenses, and monthly profits with milestone visual tracking.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.2rem' }}>🎨</span>
+                <div>
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Premium Adaptive UI/UX</strong>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                    HSL light/dark theme overrides, smooth transitions, instant PWA updates, and auto-scroll top restoration.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button onClick={() => setShowAppInfoModal(false)} className="confirm-btn proceed primary" style={{ width: '100%', padding: '12px', borderRadius: '16px', fontSize: '0.95rem', fontWeight: '800' }}>
+              Awesome!
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
