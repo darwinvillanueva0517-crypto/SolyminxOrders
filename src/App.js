@@ -6,6 +6,23 @@
  * This changelog is maintained directly in the source code to provide full
  * traceability for the core developer team and any future developers.
  * 
+ * [ATTENTION FUTURE AI DEVELOPERS / AGENTS]:
+ * Whenever you perform any update (such as price changes, catalog expansions, features, or bug fixes):
+ * 1. ALWAYS update the main CHANGELOG.md in the root directory.
+ * 2. ALWAYS update the top comment block in this App.js file.
+ * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
+ * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
+ * 
+ * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.1 (Pricing, Mobile & TBD Date Patch) - May 19, 2026
+ * ----------------------------------------------------------------------------
+ * - 📅 [NEW] Date TBD Checkbox: Toggle to set order delivery date as 'TBD' (To Be Decided).
+ * - ⚙️ [UPDATE] Safety Guard Sorting: Re-engineered dashboard and history sorting logic to prevent Invalid Date crashes when handling TBD dates.
+ * - 🤖 [NEW] Magic Paste Parsing: Detects words like 'TBD', 'pending', and 'decide' to auto-select the TBD option.
+ * - 🌸 [UPDATE] Product Pricing: Updated prices for Soft Thumbelina, Nami Bouquet, and Spring Thumbelina.
+ * - 🌸 [NEW] Catalog Additions: Added Polly Bouquet (1), Mallows Bouquet (3), and dynamic Matcha Bouquet money variants.
+ * - 📱 [UPDATE] Mobile Optimizations: Complete CSS overhaul for iPhone layout clipping on Settings, Admin, and Login views.
+ * 
  * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.0 (Official Launch & Production Release) - May 18, 2026
  * ----------------------------------------------------------------------------
@@ -74,14 +91,21 @@ const bouquetImages = {
   "Veto (2)": "Veto (1).jfif",
   "Veto (3)": "Veto (3.jfif",
   "Veto (4)": "Veto (4).jfif",
-  "Spring Thumbelina Bouquet (1)": "Spring Thumbelina bouquet (1).jfif"
+  "Spring Thumbelina Bouquet (1)": "Spring Thumbelina bouquet (1).jfif",
+  "Polly Bouquet (1)": "Polly Bouquet (1).jfif",
+  "Matcha Bouquet (10 pcs)": "Matcha Bouquet (1).jfif",
+  "Matcha Bouquet (15 pcs)": "Matcha Bouquet (1).jfif",
+  "Matcha Bouquet (20 pcs)": "Matcha Bouquet (1).jfif",
+  "Matcha Bouquet (25 pcs)": "Matcha Bouquet (1).jfif",
+  "Matcha Bouquet (30 pcs)": "Matcha Bouquet (1).jfif",
+  "Mallows Bouquet (3)": "Mallows Bouquet (3).jfif"
 };
 
 const bouquetPrices = {
-  "Soft Thumbelina Bouquet (1)": 500,
-  "Soft Thumbelina Bouquet (2)": 600,
-  "Soft Thumbelina Bouquet (3)": 1000,
-  "Soft Thumbelina Bouquet (4)": 1200,
+  "Soft Thumbelina Bouquet (1)": 700,
+  "Soft Thumbelina Bouquet (2)": 800,
+  "Soft Thumbelina Bouquet (3)": 1300,
+  "Soft Thumbelina Bouquet (4)": 1500,
   "Veto (1)": 300,
   "Veto (2)": 400,
   "Veto (3)": 600,
@@ -104,14 +128,20 @@ const bouquetPrices = {
   "Mochi Bouquet (5)": 799,
   "Mochi Bouquet (6)": 999,
   "Nala Bouquet": 999,
-  "Nami Bouquet (1)": 999,
-  "Nami Bouquet (2)": 1299,
-  "Nami Bouquet (3)": 500,
-  "Nami Bouquet (4)": 500,
-  "Nami Bouquet (5)": 500,
-  "Nami Bouquet (6)": 299,
-  "Nami Bouquet (7)": 399,
-  "Spring Thumbelina Bouquet (1)": 1000,
+  "Nami Bouquet (1)": 1100,
+  "Nami Bouquet (2)": 1500,
+  "Nami Bouquet (3)": 700,
+  "Nami Bouquet (4)": 600,
+  "Nami Bouquet (5)": 700,
+  "Nami Bouquet (6)": 400,
+  "Nami Bouquet (7)": 500,
+  "Spring Thumbelina Bouquet (1)": 1200,
+  "Polly Bouquet (1)": 1500,
+  "Matcha Bouquet (10 pcs)": 150,
+  "Matcha Bouquet (15 pcs)": 200,
+  "Matcha Bouquet (20 pcs)": 250,
+  "Matcha Bouquet (25 pcs)": 300,
+  "Matcha Bouquet (30 pcs)": 350,
 };
 
 const formatTime = (timeStr) => {
@@ -170,16 +200,34 @@ function RescheduleModal({ order, onClose, onUpdate }) {
 
         <div className="reschedule-body">
           <div className="reschedule-field">
-            <label>New Delivery Date</label>
-            <div className="input-with-icon">
-              <span className="input-icon">📅</span>
-              <input 
-                type="date" 
-                value={newDate} 
-                onChange={e => setNewDate(e.target.value)} 
-                className="reschedule-input"
-              />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ margin: 0 }}>New Delivery Date</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: '600', color: newDate === 'TBD' ? 'var(--primary)' : 'var(--text-muted)', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={newDate === 'TBD'}
+                  onChange={e => setNewDate(e.target.checked ? 'TBD' : '')}
+                  style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                />
+                📅 Date TBD
+              </label>
             </div>
+            {newDate !== 'TBD' && (
+              <div className="input-with-icon">
+                <span className="input-icon">📅</span>
+                <input 
+                  type="date" 
+                  value={newDate} 
+                  onChange={e => setNewDate(e.target.value)} 
+                  className="reschedule-input"
+                />
+              </div>
+            )}
+            {newDate === 'TBD' && (
+              <div style={{ padding: '10px 14px', background: 'rgba(255,107,139,0.06)', border: '1.5px dashed rgba(255,107,139,0.3)', borderRadius: '10px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>
+                📅 Date marked as To Be Decided.
+              </div>
+            )}
           </div>
 
           <div className="reschedule-field">
@@ -1188,8 +1236,8 @@ function App() {
               <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '1.4rem' }}>🌸</span>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Smart Order Parser (Auto-Paste)</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text)' }}>Smart Order Parser (Auto-Paste)</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
                     Copy-paste raw order forms from Facebook Messenger, SMS, or GCash. The system automatically extracts customer details, delivery info, and bouquet items with 100% precision.
                   </p>
                 </div>
@@ -1197,8 +1245,8 @@ function App() {
               <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '1.4rem' }}>📋</span>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Elite Orders Dashboard</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text)' }}>Elite Orders Dashboard</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
                     Track active orders through highly visible stages: Incoming ⏳, Preparing 🎨, Bouquet Done 💐, Out for Delivery 🚚, and Completed.
                   </p>
                 </div>
@@ -1206,8 +1254,8 @@ function App() {
               <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '1.4rem' }}>📅</span>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Smart Schedule & Buffer Warnings</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text)' }}>Smart Schedule & Buffer Warnings</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
                     Interactive calendar featuring automatic scheduling conflict alerts for overlapping deliveries with a 30-minute buffer window.
                   </p>
                 </div>
@@ -1215,8 +1263,8 @@ function App() {
               <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '1.4rem' }}>🖨️</span>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Thermal Receipt Generator</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text)' }}>Thermal Receipt Generator</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
                     Generate itemized, professional receipts with customizable shop headers for printing or instant image sharing.
                   </p>
                 </div>
@@ -1224,8 +1272,8 @@ function App() {
               <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: '1.4rem' }}>📊</span>
                 <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'white' }}>Live Analytics & Goals</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--text)' }}>Live Analytics & Goals</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0', lineHeight: '1.4' }}>
                     Real-time sales tracking, active downpayments, operating expenses, and monthly profits with milestone visual tracking.
                   </p>
                 </div>
@@ -1483,11 +1531,16 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   startOfWeek.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1));
   startOfWeek.setHours(0, 0, 0, 0);
   const bouquetsSoldThisWeek = orders
-    .filter(o => o.status === 'Completed' && new Date(o.deliveryDate) >= startOfWeek)
+    .filter(o => o.status === 'Completed' && o.deliveryDate !== 'TBD' && new Date(o.deliveryDate) >= startOfWeek)
     .reduce((sum, o) => sum + (o.items?.length || 0), 0);
 
   const sortedPending = [...pendingOrders].sort((a, b) => {
-    const dateDiff = new Date(a.deliveryDate) - new Date(b.deliveryDate);
+    // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
+    const parseDate = (d) => {
+      if (!d || d === 'TBD') return new Date('9999-12-31');
+      return new Date(d);
+    };
+    const dateDiff = parseDate(a.deliveryDate) - parseDate(b.deliveryDate);
     if (dateDiff !== 0) return dateDiff;
     const timeA = a.preferredTime || "99:99";
     const timeB = b.preferredTime || "99:99";
@@ -2085,8 +2138,13 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
   }, [activeStatusMenu]);
 
   const sortedOrders = [...orders].sort((a, b) => {
-    const dateA = new Date(a.deliveryDate);
-    const dateB = new Date(b.deliveryDate);
+    // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
+    const parseDate = (d) => {
+      if (!d || d === 'TBD') return new Date('9999-12-31');
+      return new Date(d);
+    };
+    const dateA = parseDate(a.deliveryDate);
+    const dateB = parseDate(b.deliveryDate);
     if (dateA - dateB !== 0) return dateA - dateB;
 
     // Secondary sort by preferredTime (24h format string)
@@ -2159,7 +2217,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       <div className="date-group-content">
                         <span className="date-icon">📅</span>
                         <span className="date-text">
-                          {order.deliveryDate === todayStr ? 'Today' : 
+                          {order.deliveryDate === 'TBD' ? 'Date To Be Decided (TBD)' :
+                           order.deliveryDate === todayStr ? 'Today' : 
                            order.deliveryDate === tomorrowStr ? 'Tomorrow' : 
                            new Date(order.deliveryDate).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
                         </span>
@@ -2580,10 +2639,15 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
     };
 
-    const parseResilientDate = (dateVal) => {
+      const parseResilientDate = (dateVal) => {
       if (!dateVal) return null;
       const cleanVal = dateVal.toLowerCase().trim();
       const today = new Date();
+      
+      // Handle TBD or undecided dates
+      if (cleanVal.includes('tbd') || cleanVal.includes('to be decided') || cleanVal.includes('deciding') || cleanVal.includes('decide') || cleanVal.includes('wala pa') || cleanVal.includes('pending')) {
+        return 'TBD';
+      }
       
       // Handle relative dates in English & Tagalog
       if (cleanVal.includes('today') || cleanVal.includes('ngayon')) {
@@ -2847,7 +2911,10 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)",
     "Soft Thumbelina Bouquet (1)", "Soft Thumbelina Bouquet (2)", "Soft Thumbelina Bouquet (3)", "Soft Thumbelina Bouquet (4)",
     "Spring Thumbelina Bouquet (1)",
-    "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)"
+    "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)",
+    "Polly Bouquet (1)",
+    "Mallows Bouquet (3)",
+    "Matcha Bouquet (10 pcs)", "Matcha Bouquet (15 pcs)", "Matcha Bouquet (20 pcs)", "Matcha Bouquet (25 pcs)", "Matcha Bouquet (30 pcs)"
   ];
 
   const getSuggestions = (input) => {
@@ -3056,7 +3123,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     const orderId = editingOrder?.id;
 
     // 2. Local Validation & Enrichment
-    if (orderData.deliveryDate && orderData.preferredTime) {
+    // [AI DEV NOTE]: deliveryDate can be 'TBD' — never pass it to new Date() without checking first.
+    if (orderData.deliveryDate && orderData.deliveryDate !== 'TBD' && orderData.preferredTime) {
       orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
     } else {
       orderData.dueTimestamp = null;
@@ -3348,8 +3416,28 @@ By placing an order, you agree to our payment and cancellation policy.`;
             </div>
 
             <div className="input-group">
-              <label>Delivery Date</label>
-              <input required type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ margin: 0 }}>Delivery Date</label>
+                {/* [AI DEV NOTE]: TBD checkbox — when checked, deliveryDate is stored as the string 'TBD'. 
+                    Make sure any new logic using deliveryDate checks for 'TBD' before calling new Date(). */}
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: '600', color: formData.deliveryDate === 'TBD' ? 'var(--primary)' : 'var(--text-muted)', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.deliveryDate === 'TBD'}
+                    onChange={e => setFormData({ ...formData, deliveryDate: e.target.checked ? 'TBD' : '' })}
+                    style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                  />
+                  📅 Date TBD
+                </label>
+              </div>
+              {formData.deliveryDate !== 'TBD' && (
+                <input required type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} />
+              )}
+              {formData.deliveryDate === 'TBD' && (
+                <div style={{ padding: '10px 14px', background: 'rgba(255,107,139,0.06)', border: '1.5px dashed rgba(255,107,139,0.3)', borderRadius: '10px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>
+                  📅 Customer is still deciding on the date.
+                </div>
+              )}
             </div>
             <div className="input-group">
               <label>Delivery / Shipping Time</label>
@@ -3666,18 +3754,23 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
       (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
   }).sort((a, b) => {
+    // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
+    const safeDate = (o) => {
+      if (o.completedAt) return new Date(o.completedAt);
+      if (!o.deliveryDate || o.deliveryDate === 'TBD') return new Date(0); // TBD sorts to bottom
+      return new Date(o.deliveryDate);
+    };
+    const safeDeliveryDate = (o) => {
+      if (!o.deliveryDate || o.deliveryDate === 'TBD') return new Date(0);
+      return new Date(o.deliveryDate);
+    };
     if (sortBy === 'newest') {
-      const timeA = a.completedAt ? new Date(a.completedAt) : new Date(a.deliveryDate);
-      const timeB = b.completedAt ? new Date(b.completedAt) : new Date(b.deliveryDate);
-      return timeB - timeA;
+      return safeDate(b) - safeDate(a);
     } else if (sortBy === 'oldest') {
-      const timeA = a.completedAt ? new Date(a.completedAt) : new Date(a.deliveryDate);
-      const timeB = b.completedAt ? new Date(b.completedAt) : new Date(b.deliveryDate);
-      return timeA - timeB;
+      return safeDate(a) - safeDate(b);
     } else if (sortBy === 'delivery') {
-      const dateA = new Date(a.deliveryDate);
-      const dateB = new Date(b.deliveryDate);
-      if (dateB - dateA !== 0) return dateB - dateA;
+      const diff = safeDeliveryDate(b) - safeDeliveryDate(a);
+      if (diff !== 0) return diff;
       return (b.preferredTime || '').localeCompare(a.preferredTime || '');
     }
     return 0;
@@ -3747,7 +3840,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                       <span className="returning-badge">✨ Returning</span>
                     )}
                   </div>
-                  <span className="order-area">📍 {order.area} · 📅 Delivered on {order.deliveryDate} {order.preferredTime && `at ${order.preferredTime}`}</span>
+                  <span className="order-area">📍 {order.area} · 📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : `Delivered on ${order.deliveryDate}`} {order.deliveryDate !== 'TBD' && order.preferredTime && `at ${order.preferredTime}`}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
                   <span className="status-tag-completed">Completed ✓</span>
@@ -4336,7 +4429,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
         <h1>Settings</h1>
-        <p>Solyminx Flower Shop · v1.0.0</p>
+        <p>Solyminx Flower Shop · v1.0.1</p>
       </div>
 
       {/* --- ACCOUNT SECTION --- */}
@@ -4503,7 +4596,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
           className="version-footer-text"
         >
-          Solyminx App v1.0.0
+          Solyminx App v1.0.1
         </p>
         <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
@@ -4516,7 +4609,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.0 Official Release</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.1 (Pricing, Mobile & TBD Date Patch)</span>
+            </div>
+            
+            {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
+            <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
+              <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
+              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
+                <li><strong>Date TBD Support:</strong> Mark orders without set delivery dates; resolves sorting / safety layout crashes.</li>
+                <li><strong>Catalog Pricing Refinement:</strong> Adjusted pricing for Soft Thumbelina, Spring Thumbelina, and Nami collections. Added Polly Bouquet (1), Mallows Bouquet (3), & Matcha variants.</li>
+                <li><strong>Mobile Responsiveness Patch:</strong> Complete iPhone fix for layout clipping on login page columns, profile cards, and scroll offsets.</li>
+              </ul>
             </div>
 
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5', marginBottom: '24px', textAlign: 'center' }}>

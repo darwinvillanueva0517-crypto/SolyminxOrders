@@ -6,6 +6,28 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.1 (Pricing, Mobile & TBD Date Patch)
+*   **Release Date:** May 19, 2026
+*   **Key Changes:**
+    *   **Date TBD Support:** Added a "Date TBD" (To Be Decided) checkbox toggle to the New Order form and Reschedule Modal.
+    *   **Auto-Paste Parser Detection:** Updated the magic paste parser to recognize keywords such as "TBD", "deciding", "pending", and "wala pa" to automatically flag orders as TBD.
+    *   **Sorting & Display Stability:** Patched dashboard sorting routines and header groupings to safely handle "TBD" string dates without causing invalid Date math calculations or rendering crashes.
+    *   **Catalog Pricing Adjustment:** Updated the base prices for specific bouquet collections in the system catalog to reflect current market rates.
+        *   `Soft Thumbelina Collection`: Adjusted pricing for variants 1-4 (₱700 - ₱1500).
+        *   `Nami Bouquet Collection`: Adjusted pricing for variants 1-7 (₱400 - ₱1500).
+        *   `Spring Thumbelina`: Adjusted base price to ₱1200.
+    *   **New Catalog Additions:** Integrated new bouquet designs and logic into the system.
+        *   `Polly Bouquet (1)`: Added at ₱1500 base price (Lisianthus, Chrysanthemums, Misty).
+        *   `Matcha Bouquet`: Added money bouquet dynamic pricing variants based on bill counts (10pcs, 15pcs, 20pcs, 25pcs, 30pcs).
+        *   `Mallows Bouquet (3)`: Added variant to the image directory (Gerbera, Tulips, Eucalyptus).
+    *   **UI/UX Mobile Optimizations:** Major responsiveness improvements applied for smaller mobile devices (specifically iPhones).
+        *   Fixed invisible text colors on the Login page features section to adapt properly to light/dark themes.
+        *   Restructured the Login screen layout to stack cleanly into a single vertical column on mobile devices.
+        *   Fixed Settings page element clipping; allowed profile cards and style-toggles to wrap gracefully on narrow screens and respected iPhone bottom safe areas.
+        *   Optimized Admin Dashboard feedback cards to expand fully instead of horizontally squishing on mobile views.
+
+---
+
 ### 🚀 Solyminx App v1.0.0 (Initial Production Launch)
 *   **Release Date:** May 18, 2026
 *   **Key Launch Features:**

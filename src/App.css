@@ -6640,3 +6640,99 @@ input:checked + .native-slider:before {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.02); opacity: 0.95; }
 }
+
+/* --- Mobile Optimization Fixes for iPhone (Settings, Admin, Login) --- */
+@media (max-width: 768px) {
+  /* Settings View */
+  .settings-container-premium {
+    padding: 20px 15px calc(120px + env(safe-area-inset-bottom)) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  
+  .profile-card-premium {
+    padding: 16px !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+  
+  .profile-info-premium {
+    flex: 1 1 100% !important;
+    overflow: hidden;
+  }
+  
+  .profile-info-premium p {
+    word-break: break-all !important;
+  }
+  
+  .style-toggle-premium {
+    flex-wrap: wrap !important;
+    gap: 4px;
+    width: 100%;
+  }
+  
+  .style-toggle-premium button {
+    flex: 1;
+    padding: 8px 10px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .settings-row-premium {
+    flex-wrap: wrap !important;
+  }
+
+  /* Admin Dashboard */
+  .admin-container-premium {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  
+  .feedback-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  .feedback-list-premium {
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  
+  .feedback-card-premium {
+    padding: 16px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  
+  /* Login Page */
+  .login-screen {
+    overflow-y: auto !important;
+    height: 100% !important;
+    min-height: 100dvh !important;
+  }
+
+  .login-features {
+    display: none !important; /* Hide long features text on mobile to prevent squishing the login button off-screen */
+  }
+
+  .login-container {
+    flex-direction: column !important;
+    padding: 20px !important;
+    height: auto !important;
+    min-height: 100vh !important;
+  }
+  
+  .login-branding {
+    padding-right: 0 !important;
+    border-right: none !important;
+    border-bottom: none !important; /* Removed border since we hide features */
+    padding-bottom: 0 !important;
+    margin-bottom: 20px !important;
+  }
+  
+  .login-card {
+    width: 100% !important;
+    padding: 20px !important;
+  }
+}
+
