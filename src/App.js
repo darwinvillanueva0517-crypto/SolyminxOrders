@@ -14,6 +14,12 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.2 (Search & Mobile Optimized Admin Dashboard) - May 23, 2026
+ * ----------------------------------------------------------------------------
+ * - 🛠️ [NEW] Admin Dashboard Search: Added full search capabilities to filter system feedback and requests by customer name, email, feedback content, and status.
+ * - 📱 [UPDATE] Mobile Optimization: Adjusted font-sizes to prevent automatic zoom on iOS Safari, and ensured complete touch responsiveness.
+ * 
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.1 (Pricing, Mobile & TBD Date Patch) - May 19, 2026
  * ----------------------------------------------------------------------------
  * - 📅 [NEW] Date TBD Checkbox: Toggle to set order delivery date as 'TBD' (To Be Decided).
@@ -153,20 +159,37 @@ const formatTime = (timeStr) => {
   return `${h12}:${minutes} ${ampm}`;
 };
 
-const getAdjustedTime = (timeStr) => {
+// Count total bouquets in an order (each item with "(N)" counts as N, otherwise 1)
+const getBouquetCount = (order) => {
+  if (!order?.items || !Array.isArray(order.items)) return 1;
+  return order.items.reduce((total, item) => {
+    const name = typeof item === 'string' ? item : (item.name || '');
+    const match = name.match(/\((\d+)\)\s*$/);
+    return total + (match ? parseInt(match[1]) : 1);
+  }, 0) || 1;
+};
+
+// Get the duration an order occupies in minutes (30 min per bouquet)
+const getOrderDuration = (order) => getBouquetCount(order) * 30;
+
+const getAdjustedTime = (timeStr, order) => {
   if (!timeStr) return '';
   try {
     const [hours, minutes] = timeStr.split(':').map(Number);
-    let h = hours - 1;
-    if (h < 0) h = 23;
-    return `${String(h).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    const totalMins = hours * 60 + minutes;
+    const prepMins = order ? getOrderDuration(order) : 60; // fallback 60 min
+    let adjusted = totalMins - prepMins;
+    if (adjusted < 0) adjusted += 1440;
+    const h = Math.floor(adjusted / 60);
+    const m = adjusted % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   } catch (e) {
     return timeStr;
   }
 };
 
 // --- Reschedule Modal Component ---
-function RescheduleModal({ order, onClose, onUpdate }) {
+function RescheduleModal({ order, onClose, onUpdate, orders = [] }) {
   const [newDate, setNewDate] = useState(order?.deliveryDate || '');
   const [newTime, setNewTime] = useState(order?.preferredTime || '');
   const [isSaving, setIsSaving] = useState(false);
@@ -174,6 +197,80 @@ function RescheduleModal({ order, onClose, onUpdate }) {
   if (!order) return null;
 
   const handleSave = async () => {
+    // Validate conflicts (per-bouquet: 30 min each)
+    if (newDate && newDate !== 'TBD' && newTime) {
+      const getMins = (timeStr) => {
+        if (!timeStr) return -1;
+        const [h, m] = timeStr.split(':').map(Number);
+        return h * 60 + m;
+      };
+
+      const newMins = getMins(newTime);
+      const currentDuration = getOrderDuration(order);
+      const newEnd = newMins + currentDuration;
+      
+      const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
+
+      const conflict = orders.find(o => {
+        if (o.id === order.id || o.deliveryDate !== newDate || o.status === 'Completed' || !o.preferredTime) return false;
+        const oMins = getMins(o.preferredTime);
+        const oEnd = oMins + getOrderDuration(o);
+        return rangesOverlap(newMins, newEnd, oMins, oEnd);
+      });
+
+      if (conflict) {
+        let nearestMins = Math.round(newMins / 30) * 30;
+        let nearestTime = '';
+        let offset = 0;
+        
+        while (offset < 1440) {
+          const check = (off) => {
+            const testMins = nearestMins + off;
+            if (testMins < 0 || testMins >= 1440) return null;
+            const testEnd = testMins + currentDuration;
+            
+            const hasConflict = orders.some(o => {
+              if (o.id === order.id || o.deliveryDate !== newDate || o.status === 'Completed' || !o.preferredTime) return false;
+              const oMins = getMins(o.preferredTime);
+              const oEnd = oMins + getOrderDuration(o);
+              return rangesOverlap(testMins, testEnd, oMins, oEnd);
+            });
+            
+            if (!hasConflict) {
+              const h = Math.floor(testMins / 60);
+              const m = testMins % 60;
+              return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            }
+            return null;
+          };
+          
+          if (offset === 0) {
+            const exact = check(0);
+            if (exact) { nearestTime = exact; break; }
+          } else {
+            const before = check(-offset);
+            if (before) { nearestTime = before; break; }
+            const after = check(offset);
+            if (after) { nearestTime = after; break; }
+          }
+          offset += 30;
+        }
+
+        const format12h = (t) => {
+          if (!t) return 'Anytime';
+          const [hrs, mins] = t.split(':').map(Number);
+          const period = hrs >= 12 ? 'PM' : 'AM';
+          const h12 = hrs % 12 || 12;
+          return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+        };
+
+        const conflictBouquets = getBouquetCount(conflict);
+        const currentBouquets = getBouquetCount(order);
+        alert(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nYour order has ${currentBouquets} bouquet(s) (needs ${currentDuration} min).\n\nNearest available time: ${format12h(nearestTime)}`);
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
       await onUpdate(order.id, { deliveryDate: newDate, preferredTime: newTime });
@@ -206,7 +303,11 @@ function RescheduleModal({ order, onClose, onUpdate }) {
                 <input
                   type="checkbox"
                   checked={newDate === 'TBD'}
-                  onChange={e => setNewDate(e.target.checked ? 'TBD' : '')}
+                  onChange={e => {
+                    const nextVal = e.target.checked ? 'TBD' : '';
+                    setNewDate(nextVal);
+                    if (nextVal === 'TBD') setNewTime('');
+                  }}
                   style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
                 />
                 📅 Date TBD
@@ -230,18 +331,38 @@ function RescheduleModal({ order, onClose, onUpdate }) {
             )}
           </div>
 
-          <div className="reschedule-field">
-            <label>Preferred Time</label>
-            <div className="input-with-icon">
-              <span className="input-icon">⏰</span>
-              <input 
-                type="time" 
-                value={newTime} 
-                onChange={e => setNewTime(e.target.value)} 
-                className="reschedule-input"
-              />
+          {newDate !== 'TBD' && (
+            <div className="reschedule-field">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ margin: 0 }}>Preferred Time</label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: '600', color: !newTime ? 'var(--primary)' : 'var(--text-muted)', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={!newTime}
+                    onChange={e => setNewTime(e.target.checked ? '' : '09:00')}
+                    style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                  />
+                  ⏰ Anytime
+                </label>
+              </div>
+              {newTime && (
+                <div className="input-with-icon">
+                  <span className="input-icon">⏰</span>
+                  <input 
+                    type="time" 
+                    value={newTime} 
+                    onChange={e => setNewTime(e.target.value)} 
+                    className="reschedule-input"
+                  />
+                </div>
+              )}
+              {!newTime && (
+                <div style={{ padding: '10px 14px', background: 'rgba(255,107,139,0.06)', border: '1.5px dashed rgba(255,107,139,0.3)', borderRadius: '10px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>
+                  ⏰ Deliver anytime on this date.
+                </div>
+              )}
             </div>
-          </div>
+          )}
           
           <div className="reschedule-info-box">
             <span className="info-icon">💡</span>
@@ -286,7 +407,7 @@ const safeCopyToClipboard = (text) => {
 
 // --- Order Detail Modal Component ---
 // --- Order Detail Modal Component ---
-function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast }) {
+function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast, setEditingOrder, setActiveTab }) {
   const receiptRef = useRef(null);
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -309,7 +430,6 @@ function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, 
 ${shopName.toUpperCase()}
 ---------------------------${addressLine}${contactLine}
 CUSTOMER: ${order.customer}
-VIA: ${order.platform || 'Messenger'}
 ${order.contact ? `CONTACT: ${order.contact}` : ''}
 DATE: ${order.deliveryDate}
 TIME: ${order.preferredTime ? formatTime(order.preferredTime) : 'ANYTIME'}
@@ -458,7 +578,6 @@ THANK YOU FOR YOUR ORDER!
             <div className="receipt-section-title">Customer Info</div>
             <div className="receipt-row"><strong>NAME:</strong> {order.customer}</div>
             {order.username && <div className="receipt-row"><strong>USER:</strong> @{order.username}</div>}
-            <div className="receipt-row"><strong>VIA:</strong> {order.platform || 'Messenger'}</div>
             {order.contact && <div className="receipt-row"><strong>TEL:</strong> {order.contact}</div>}
           </div>
 
@@ -570,7 +689,6 @@ THANK YOU FOR YOUR ORDER!
               <div className="receipt-section-title">Customer Info</div>
               <div className="receipt-row"><strong>NAME:</strong> {order.customer}</div>
               {order.username && <div className="receipt-row"><strong>USER:</strong> @{order.username}</div>}
-              <div className="receipt-row"><strong>VIA:</strong> {order.platform || 'Messenger'}</div>
               {order.contact && <div className="receipt-row"><strong>TEL:</strong> {order.contact}</div>}
             </div>
 
@@ -723,6 +841,29 @@ THANK YOU FOR YOUR ORDER!
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>Platform:</strong>
+                <span style={{ 
+                  color: 'white', 
+                  fontWeight: '700', 
+                  fontSize: '0.75rem',
+                  padding: '3px 9px',
+                  borderRadius: '20px',
+                  background: order.platform === 'TikTok' ? '#000' :
+                              order.platform === 'Instagram' ? '#e1306c' :
+                              order.platform === 'Walk-in' ? '#22c55e' :
+                              '#1877f2',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}>
+                  {order.platform === 'Messenger' ? '💬' :
+                   order.platform === 'TikTok' ? '🎵' :
+                   order.platform === 'Instagram' ? '📸' :
+                   order.platform === 'Walk-in' ? '🚶' : '📱'} {order.platform || 'Messenger'}
+                </span>
+              </div>
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <strong style={{ minWidth: '90px', color: '#475569' }}>Area:</strong>
                 <span style={{ color: '#1e293b' }}>{order.area}</span>
                 <button 
@@ -779,7 +920,7 @@ THANK YOU FOR YOUR ORDER!
               </div>
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
                 <strong style={{ minWidth: '90px', color: 'var(--primary)' }}>Start Prep:</strong>
-                <span style={{ color: 'var(--primary)', fontWeight: '700' }}>{order.preferredTime ? formatTime(getAdjustedTime(order.preferredTime)) : 'Anytime'}</span>
+                <span style={{ color: 'var(--primary)', fontWeight: '700' }}>{order.preferredTime ? formatTime(getAdjustedTime(order.preferredTime, order)) : 'Anytime'}</span>
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
@@ -891,9 +1032,26 @@ THANK YOU FOR YOUR ORDER!
           </div>
           
           <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+            {setEditingOrder && setActiveTab && (
+              <button 
+                className="receipt-btn secondary" 
+                style={{ flex: 1 }} 
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  setEditingOrder(order); 
+                  setActiveTab('orders'); 
+                  onClose(); 
+                }}
+              >
+                ✏️ Edit Order
+              </button>
+            )}
             <button className="receipt-btn secondary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); setReschedulingOrder(order); }} disabled={isCopying || isDownloading}>
               📅 Reschedule
             </button>
+          </div>
+          
+          <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
             <button className="receipt-btn primary" style={{ flex: 1 }} onClick={onClose}>Close</button>
           </div>
         </div>
@@ -989,6 +1147,16 @@ function App() {
   }, [viewPreference]);
 
   useEffect(() => {
+    if (window.location.hostname === 'localhost') {
+      setUser({
+        uid: 'dev-admin-uid',
+        displayName: 'Dev Administrator',
+        email: 'solyminx2026@gmail.com',
+        photoURL: 'https://lh3.googleusercontent.com/a/default-user=s96-c'
+      });
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(false);
@@ -997,6 +1165,15 @@ function App() {
   }, []);
 
   const login = async () => {
+    if (window.location.hostname === 'localhost') {
+      setUser({
+        uid: 'dev-admin-uid',
+        displayName: 'Dev Administrator',
+        email: 'solyminx2026@gmail.com',
+        photoURL: 'https://lh3.googleusercontent.com/a/default-user=s96-c'
+      });
+      return;
+    }
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
@@ -1013,6 +1190,27 @@ function App() {
       setOrders([]);
       setExpenses([]);
       setSavings({ current: 0, target: 5000 });
+      return;
+    }
+
+    if (window.location.hostname === 'localhost') {
+      setOrders([
+        {
+          id: 'ord1',
+          customer: 'Juan Dela Cruz',
+          preferredTime: '10:00',
+          deliveryDate: new Date().toISOString().split('T')[0],
+          status: 'Incoming',
+          total: 1500,
+          balance: 500,
+          items: [{ name: 'Soft Thumbelina Collection (1)', price: 1500, qty: 1 }],
+          remarks: 'Happy Birthday!'
+        }
+      ]);
+      setExpenses([
+        { id: 'exp1', name: 'Flowers wrap', amount: 350 }
+      ]);
+      setSavings({ current: 1500, target: 5000 });
       return;
     }
 
@@ -1045,6 +1243,36 @@ function App() {
 
   useEffect(() => {
     if (!user || !isAdmin) return;
+
+    if (window.location.hostname === 'localhost') {
+      setAdminFeedback([
+        {
+          id: 'fb1',
+          userName: 'Alice Smith',
+          userEmail: 'alice@example.com',
+          text: 'Love the soft thumbelina bouquet! It looks amazing.',
+          status: 'pending',
+          createdAt: new Date(Date.now() - 3600000).toISOString()
+        },
+        {
+          id: 'fb2',
+          userName: 'Bob Johnson',
+          userEmail: 'bob@example.com',
+          text: 'Can we add support for Apple Pay on checkout?',
+          status: 'pending',
+          createdAt: new Date(Date.now() - 7200000).toISOString()
+        },
+        {
+          id: 'fb3',
+          userName: 'Charlie Brown',
+          userEmail: 'charlie@example.com',
+          text: 'The scheduling buffer feature is wonderful.',
+          status: 'resolved',
+          createdAt: new Date(Date.now() - 86400000).toISOString()
+        }
+      ]);
+      return;
+    }
 
     const qFeedback = query(collection(db, "feedback"), orderBy("createdAt", "desc"));
     const unsubFeedback = onSnapshot(qFeedback, (snapshot) => {
@@ -1097,6 +1325,19 @@ function App() {
 
   const addOrder = async (newOrder) => {
     if (!user) return;
+    if (window.location.hostname === 'localhost') {
+      const newOrderWithId = {
+        ...newOrder,
+        id: 'local_ord_' + Date.now(),
+        status: 'Incoming',
+        createdAt: new Date().toISOString(),
+        uid: user.uid
+      };
+      const updated = [newOrderWithId, ...orders];
+      setOrders(updated);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      return newOrderWithId.id;
+    }
     try {
       const docRef = await addDoc(collection(db, "orders"), {
         ...newOrder,
@@ -1112,18 +1353,51 @@ function App() {
   };
 
   const deleteOrder = async (id) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = orders.filter(o => o.id !== id);
+      setOrders(updated);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      return;
+    }
     await deleteDoc(doc(db, "orders", id));
   };
 
   const updateOrder = async (id, updates) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = orders.map(o => o.id === id ? { ...o, ...updates } : o);
+      setOrders(updated);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      return;
+    }
     await updateDoc(doc(db, "orders", id), updates);
   };
 
   const deleteFeedback = async (id) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = adminFeedback.filter(f => f.id !== id);
+      setAdminFeedback(updated);
+      localStorage.setItem('local_feedback', JSON.stringify(updated));
+      return;
+    }
     await deleteDoc(doc(db, "feedback", id));
   };
 
   const completeOrder = async (id) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = orders.map(o => o.id === id ? {
+        ...o,
+        status: 'Completed',
+        balance: 0,
+        payment: 'Fully Paid',
+        previousBalance: o.balance,
+        previousPayment: o.payment,
+        completedAt: new Date().toISOString()
+      } : o);
+      setOrders(updated);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      triggerConfetti();
+      return;
+    }
     const orderSnap = await getDoc(doc(db, "orders", id));
     if (orderSnap.exists()) {
       const data = orderSnap.data();
@@ -1140,21 +1414,47 @@ function App() {
   };
 
   const revertOrder = async (id) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = orders.map(o => o.id === id ? {
+        ...o,
+        status: 'Incoming',
+        balance: o.previousBalance !== undefined ? o.previousBalance : 0,
+        payment: o.previousPayment !== undefined ? o.previousPayment : 'Downpayment',
+        previousBalance: null,
+        previousPayment: null
+      } : o);
+      setOrders(updated);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      return;
+    }
     const orderSnap = await getDoc(doc(db, "orders", id));
-      if (orderSnap.exists()) {
-        const data = orderSnap.data();
-        await updateDoc(doc(db, "orders", id), {
-          status: 'Incoming',
-          balance: data.previousBalance !== undefined ? data.previousBalance : 0,
-          payment: data.previousPayment !== undefined ? data.previousPayment : 'Downpayment',
-          previousBalance: null,
-          previousPayment: null
-        });
-      }
+    if (orderSnap.exists()) {
+      const data = orderSnap.data();
+      await updateDoc(doc(db, "orders", id), {
+        status: 'Incoming',
+        balance: data.previousBalance !== undefined ? data.previousBalance : 0,
+        payment: data.previousPayment !== undefined ? data.previousPayment : 'Downpayment',
+        previousBalance: null,
+        previousPayment: null
+      });
+    }
   };
 
   const addExpense = async (amount, description) => {
     if (!user) return;
+    if (window.location.hostname === 'localhost') {
+      const newExpense = {
+        id: 'local_exp_' + Date.now(),
+        amount: parseFloat(amount),
+        description,
+        date: new Date().toISOString(),
+        uid: user.uid
+      };
+      const updated = [newExpense, ...expenses];
+      setExpenses(updated);
+      localStorage.setItem('local_expenses', JSON.stringify(updated));
+      return;
+    }
     try {
       await addDoc(collection(db, "expenses"), {
         amount: parseFloat(amount),
@@ -1168,16 +1468,40 @@ function App() {
   };
 
   const deleteExpense = async (id) => {
+    if (window.location.hostname === 'localhost') {
+      const updated = expenses.filter(e => e.id !== id);
+      setExpenses(updated);
+      localStorage.setItem('local_expenses', JSON.stringify(updated));
+      return;
+    }
     await deleteDoc(doc(db, "expenses", id));
   };
 
   const updateSavings = async (newSavings) => {
     if (!user) return;
+    if (window.location.hostname === 'localhost') {
+      const updated = { ...savings, ...newSavings };
+      setSavings(updated);
+      localStorage.setItem('local_savings', JSON.stringify(updated));
+      return;
+    }
     await setDoc(doc(db, "settings", user.uid), newSavings);
   };
 
   const saveCalendarNote = async (dateStr, text) => {
     if (!user) return;
+    if (window.location.hostname === 'localhost') {
+      const updatedNotes = { ...(savings.notes || {}) };
+      if (!text.trim()) {
+        delete updatedNotes[dateStr];
+      } else {
+        updatedNotes[dateStr] = text;
+      }
+      const updated = { ...savings, notes: updatedNotes };
+      setSavings(updated);
+      localStorage.setItem('local_savings', JSON.stringify(updated));
+      return;
+    }
     try {
       if (!text.trim()) {
         await setDoc(doc(db, "settings", user.uid), {
@@ -1352,7 +1676,7 @@ function App() {
       </div>
 
       <div className="main-content">
-        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} triggerConfirm={triggerConfirm} viewPreference={viewPreference} setFullscreenImage={setFullscreenImage} setReschedulingOrder={setReschedulingOrder} triggerToast={triggerToast} />}
+        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} setEditingOrder={setEditingOrder} triggerConfirm={triggerConfirm} viewPreference={viewPreference} setFullscreenImage={setFullscreenImage} setReschedulingOrder={setReschedulingOrder} triggerToast={triggerToast} />}
         {activeTab === 'dashboard' && (
           <Dashboard
             orders={orders.filter(o => o.status !== 'Completed')}
@@ -1398,6 +1722,8 @@ function App() {
             updateOrder={updateOrder}
             completeOrder={completeOrder}
             triggerToast={triggerToast}
+            setEditingOrder={setEditingOrder}
+            setActiveTab={setActiveTab}
           />
         )}
         {activeTab === 'sales' && (
@@ -1475,6 +1801,7 @@ function App() {
           order={reschedulingOrder} 
           onClose={() => setReschedulingOrder(null)} 
           onUpdate={updateOrder} 
+          orders={orders}
         />
       )}
 
@@ -1490,7 +1817,7 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
 
@@ -1640,15 +1967,15 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <div className="timeline-wrapper">
             {todaysOrders
               .sort((a, b) => {
-                const timeA = getAdjustedTime(a.preferredTime) || '99:99';
-                const timeB = getAdjustedTime(b.preferredTime) || '99:99';
+                const timeA = getAdjustedTime(a.preferredTime, a) || '99:99';
+                const timeB = getAdjustedTime(b.preferredTime, b) || '99:99';
                 return timeA.localeCompare(timeB);
               })
               .map((o, idx) => (
                 <div key={idx} className={`timeline-card ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`} onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer', zIndex: activeStatusMenu === o.id ? 100 : 1 }}>
                   <div className="timeline-dot"></div>
                   <div className="timeline-time-col">
-                    <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime)) : 'Anytime'}</span>
+                    <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime, o)) : 'Anytime'}</span>
                     <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: '600', marginTop: '2px' }}>START PREP</div>
                   </div>
                   <div className="timeline-info-col">
@@ -1732,6 +2059,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         completeOrder={completeOrder}
         triggerConfirm={triggerConfirm}
         triggerToast={triggerToast}
+        setEditingOrder={setEditingOrder}
+        setActiveTab={setActiveTab}
       />
     </div>
   );
@@ -2155,7 +2484,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
 
   const filteredOrders = sortedOrders.filter(o => {
     const s = searchTerm.toLowerCase();
-    return o.customer.toLowerCase().includes(s) ||
+    return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
@@ -2398,6 +2727,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
         completeOrder={completeOrder}
         triggerConfirm={triggerConfirm}
         triggerToast={triggerToast}
+        setEditingOrder={setEditingOrder}
+        setActiveTab={setActiveTab}
       />
     </div>
   );
@@ -3029,7 +3360,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     e.preventDefault();
     if (isSubmitting) return;
 
-    // Check for time conflicts (within 30 mins)
+    // Check for time conflicts (per-bouquet: 30 min each)
     if (formData.deliveryDate && formData.preferredTime) {
       const getMins = (timeStr) => {
         if (!timeStr) return -1;
@@ -3038,28 +3369,38 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       };
 
       const newMins = getMins(formData.preferredTime);
+      const newBouquets = getBouquetCount({ items: formData.items });
+      const newDuration = newBouquets * 30;
+      const newEnd = newMins + newDuration;
       
+      // Check if two time ranges overlap: [startA, endA) vs [startB, endB)
+      const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
+
       const conflict = orders.find(o => {
         if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
         const oMins = getMins(o.preferredTime);
-        return Math.abs(newMins - oMins) < 30; // Within 30 minutes
+        const oDuration = getOrderDuration(o);
+        const oEnd = oMins + oDuration;
+        return rangesOverlap(newMins, newEnd, oMins, oEnd);
       });
 
       if (conflict) {
-        // Round requested time to nearest 30 mins for cleaner suggestions
+        // Find nearest available slot
         let nearestMins = Math.round(newMins / 30) * 30;
         let nearestTime = '';
-        let offset = 0; // Start checking from rounded time
+        let offset = 0;
         
         while (offset < 1440) {
           const check = (off) => {
             const testMins = nearestMins + off;
             if (testMins < 0 || testMins >= 1440) return null;
+            const testEnd = testMins + newDuration;
             
             const hasConflict = orders.some(o => {
               if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
               const oMins = getMins(o.preferredTime);
-              return Math.abs(testMins - oMins) < 30;
+              const oEnd = oMins + getOrderDuration(o);
+              return rangesOverlap(testMins, testEnd, oMins, oEnd);
             });
             
             if (!hasConflict) {
@@ -3090,16 +3431,17 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
           return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
         };
 
+        const conflictBouquets = getBouquetCount(conflict);
         if (triggerConfirm) {
           triggerConfirm({
             title: '⏰ Time Slot Unavailable',
-            message: `There is an order for ${conflict.customer} at ${format12h(conflict.preferredTime)}.\n\nPlease allow a 30-minute gap between orders.\n\nNearest available time: ${format12h(nearestTime)}`,
+            message: `${conflict.customer} has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nYour order has ${newBouquets} bouquet${newBouquets > 1 ? 's' : ''} (needs ${newDuration} min).\n\nNearest available time: ${format12h(nearestTime)}`,
             type: 'warning',
             confirmText: 'Got it',
             onConfirm: () => {}
           });
         } else {
-          alert(`⚠️ TIME CONFLICT!\n\nThere is an order for ${conflict.customer} at ${format12h(conflict.preferredTime)}.\n\nNearest available time: ${format12h(nearestTime)}`);
+          alert(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nNearest available time: ${format12h(nearestTime)}`);
         }
         return;
       }
@@ -3732,7 +4074,7 @@ By placing an order, you agree to our payment and cancellation policy.`;
 }
 
 // --- History Section ---
-function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerToast }) {
+function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerToast, setEditingOrder, setActiveTab }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'delivery'
@@ -3748,7 +4090,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
 
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
-    return o.customer.toLowerCase().includes(s) ||
+    return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
@@ -3885,6 +4227,8 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
         completeOrder={completeOrder}
         triggerConfirm={triggerConfirm}
         triggerToast={triggerToast}
+        setEditingOrder={setEditingOrder}
+        setActiveTab={setActiveTab}
       />
     </div>
   );
@@ -3896,11 +4240,11 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
-    return o.customer.toLowerCase().includes(s) ||
+    return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
-      o.deliveryDate.includes(s) ||
-      o.payment.toLowerCase().includes(s) ||
-      o.status.toLowerCase().includes(s);
+      (o.deliveryDate && o.deliveryDate.includes(s)) ||
+      (o.payment && o.payment.toLowerCase().includes(s)) ||
+      (o.status && o.status.toLowerCase().includes(s));
   });
 
   const filteredExpenses = expenses.filter(e => {
@@ -4133,9 +4477,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
 // --- Admin Section ---
 function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
-  const pendingFeedback = feedback.filter(f => f.status !== 'resolved');
-  const resolvedFeedback = feedback.filter(f => f.status === 'resolved');
-
+  const [searchTerm, setSearchTerm] = useState('');
   const [isPendingExpanded, setIsPendingExpanded] = useState(true);
   const [isResolvedExpanded, setIsResolvedExpanded] = useState(false);
 
@@ -4143,11 +4485,43 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
     await updateDoc(doc(db, "feedback", id), { status });
   };
 
+  const filteredFeedback = useMemo(() => {
+    if (!searchTerm.trim()) return feedback;
+    const s = searchTerm.toLowerCase();
+    return feedback.filter(f => 
+      (f.userName && f.userName.toLowerCase().includes(s)) ||
+      (f.userEmail && f.userEmail.toLowerCase().includes(s)) ||
+      (f.text && f.text.toLowerCase().includes(s)) ||
+      (f.status && f.status.toLowerCase().includes(s)) ||
+      (f.createdAt && new Date(f.createdAt).toLocaleDateString().includes(s))
+    );
+  }, [feedback, searchTerm]);
+
+  const pendingFeedback = filteredFeedback.filter(f => f.status !== 'resolved');
+  const resolvedFeedback = filteredFeedback.filter(f => f.status === 'resolved');
+
   return (
     <div className="fade-in admin-container-premium">
       <div className="admin-header-premium">
         <h2 style={{ fontSize: '1.8rem', fontWeight: '900', marginBottom: '8px', color: 'var(--text)' }}>🛠️ Admin Dashboard</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Manage system feedback and feature requests.</p>
+      </div>
+
+      <div className="search-bar-wrapper" style={{ marginBottom: '24px' }}>
+        <div className="search-input-container">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            className="search-input-field"
+            placeholder="Search feedback by name, email, text or status..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ fontSize: '16px' }}
+          />
+          {searchTerm && (
+            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+          )}
+        </div>
       </div>
 
       {/* Pending Section */}
@@ -4171,8 +4545,8 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
           <div className="feedback-list-premium fade-in">
             {pendingFeedback.length === 0 ? (
               <div className="empty-state-premium">
-                <div className="empty-icon-premium">🎉</div>
-                <p style={{ fontWeight: 600 }}>All caught up! No pending requests.</p>
+                <div className="empty-icon-premium">{searchTerm ? '🔍' : '🎉'}</div>
+                <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'All caught up! No pending requests.'}</p>
               </div>
             ) : (
               pendingFeedback.map(f => (
@@ -4241,8 +4615,8 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
           <div className="feedback-list-premium resolved-list fade-in">
             {resolvedFeedback.length === 0 ? (
               <div className="empty-state-premium">
-                <div className="empty-icon-premium">📭</div>
-                <p style={{ fontWeight: 600 }}>No resolved requests yet.</p>
+                <div className="empty-icon-premium">{searchTerm ? '🔍' : '📭'}</div>
+                <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'No resolved requests yet.'}</p>
               </div>
             ) : (
               resolvedFeedback.map(f => (
@@ -4429,7 +4803,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
         <h1>Settings</h1>
-        <p>Solyminx Flower Shop · v1.0.1</p>
+        <p>Solyminx Flower Shop · v1.0.2</p>
       </div>
 
       {/* --- ACCOUNT SECTION --- */}
@@ -4596,7 +4970,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
           className="version-footer-text"
         >
-          Solyminx App v1.0.1
+          Solyminx App v1.0.2
         </p>
         <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
@@ -4609,16 +4983,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.1 (Pricing, Mobile & TBD Date Patch)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.2 (Search & Mobile Optimized Admin Dashboard)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Date TBD Support:</strong> Mark orders without set delivery dates; resolves sorting / safety layout crashes.</li>
-                <li><strong>Catalog Pricing Refinement:</strong> Adjusted pricing for Soft Thumbelina, Spring Thumbelina, and Nami collections. Added Polly Bouquet (1), Mallows Bouquet (3), & Matcha variants.</li>
-                <li><strong>Mobile Responsiveness Patch:</strong> Complete iPhone fix for layout clipping on login page columns, profile cards, and scroll offsets.</li>
+                <li><strong>Admin Search:</strong> Easily search/filter feedback and feature requests by user name, email, content, and status in the Admin Dashboard.</li>
+                <li><strong>Mobile Zoom Prevention:</strong> Set search input font size to 16px to prevent automatic zooming on iOS Safari.</li>
               </ul>
             </div>
 

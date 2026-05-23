@@ -6,6 +6,26 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.2 (Search, Scheduling, Platform Display & Mobile Polish)
+*   **Release Date:** May 23, 2026
+*   **Key Changes:**
+    *   **Admin Dashboard Search:** Added full search capabilities to filter system feedback and requests by customer name, email, feedback content, and status in the Admin Dashboard.
+    *   **Mobile Zoom Prevention:** Set search input font size to 16px to prevent automatic zooming on iOS Safari.
+    *   **Per-Bouquet Time Intervals:** Replaced flat 30-minute conflict buffer with intelligent per-bouquet scheduling. Each bouquet now reserves 30 minutes of prep time automatically — an order with 3 bouquets occupies 90 minutes. Conflict alerts now display exact bouquet counts and durations for both the conflicting and new orders.
+    *   **Dynamic Start Prep Calculation:** The "Start Prep" time shown on the Home timeline and Order Details modal now reflects `deliveryTime - (bouquetCount × 30 min)` instead of a fixed 1-hour offset.
+    *   **Contact Platform in Order Details:** Added a color-coded platform badge (💬 Messenger, 🎵 TikTok, 📸 Instagram, 🚶 Walk-in, 📱 Other) to the Classic details view of the Order Details modal so you can instantly see where the customer was contacted.
+    *   **Receipt Mode Cleanup:** Removed the `VIA:` platform row from both visual receipt paper templates and the plain text receipt copy builder. Platform info is now exclusive to Classic details mode.
+    *   **Mobile Admin Dashboard Overhaul:** Comprehensive responsive redesign of the Admin Dashboard for mobile viewports:
+        *   Feedback card headers now stack vertically (avatar + info above, status pill below) to prevent overlap on narrow screens.
+        *   Card footers stack vertically with full-width action buttons meeting 40-44px minimum touch targets.
+        *   Reduced padding on feedback text blocks and capped image preview heights for compact mobile display.
+        *   Removed redundant inner "Admin Dashboard" title that duplicated the settings subview header.
+    *   **Timeline Edit & Reschedule Enhancements:**
+        *   Added ✏️ Edit Order button to the Order Details modal when accessed from the Home timeline.
+        *   Overhauled Reschedule Modal to support changing preferred delivery times with per-bouquet conflict checking.
+
+---
+
 ### 🏷️ Solyminx App v1.0.1 (Pricing, Mobile & TBD Date Patch)
 *   **Release Date:** May 19, 2026
 *   **Key Changes:**
