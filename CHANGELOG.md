@@ -9,6 +9,10 @@ Welcome to the official version history and release log for the **Solyminx Flora
 ### 🏷️ Solyminx App v1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch)
 *   **Release Date:** May 26, 2026
 *   **Key Changes:**
+    *   **Today's Notes on Home & Dashboard:** Added integration to read saved Day Notes from the calendar and display them as a pink gradient banner at the top of both the Home page and Active Orders list for the current day.
+    *   **Calendar Bouquet Photo Grid:** Replaced the legacy catalog-only image list in the expanded calendar details card with a styled grid that renders reference photos for all order items—supporting both custom uploaded bouquet images and standard catalog images.
+    *   **Form Photo Preview Cleanup:** Simplified the bouquet selection card in the order form by eliminating duplicate rendering of the reference photo, and enabled click-to-fullscreen lightbox expansion directly on the thumbnail preview.
+    *   **Local State Integrity Fix:** Swapped stale state updates inside all localhost database handlers (`addOrder`, `updateOrder`, `completeOrder`, `revertOrder`, etc.) with React functional updates (`setOrders(prev => ...)`). This prevents background asynchronous image uploads from overwriting the orders array and losing newly added orders.
     *   **Localhost Session Reset:** Enabled a localhost bypass in the logout routine to reset user state locally without calling Firebase auth `signOut`.
     *   **Image Compression React State Fix:** Refactored image upload handlers in the Order Form to use unified functional state updates. This prevents stale closures from discarding fields or failing to render reference image previews during background compression.
     *   **Search & Search Guard Safeguards:** Added nullish checks to Dashboard and History search logic (e.g., matching item names) to prevent crashes when searching orders with empty or custom item arrays.

@@ -1346,9 +1346,11 @@ function App() {
         createdAt: new Date().toISOString(),
         uid: user.uid
       };
-      const updated = [newOrderWithId, ...orders];
-      setOrders(updated);
-      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(prev => {
+        const updated = [newOrderWithId, ...prev];
+        localStorage.setItem('local_orders', JSON.stringify(updated));
+        return updated;
+      });
       return newOrderWithId.id;
     }
     try {
@@ -1367,9 +1369,11 @@ function App() {
 
   const deleteOrder = async (id) => {
     if (window.location.hostname === 'localhost') {
-      const updated = orders.filter(o => o.id !== id);
-      setOrders(updated);
-      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(prev => {
+        const updated = prev.filter(o => o.id !== id);
+        localStorage.setItem('local_orders', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     await deleteDoc(doc(db, "orders", id));
@@ -1377,9 +1381,11 @@ function App() {
 
   const updateOrder = async (id, updates) => {
     if (window.location.hostname === 'localhost') {
-      const updated = orders.map(o => o.id === id ? { ...o, ...updates } : o);
-      setOrders(updated);
-      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(prev => {
+        const updated = prev.map(o => o.id === id ? { ...o, ...updates } : o);
+        localStorage.setItem('local_orders', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     await updateDoc(doc(db, "orders", id), updates);
@@ -1387,9 +1393,11 @@ function App() {
 
   const deleteFeedback = async (id) => {
     if (window.location.hostname === 'localhost') {
-      const updated = adminFeedback.filter(f => f.id !== id);
-      setAdminFeedback(updated);
-      localStorage.setItem('local_feedback', JSON.stringify(updated));
+      setAdminFeedback(prev => {
+        const updated = prev.filter(f => f.id !== id);
+        localStorage.setItem('local_feedback', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     await deleteDoc(doc(db, "feedback", id));
@@ -1397,17 +1405,19 @@ function App() {
 
   const completeOrder = async (id) => {
     if (window.location.hostname === 'localhost') {
-      const updated = orders.map(o => o.id === id ? {
-        ...o,
-        status: 'Completed',
-        balance: 0,
-        payment: 'Fully Paid',
-        previousBalance: o.balance,
-        previousPayment: o.payment,
-        completedAt: new Date().toISOString()
-      } : o);
-      setOrders(updated);
-      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(prev => {
+        const updated = prev.map(o => o.id === id ? {
+          ...o,
+          status: 'Completed',
+          balance: 0,
+          payment: 'Fully Paid',
+          previousBalance: o.balance,
+          previousPayment: o.payment,
+          completedAt: new Date().toISOString()
+        } : o);
+        localStorage.setItem('local_orders', JSON.stringify(updated));
+        return updated;
+      });
       triggerConfetti();
       return;
     }
@@ -1428,16 +1438,18 @@ function App() {
 
   const revertOrder = async (id) => {
     if (window.location.hostname === 'localhost') {
-      const updated = orders.map(o => o.id === id ? {
-        ...o,
-        status: 'Incoming',
-        balance: o.previousBalance !== undefined ? o.previousBalance : 0,
-        payment: o.previousPayment !== undefined ? o.previousPayment : 'Downpayment',
-        previousBalance: null,
-        previousPayment: null
-      } : o);
-      setOrders(updated);
-      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(prev => {
+        const updated = prev.map(o => o.id === id ? {
+          ...o,
+          status: 'Incoming',
+          balance: o.previousBalance !== undefined ? o.previousBalance : 0,
+          payment: o.previousPayment !== undefined ? o.previousPayment : 'Downpayment',
+          previousBalance: null,
+          previousPayment: null
+        } : o);
+        localStorage.setItem('local_orders', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     const orderSnap = await getDoc(doc(db, "orders", id));
@@ -1463,9 +1475,11 @@ function App() {
         date: new Date().toISOString(),
         uid: user.uid
       };
-      const updated = [newExpense, ...expenses];
-      setExpenses(updated);
-      localStorage.setItem('local_expenses', JSON.stringify(updated));
+      setExpenses(prev => {
+        const updated = [newExpense, ...prev];
+        localStorage.setItem('local_expenses', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     try {
@@ -1482,9 +1496,11 @@ function App() {
 
   const deleteExpense = async (id) => {
     if (window.location.hostname === 'localhost') {
-      const updated = expenses.filter(e => e.id !== id);
-      setExpenses(updated);
-      localStorage.setItem('local_expenses', JSON.stringify(updated));
+      setExpenses(prev => {
+        const updated = prev.filter(e => e.id !== id);
+        localStorage.setItem('local_expenses', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     await deleteDoc(doc(db, "expenses", id));
@@ -1493,9 +1509,11 @@ function App() {
   const updateSavings = async (newSavings) => {
     if (!user) return;
     if (window.location.hostname === 'localhost') {
-      const updated = { ...savings, ...newSavings };
-      setSavings(updated);
-      localStorage.setItem('local_savings', JSON.stringify(updated));
+      setSavings(prev => {
+        const updated = { ...prev, ...newSavings };
+        localStorage.setItem('local_savings', JSON.stringify(updated));
+        return updated;
+      });
       return;
     }
     await setDoc(doc(db, "settings", user.uid), newSavings);
@@ -1689,7 +1707,22 @@ function App() {
       </div>
 
       <div className="main-content">
-        {activeTab === 'home' && <Home orders={orders} updateOrder={updateOrder} completeOrder={completeOrder} deleteOrder={deleteOrder} setActiveTab={setActiveTab} setEditingOrder={setEditingOrder} triggerConfirm={triggerConfirm} viewPreference={viewPreference} setFullscreenImage={setFullscreenImage} setReschedulingOrder={setReschedulingOrder} triggerToast={triggerToast} />}
+        {activeTab === 'home' && (
+          <Home 
+            orders={orders} 
+            updateOrder={updateOrder} 
+            completeOrder={completeOrder} 
+            deleteOrder={deleteOrder} 
+            setActiveTab={setActiveTab} 
+            setEditingOrder={setEditingOrder} 
+            triggerConfirm={triggerConfirm} 
+            viewPreference={viewPreference} 
+            setFullscreenImage={setFullscreenImage} 
+            setReschedulingOrder={setReschedulingOrder} 
+            triggerToast={triggerToast} 
+            calendarNotes={savings?.notes || {}}
+          />
+        )}
         {activeTab === 'dashboard' && (
           <Dashboard
             orders={orders.filter(o => o.status !== 'Completed')}
@@ -1704,6 +1737,7 @@ function App() {
             setFullscreenImage={setFullscreenImage}
             setReschedulingOrder={setReschedulingOrder}
             triggerToast={triggerToast}
+            calendarNotes={savings?.notes || {}}
           />
         )}
         {activeTab === 'orders' && (
@@ -1830,7 +1864,7 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
 
@@ -1898,6 +1932,28 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <p className="subtitle">Here's your schedule and business overview.</p>
         </div>
       </div>
+
+      {/* Today's Calendar Note Banner */}
+      {calendarNotes[todayStr] && (
+        <div className="home-today-note" style={{
+          background: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)',
+          borderLeft: '4px solid #f472b6',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          marginBottom: '20px',
+          boxShadow: '0 4px 15px rgba(244, 114, 182, 0.1)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '12px',
+          animation: 'fadeIn 0.5s ease-out'
+        }}>
+          <span style={{ fontSize: '1.5rem', marginTop: '-2px' }}>📝</span>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: '0 0 4px 0', color: '#be185d', fontSize: '0.8rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Note</h4>
+            <p style={{ margin: 0, color: '#831843', fontSize: '0.95rem', fontWeight: '500', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{calendarNotes[todayStr]}</p>
+          </div>
+        </div>
+      )}
 
       {/* TODAY'S ORDERS - Big Featured Card */}
       <div className="featured-stat-container mb-20" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
@@ -2412,25 +2468,75 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                               </div>
                             )}
 
-                            {/* Catalogue Images Grid */}
-                            {o.items?.some(item => bouquetImages[item]) && (
-                              <div className="catalogue-images-grid">
-                                {o.items.map((item, idx) => {
-                                  const imgFilename = bouquetImages[item];
-                                  if (!imgFilename) return null;
-                                  return (
-                                    <div key={idx} className="catalogue-item-preview">
-                                      <img
-                                        src={`/flowers/${imgFilename}`}
-                                        alt={item}
-                                        className="catalogue-preview-img"
-                                        onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imgFilename}`); }}
-                                        style={{ cursor: 'pointer' }}
-                                      />
-                                      <span className="catalogue-item-name">{item}</span>
-                                    </div>
-                                  );
-                                })}
+                            {/* Bouquet Items & Reference Photos Grid */}
+                            {o.items && o.items.length > 0 && (
+                              <div style={{ marginTop: '12px' }}>
+                                <span className="detail-label" style={{ width: 'auto', marginBottom: '6px', display: 'block' }}>Bouquet Reference Photos:</span>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px' }}>
+                                  {o.items.map((it, idx) => {
+                                    const name = typeof it === 'string' ? it : it.name;
+                                    const refImg = typeof it === 'object' ? it.referenceImage : null;
+                                    const catImg = bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
+                                    const imgSrc = refImg || catImg;
+
+                                    return (
+                                      <div key={idx} style={{ 
+                                        display: 'flex', 
+                                        flexDirection: 'column', 
+                                        alignItems: 'center', 
+                                        background: '#fff', 
+                                        borderRadius: '10px', 
+                                        padding: '8px', 
+                                        border: '1px solid #f1f5f9', 
+                                        textAlign: 'center',
+                                        boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                                      }}>
+                                        {imgSrc ? (
+                                          <img
+                                            src={imgSrc}
+                                            alt={name}
+                                            style={{ 
+                                              width: '90px', 
+                                              height: '90px', 
+                                              objectFit: 'cover', 
+                                              borderRadius: '6px', 
+                                              cursor: 'pointer', 
+                                              marginBottom: '6px',
+                                              border: '1px solid #e2e8f0'
+                                            }}
+                                            onClick={(e) => { e.stopPropagation(); setFullscreenImage(imgSrc); }}
+                                          />
+                                        ) : (
+                                          <div style={{ 
+                                            width: '90px', 
+                                            height: '90px', 
+                                            background: '#f8fafc', 
+                                            borderRadius: '6px', 
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            justifyContent: 'center', 
+                                            color: '#94a3b8', 
+                                            fontSize: '1.5rem', 
+                                            marginBottom: '6px',
+                                            border: '1px dashed #e2e8f0'
+                                          }}>
+                                            🌸
+                                          </div>
+                                        )}
+                                        <span style={{ 
+                                          fontSize: '0.7rem', 
+                                          fontWeight: '700', 
+                                          color: 'var(--text)', 
+                                          display: '-webkit-box', 
+                                          WebkitLineClamp: 2, 
+                                          WebkitBoxOrient: 'vertical', 
+                                          overflow: 'hidden', 
+                                          lineHeight: '1.2' 
+                                        }}>{name}</span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
                               </div>
                             )}
                           </div>
@@ -2457,7 +2563,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
 }
 
 // --- Dashboard Section ---
-function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast }) {
+function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
@@ -2523,6 +2629,28 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
         </div>
         <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
       </div>
+
+      {/* Today's Calendar Note Banner */}
+      {calendarNotes[todayStr] && (
+        <div className="home-today-note" style={{
+          background: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)',
+          borderLeft: '4px solid #f472b6',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          marginBottom: '20px',
+          boxShadow: '0 4px 15px rgba(244, 114, 182, 0.1)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '12px',
+          animation: 'fadeIn 0.5s ease-out'
+        }}>
+          <span style={{ fontSize: '1.5rem', marginTop: '-2px' }}>📝</span>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: '0 0 4px 0', color: '#be185d', fontSize: '0.8rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today's Note</h4>
+            <p style={{ margin: 0, color: '#831843', fontSize: '0.95rem', fontWeight: '500', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{calendarNotes[todayStr]}</p>
+          </div>
+        </div>
+      )}
 
       <div className="search-bar-wrapper">
         <div className="search-input-container">
@@ -3927,7 +4055,8 @@ By placing an order, you agree to our payment and cancellation policy.`;
                             <img 
                               src={item.referenceImagePreview} 
                               alt="Preview" 
-                              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', border: '2px solid var(--primary-light)' }} 
+                              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', border: '2px solid var(--primary-light)', cursor: 'pointer' }} 
+                              onClick={() => setFullscreenImage(item.referenceImagePreview)}
                             />
                             <button 
                               type="button" 
@@ -3955,18 +4084,6 @@ By placing an order, you agree to our payment and cancellation policy.`;
                           <div className="processing-indicator">
                             <span className="spinner-mini"></span>
                             <span>Optimizing Image...</span>
-                          </div>
-                        )}
-                        {item.referenceImage && (
-                          <div style={{ marginTop: '5px' }}>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 'bold', marginBottom: '4px' }}>📸 REFERENCE PHOTO:</div>
-                            <img 
-                              src={item.referenceImage} 
-                              alt="Reference" 
-                              className="receipt-item-image"
-                              style={{ width: '100%', height: 'auto', maxHeight: '200px', borderRadius: '8px' }}
-                              onClick={(e) => { e.stopPropagation(); setFullscreenImage(item.referenceImage); }}
-                            />
                           </div>
                         )}
                       </div>
