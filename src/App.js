@@ -69,6 +69,7 @@ import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where, deleteField, orderBy } from "firebase/firestore";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
+import HackedOverlay from './HackedOverlay';
 
 const bouquetImages = {
   "Mallows Bouquet (1)": "Mallows bouquet (1).jfif",
@@ -1068,6 +1069,11 @@ THANK YOU FOR YOUR ORDER!
 }
 
 function App() {
+  // ── Hack Overlay State (persisted across refreshes) ──────────
+  const [hackedDismissed, setHackedDismissed] = useState(
+    () => localStorage.getItem('hackOverrideDismissed') === 'true'
+  );
+  // ─────────────────────────────────────────────────────────────
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('home');
@@ -1661,6 +1667,11 @@ function App() {
       default: return 'Solyminx';
     }
   };
+
+  // Show the hacked overlay unless dismissed via Konami code
+  if (!hackedDismissed) {
+    return <HackedOverlay onRestore={() => setHackedDismissed(true)} />;
+  }
 
   return (
     <div className="app-container">
