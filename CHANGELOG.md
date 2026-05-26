@@ -6,6 +6,16 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch)
+*   **Release Date:** May 26, 2026
+*   **Key Changes:**
+    *   **Localhost Session Reset:** Enabled a localhost bypass in the logout routine to reset user state locally without calling Firebase auth `signOut`.
+    *   **Image Compression React State Fix:** Refactored image upload handlers in the Order Form to use unified functional state updates. This prevents stale closures from discarding fields or failing to render reference image previews during background compression.
+    *   **Search & Search Guard Safeguards:** Added nullish checks to Dashboard and History search logic (e.g., matching item names) to prevent crashes when searching orders with empty or custom item arrays.
+    *   **Sales Tracker Crash Prevention:** Integrated safety guards inside the Sales Tracker transaction table and expense filters to handle null or undefined `total`, `payment`, `status`, or expense fields without breaking the UI.
+
+---
+
 ### 🏷️ Solyminx App v1.0.2 (Search, Scheduling, Platform Display & Mobile Polish)
 *   **Release Date:** May 23, 2026
 *   **Key Changes:**
@@ -79,7 +89,7 @@ Welcome to the official version history and release log for the **Solyminx Flora
 > **Developer Guide for Future Updates:**
 > Since this is the initial production launch, all current core, platform, and layout optimizations are consolidated together under the **v1.0.0** package.
 > 
-> Starting from the next development milestone, all future modifications should be logged incrementally in their own dedicated version sections (e.g., **`v1.0.1`**, **`v1.0.2`**) at the top of this changelog to easily track exactly what changed step-by-step.
+> Starting from the next development milestone, all future modifications should be logged incrementally in their own dedicated version sections (e.g., **`v1.0.1`**, **`v1.0.2`**, **`v1.0.3`**) at the top of this changelog to easily track exactly what changed step-by-step.
 
 ---
 

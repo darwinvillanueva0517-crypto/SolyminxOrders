@@ -14,6 +14,13 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch) - May 26, 2026
+ * ----------------------------------------------------------------------------
+ * - 🛠️ [NEW] Localhost Logout Bypass: Resets user login state locally on localhost without invoking Firebase Auth signOut.
+ * - 🐛 [FIX] Image Compression React State: Uses unified functional state updaters during image compression to prevent stale React closures from discarding other form values or blocking reference image previews.
+ * - 🛡️ [UPDATE] Search Guards & Null Handling: Implemented robust null/undefined checks across dashboard, history, and sales tracker search filters and tables to prevent UI crashes.
+ * 
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.2 (Search & Mobile Optimized Admin Dashboard) - May 23, 2026
  * ----------------------------------------------------------------------------
  * - 🛠️ [NEW] Admin Dashboard Search: Added full search capabilities to filter system feedback and requests by customer name, email, feedback content, and status.
@@ -1183,7 +1190,13 @@ function App() {
       }
     }
   };
-  const logout = () => signOut(auth);
+  const logout = () => {
+    if (window.location.hostname === 'localhost') {
+      setUser(null);
+      return;
+    }
+    signOut(auth);
+  };
 
   useEffect(() => {
     if (!user) {
@@ -2487,7 +2500,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
     return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
-      (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
+      (o.items && o.items.some(i => (typeof i === 'string' ? i : (i.name || '')).toLowerCase().includes(s))) ||
       (o.landmark && o.landmark.toLowerCase().includes(s)) ||
       (o.contact && o.contact.toLowerCase().includes(s)) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
@@ -3325,8 +3338,20 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         };
         const compressedFile = await imageCompression(file, options);
         const previewUrl = URL.createObjectURL(compressedFile);
-        handleItemChange(idx, 'referenceImageFile', compressedFile);
-        handleItemChange(idx, 'referenceImagePreview', previewUrl);
+        // Fix: update both fields in ONE atomic setFormData call.
+        // Two consecutive handleItemChange calls each close over the same
+        // stale formData snapshot, so the second call would silently discard
+        // whatever the first call wrote, making the preview never appear.
+        setFormData(prev => {
+          const newItems = prev.items.map((item, i) => {
+            if (i !== idx) return item;
+            const base = typeof item === 'string'
+              ? { name: item, price: '', message: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }
+              : { ...item };
+            return { ...base, referenceImageFile: compressedFile, referenceImagePreview: previewUrl };
+          });
+          return { ...prev, items: newItems };
+        });
       } catch (error) {
         console.error('Error compressing item image:', error);
       } finally {
@@ -3347,7 +3372,11 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         };
         const compressedFile = await imageCompression(file, options);
         const previewUrl = URL.createObjectURL(compressedFile);
-        setFormData({ ...formData, referenceImageFile: compressedFile, referenceImagePreview: previewUrl });
+        // Fix: use functional updater so we merge onto the LATEST formData,
+        // not the stale snapshot captured when the handler was created.
+        // Without this, all form fields filled AFTER clicking the file picker
+        // would be lost once compression finishes.
+        setFormData(prev => ({ ...prev, referenceImageFile: compressedFile, referenceImagePreview: previewUrl }));
       } catch (error) {
         console.error('Error compressing image:', error);
       } finally {
@@ -4093,7 +4122,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
     return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
-      (o.items && o.items.some(i => (typeof i === 'string' ? i : i.name).toLowerCase().includes(s))) ||
+      (o.items && o.items.some(i => (typeof i === 'string' ? i : (i.name || '')).toLowerCase().includes(s))) ||
       (o.deliveryDate && o.deliveryDate.includes(s));
   }).sort((a, b) => {
     // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
@@ -4249,9 +4278,9 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
   const filteredExpenses = expenses.filter(e => {
     const s = searchTerm.toLowerCase();
-    return e.description.toLowerCase().includes(s) ||
-      new Date(e.date).toLocaleDateString().includes(s) ||
-      e.amount.toString().includes(s);
+    return (e.description && e.description.toLowerCase().includes(s)) ||
+      (e.date && new Date(e.date).toLocaleDateString().includes(s)) ||
+      (e.amount !== undefined && e.amount !== null && e.amount.toString().includes(s));
   });
 
   // Gross Earned is the sum of what has been paid so far for ALL orders
@@ -4457,10 +4486,10 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                   <tr key={o.id}>
                     <td data-label="Customer">{o.customer}</td>
                     <td data-label="Date">{o.deliveryDate}</td>
-                    <td data-label="Total">₱{parseFloat(o.total).toFixed(2)}</td>
-                    <td data-label="Payment"><span className={`tag ${o.payment.replace(' ', '-').toLowerCase()}`}>{o.payment}</span></td>
+                    <td data-label="Total">₱{parseFloat(o.total || 0).toFixed(2)}</td>
+                    <td data-label="Payment"><span className={`tag ${(o.payment || '').replace(' ', '-').toLowerCase()}`}>{o.payment || ''}</span></td>
                     <td data-label="Status">
-                      <span className={`status-pill ${o.status.toLowerCase().replace(/\s+/g, '-')}`}>{o.status}</span>
+                      <span className={`status-pill ${(o.status || '').toLowerCase().replace(/\s+/g, '-')}`}>{o.status || ''}</span>
                     </td>
                   </tr>
                 ))}
@@ -4803,7 +4832,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
         <h1>Settings</h1>
-        <p>Solyminx Flower Shop · v1.0.2</p>
+        <p>Solyminx Flower Shop · v1.0.3</p>
       </div>
 
       {/* --- ACCOUNT SECTION --- */}
@@ -4970,7 +4999,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
           className="version-footer-text"
         >
-          Solyminx App v1.0.2
+          Solyminx App v1.0.3
         </p>
         <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
@@ -4983,15 +5012,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.2 (Search & Mobile Optimized Admin Dashboard)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Admin Search:</strong> Easily search/filter feedback and feature requests by user name, email, content, and status in the Admin Dashboard.</li>
-                <li><strong>Mobile Zoom Prevention:</strong> Set search input font size to 16px to prevent automatic zooming on iOS Safari.</li>
+                <li><strong>Localhost Logout:</strong> Added a bypass to reset login state locally on localhost without invoking Firebase Auth signOut.</li>
+                <li><strong>Image Upload Fix:</strong> Resolved a closure bug in image uploads where form changes made during compression were discarded, and custom reference previews failed to show.</li>
+                <li><strong>Stability Safeguards:</strong> Added robust nullish checks across search filtering, transaction history lists, and expenses to prevent application crashes.</li>
               </ul>
             </div>
 
