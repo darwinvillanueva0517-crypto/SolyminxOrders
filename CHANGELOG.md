@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix)
+*   **Release Date:** May 28, 2026
+*   **Key Changes:**
+    *   **Quantity Parsing Fix:** Prevented the scheduling system and timeline prep-time calculators from interpreting the catalog variant number suffix (e.g., "(4)" in Nami Bouquet (4)) as the bouquet quantity. Standard catalog bouquets now count as exactly 1, preventing scheduling slot blockages and time-slot conflicts.
+    *   **Receipt Style Capture Fix:** Resolved layout and styling loss on downloaded/copied receipt images by introducing an `onclone` callback inside `html2canvas`. This temporarily repositions the hidden container back to relative positioning at `(0, 0)` in the cloned rendering document, forcing the browser to compute CSS variables, borders, and custom Courier New fonts.
+    *   **Robust Data Formatting:** Implemented safe parsing for `order.createdAt` dates with fallback to the current timestamp to prevent "Invalid Date" displays, and conditional string interpolation to omit parentheses placeholders (`()`) when no payment mode is specified.
+
+---
+
 ### 🏷️ Solyminx App v1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch)
 *   **Release Date:** May 26, 2026
 *   **Key Changes:**

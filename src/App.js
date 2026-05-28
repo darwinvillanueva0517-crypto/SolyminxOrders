@@ -14,6 +14,13 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix) - May 28, 2026
+ * ----------------------------------------------------------------------------
+ * - 🐛 [FIX] Quantity Parsing: Prevented `getBouquetCount` from parsing the catalog variant suffix numbers in parentheses (e.g., Nami Bouquet (4)) as the bouquet quantity. Standard catalog bouquets now count as exactly 1, preventing scheduling slot blockages and conflicts.
+ * - 🐛 [FIX] Receipt Image Style Capture: Restored correct CSS layouts, borders, alignments, and custom Courier typography on downloaded/copied receipt images using an `onclone` callback to reset target offsets.
+ * - 🐛 [FIX] Robust Data Parsing: Standardized order creation dates with automatic current-timestamp fallbacks to avoid "Invalid Date" errors, and cleaned up parentheses placeholders for empty payment modes.
+ * 
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch) - May 26, 2026
  * ----------------------------------------------------------------------------
  * - 🛠️ [NEW] Localhost Logout Bypass: Resets user login state locally on localhost without invoking Firebase Auth signOut.
@@ -167,10 +174,23 @@ const formatTime = (timeStr) => {
 };
 
 // Count total bouquets in an order (each item with "(N)" counts as N, otherwise 1)
+// Corrected to avoid interpreting catalog variant suffixes like "(4)" in "Nami Bouquet (4)" as quantity.
 const getBouquetCount = (order) => {
   if (!order?.items || !Array.isArray(order.items)) return 1;
   return order.items.reduce((total, item) => {
     const name = typeof item === 'string' ? item : (item.name || '');
+    const cleanName = name.trim().toLowerCase();
+    
+    // Check if the name matches one of the catalog bouquets case-insensitively.
+    // If it's a standard catalog bouquet, it counts as exactly 1.
+    const isCatalogBouquet = Object.keys(bouquetPrices).some(
+      key => key.toLowerCase() === cleanName
+    );
+    
+    if (isCatalogBouquet) {
+      return total + 1;
+    }
+    
     const match = name.match(/\((\d+)\)\s*$/);
     return total + (match ? parseInt(match[1]) : 1);
   }, 0) || 1;
@@ -420,6 +440,23 @@ function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, 
   const [isDownloading, setIsDownloading] = useState(false);
   if (!order) return null;
 
+  const formatReceiptDate = (dateVal) => {
+    let dateObj = null;
+    if (dateVal) {
+      if (typeof dateVal.toDate === 'function') {
+        dateObj = dateVal.toDate();
+      } else if (dateVal.seconds) {
+        dateObj = new Date(dateVal.seconds * 1000);
+      } else {
+        dateObj = new Date(dateVal);
+      }
+    }
+    if (!dateObj || isNaN(dateObj.getTime())) {
+      dateObj = new Date();
+    }
+    return `${dateObj.toLocaleDateString()} ${dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+  };
+
   const handleCopy = (text) => {
     safeCopyToClipboard(text);
     triggerToast('Copied to Clipboard!');
@@ -476,7 +513,15 @@ THANK YOU FOR YOUR ORDER!
         useCORS: true,
         scale: 2,
         backgroundColor: '#ffffff',
-        logging: false
+        logging: false,
+        onclone: (clonedDoc) => {
+          const container = clonedDoc.getElementById('capture-receipt-container');
+          if (container) {
+            container.style.position = 'relative';
+            container.style.left = '0';
+            container.style.top = '0';
+          }
+        }
       });
 
       const blobPromise = new Promise((resolve, reject) =>
@@ -546,31 +591,49 @@ THANK YOU FOR YOUR ORDER!
         useCORS: true,
         scale: 3, // Even higher quality for download
         backgroundColor: '#ffffff',
-        logging: false
+        logging: false,
+        onclone: (clonedDoc) => {
+          const container = clonedDoc.getElementById('capture-receipt-container');
+          if (container) {
+            container.style.position = 'relative';
+            container.style.left = '0';
+            container.style.top = '0';
+          }
+        }
       });
       
-      const image = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = image;
-      link.download = `Receipt-${order.customer.replace(/\s+/g, '_')}-${order.deliveryDate}.png`;
-      link.click();
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          alert('Failed to generate image blob');
+          setIsDownloading(false);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Receipt-${order.customer.replace(/\s+/g, '_')}-${order.deliveryDate}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setIsDownloading(false);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      }, 'image/png');
     } catch (err) {
       console.error('Download error:', err);
+      setIsDownloading(false);
       alert('Failed to download image. Opening print dialog instead.');
       window.print();
-    } finally {
-      setIsDownloading(false);
     }
   };
 
   return (
     <div className="receipt-modal-overlay fade-in no-print-overlay" onClick={onClose}>
       {/* Hidden Receipt for Capture - Always Receipt View */}
-      <div style={{ position: 'absolute', left: '-9999px', top: '0' }}>
+      <div id="capture-receipt-container" style={{ position: 'absolute', left: '-9999px', top: '0' }}>
         <div className="receipt-paper" ref={receiptRef} style={{ width: '380px' }}>
           <div className="receipt-header">
             <div className="receipt-shop-name">Solyminx Flower Shop</div>
-            <div className="receipt-shop-sub">{new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+            <div className="receipt-shop-sub">{formatReceiptDate(order.createdAt)}</div>
             {( (localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) || (localStorage.getItem('showContactInReceipt') !== 'false' && localStorage.getItem('shopContact'))) && (
               <div style={{ marginTop: '8px', borderTop: '1px dotted #ccc', paddingTop: '8px' }}>
                 {(localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) && <div className="receipt-shop-sub">{localStorage.getItem('shopAddress')}</div>}
@@ -658,7 +721,7 @@ THANK YOU FOR YOUR ORDER!
               <span>₱{parseFloat(order.total).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
-              <span>PAYMENT ({order.payment}):</span>
+              <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
               <span>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
@@ -681,7 +744,7 @@ THANK YOU FOR YOUR ORDER!
           <div className="receipt-paper print-content">
             <div className="receipt-header">
               <div className="receipt-shop-name">Solyminx Flower Shop</div>
-              <div className="receipt-shop-sub">{new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+              <div className="receipt-shop-sub">{formatReceiptDate(order.createdAt)}</div>
               {( (localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) || (localStorage.getItem('showContactInReceipt') !== 'false' && localStorage.getItem('shopContact'))) && (
                 <div style={{ marginTop: '8px', borderTop: '1px dotted #ccc', paddingTop: '8px' }}>
                   {(localStorage.getItem('showAddressInReceipt') !== 'false' && localStorage.getItem('shopAddress')) && <div className="receipt-shop-sub">{localStorage.getItem('shopAddress')}</div>}
@@ -790,7 +853,7 @@ THANK YOU FOR YOUR ORDER!
                 <span>₱{parseFloat(order.total).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
-                <span>PAYMENT ({order.payment}):</span>
+                <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
                 <span>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
@@ -4949,7 +5012,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
         <h1>Settings</h1>
-        <p>Solyminx Flower Shop · v1.0.3</p>
+        <p>Solyminx Flower Shop · v1.0.4</p>
       </div>
 
       {/* --- ACCOUNT SECTION --- */}
@@ -5116,7 +5179,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
           className="version-footer-text"
         >
-          Solyminx App v1.0.3
+          Solyminx App v1.0.4
         </p>
         <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
@@ -5129,16 +5192,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.3 (Local Dev Bypass, Image Upload Fix & Stability Patch)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Localhost Logout:</strong> Added a bypass to reset login state locally on localhost without invoking Firebase Auth signOut.</li>
-                <li><strong>Image Upload Fix:</strong> Resolved a closure bug in image uploads where form changes made during compression were discarded, and custom reference previews failed to show.</li>
-                <li><strong>Stability Safeguards:</strong> Added robust nullish checks across search filtering, transaction history lists, and expenses to prevent application crashes.</li>
+                <li><strong>Quantity Parsing Fix:</strong> Prevented the system from interpreting the catalog variant number suffix (e.g., "(4)" in Nami Bouquet (4)) as the bouquet quantity. Standard catalog bouquets now count as exactly 1, preventing scheduling slot blockages and conflicts.</li>
+                <li><strong>Receipt Style Capture Fix:</strong> Restored correct CSS layouts, borders, alignments, and custom Courier typography on downloaded/copied receipt images using an `onclone` callback.</li>
+                <li><strong>Robust Data Handling:</strong> Standardized order creation dates with automatic current-timestamp fallbacks to avoid "Invalid Date" errors, and cleaned up parentheses placeholders for empty payment modes.</li>
               </ul>
             </div>
 
