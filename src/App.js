@@ -485,8 +485,8 @@ ${order.items?.map(it => {
   return `- ${name}${details}`;
 }).join('\n')}
 ---------------------------
-TOTAL: ₱${parseFloat(order.total).toFixed(2)}
-BALANCE: ₱${parseFloat(order.balance).toFixed(2)}
+TOTAL: ₱${(parseFloat(order.total) || 0).toFixed(2)}
+BALANCE: ₱${(parseFloat(order.balance) || 0).toFixed(2)}
 ---------------------------
 THANK YOU FOR YOUR ORDER!
 `;
@@ -692,11 +692,11 @@ THANK YOU FOR YOUR ORDER!
                   </div>
                 );
               })}
-              {order.deliveryFee > 0 && (
+              {parseFloat(order.deliveryFee) > 0 && (
                 <div className="receipt-item-row">
                   <div className="receipt-item-main">
                     <div className="receipt-item-name">🚚 Delivery Fee</div>
-                    <div className="receipt-item-price">₱{parseFloat(order.deliveryFee).toFixed(2)}</div>
+                    <div className="receipt-item-price">₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</div>
                   </div>
                 </div>
               )}
@@ -704,29 +704,29 @@ THANK YOU FOR YOUR ORDER!
           </div>
 
           <div className="receipt-total-section">
-            {order.deliveryFee > 0 && (
+            {parseFloat(order.deliveryFee) > 0 && (
               <div className="receipt-total-row">
                 <span>SUBTOTAL:</span>
-                <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
+                <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
               </div>
             )}
-            {order.deliveryFee > 0 && (
+            {parseFloat(order.deliveryFee) > 0 && (
               <div className="receipt-total-row">
                 <span>DELIVERY:</span>
-                <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
+                <span>₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>
               </div>
             )}
             <div className="receipt-total-row grand-total">
               <span>TOTAL:</span>
-              <span>₱{parseFloat(order.total).toFixed(2)}</span>
+              <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
               <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-              <span>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
+              <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
               <span>BALANCE DUE:</span>
-              <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{parseFloat(order.balance).toFixed(2)}</span>
+              <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
             </div>
           </div>
 
@@ -824,11 +824,11 @@ THANK YOU FOR YOUR ORDER!
                     </div>
                   );
                 })}
-                {order.deliveryFee > 0 && (
+                {parseFloat(order.deliveryFee) > 0 && (
                   <div className="receipt-item-row">
                     <div className="receipt-item-main">
                       <div className="receipt-item-name">🚚 Delivery Fee</div>
-                      <div className="receipt-item-price">₱{parseFloat(order.deliveryFee).toFixed(2)}</div>
+                      <div className="receipt-item-price">₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</div>
                     </div>
                   </div>
                 )}
@@ -836,29 +836,29 @@ THANK YOU FOR YOUR ORDER!
             </div>
 
             <div className="receipt-total-section">
-              {order.deliveryFee > 0 && (
+              {parseFloat(order.deliveryFee) > 0 && (
                 <div className="receipt-total-row">
                   <span>SUBTOTAL:</span>
-                  <span>₱{(parseFloat(order.total) - parseFloat(order.deliveryFee || 0)).toFixed(2)}</span>
+                  <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
                 </div>
               )}
-              {order.deliveryFee > 0 && (
+              {parseFloat(order.deliveryFee) > 0 && (
                 <div className="receipt-total-row">
                   <span>DELIVERY:</span>
-                  <span>₱{parseFloat(order.deliveryFee || 0).toFixed(2)}</span>
+                  <span>₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>
                 </div>
               )}
               <div className="receipt-total-row grand-total">
                 <span>TOTAL:</span>
-                <span>₱{parseFloat(order.total).toFixed(2)}</span>
+                <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
                 <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-                <span>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
+                <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
                 <span>BALANCE DUE:</span>
-                <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{parseFloat(order.balance).toFixed(2)}</span>
+                <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
               </div>
             </div>
 
@@ -944,8 +944,20 @@ THANK YOU FOR YOUR ORDER!
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>🚚 Delivery:</strong>
-                <span style={{ color: '#1e293b' }}>{order.landmark || 'N/A'}</span>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>🚚 Method:</strong>
+                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.deliveryMethod || 'Not specified'}</span>
+              </div>
+
+              {order.landmark && (
+                <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                  <strong style={{ minWidth: '90px', color: '#475569' }}>📍 Landmark:</strong>
+                  <span style={{ color: '#1e293b' }}>{order.landmark}</span>
+                </div>
+              )}
+
+              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>📅 Date:</strong>
+                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.deliveryDate || 'TBD'}</span>
               </div>
 
               <div className="classic-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '5px' }}>
@@ -985,7 +997,7 @@ THANK YOU FOR YOUR ORDER!
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Deliver:</strong>
+                <strong style={{ minWidth: '90px', color: '#475569' }}>🕒 Time:</strong>
                 <span style={{ color: '#1e293b', fontWeight: '700' }}>{order.preferredTime ? formatTime(order.preferredTime) : 'Anytime'}</span>
               </div>
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
@@ -1000,17 +1012,17 @@ THANK YOU FOR YOUR ORDER!
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
                 <strong style={{ minWidth: '90px', color: '#475569' }}>Total:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '600' }}>₱{parseFloat(order.total).toFixed(2)}</span>
+                <span style={{ color: '#1e293b', fontWeight: '600' }}>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
                 <strong style={{ minWidth: '90px', color: '#475569' }}>Received:</strong>
-                <span style={{ color: '#059669', fontWeight: '600' }}>₱{(parseFloat(order.total) - parseFloat(order.balance)).toFixed(2)}</span>
+                <span style={{ color: '#059669', fontWeight: '600' }}>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
               </div>
 
               <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
                 <strong style={{ minWidth: '90px', color: '#475569' }}>Balance:</strong>
-                <span style={{ color: order.balance > 0 ? '#ef4444' : '#059669', fontWeight: '700' }}>₱{parseFloat(order.balance).toFixed(2)}</span>
+                <span style={{ color: order.balance > 0 ? '#ef4444' : '#059669', fontWeight: '700' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
               </div>
 
               {order.message && (
@@ -1089,6 +1101,33 @@ THANK YOU FOR YOUR ORDER!
                 <span className="btn-icon">✅</span>
                 <span className="btn-text">Complete</span>
               </button>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginTop: '8px', borderTop: '1px dashed #e2e8f0', paddingTop: '8px', width: '100%' }}>
+              {[
+                { id: 'Canceled', label: 'Canceled', icon: '❌', class: 'cancelled' },
+                { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇', class: 'unresponsive' },
+                { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫', class: 'unclaimed' }
+              ].map((s) => (
+                <button 
+                  key={s.id}
+                  className={`status-item-btn ${s.class} ${(order.status || 'Incoming') === s.id ? 'active' : ''}`}
+                  onClick={() => {
+                    if ((order.status || 'Incoming') === s.id) return;
+                    triggerConfirm({
+                      title: `Mark as ${s.label}?`,
+                      message: `Change order status to ${s.label}?`,
+                      type: 'warning',
+                      confirmText: `Set to ${s.label}`,
+                      onConfirm: () => updateOrder(order.id, { status: s.id })
+                    });
+                  }}
+                  style={{ flex: '1 1 auto', minWidth: '80px' }}
+                >
+                  <span className="btn-icon">{s.icon}</span>
+                  <span className="btn-text">{s.label}</span>
+                </button>
+              ))}
             </div>
           </div>
           
@@ -1443,15 +1482,18 @@ function App() {
   };
 
   const updateOrder = async (id, updates) => {
-    if (window.location.hostname === 'localhost') {
-      setOrders(prev => {
-        const updated = prev.map(o => o.id === id ? { ...o, ...updates } : o);
+    // Optimistically update the local orders state immediately to prevent race conditions in UI captures/modals
+    setOrders(prev => {
+      const updated = prev.map(o => o.id === id ? { ...o, ...updates } : o);
+      if (window.location.hostname === 'localhost') {
         localStorage.setItem('local_orders', JSON.stringify(updated));
-        return updated;
-      });
-      return;
+      }
+      return updated;
+    });
+
+    if (window.location.hostname !== 'localhost') {
+      await updateDoc(doc(db, "orders", id), updates);
     }
-    await updateDoc(doc(db, "orders", id), updates);
   };
 
   const deleteFeedback = async (id) => {
@@ -1788,7 +1830,7 @@ function App() {
         )}
         {activeTab === 'dashboard' && (
           <Dashboard
-            orders={orders.filter(o => o.status !== 'Completed')}
+            orders={orders.filter(o => o.status !== 'Completed' && o.status !== 'Canceled' && o.status !== 'Did Not Reply' && o.status !== 'Did Not Get')}
             allOrders={orders}
             updateOrder={updateOrder}
             completeOrder={completeOrder}
@@ -1821,7 +1863,7 @@ function App() {
         )}
         {activeTab === 'history' && (
           <HistorySection 
-            orders={orders.filter(o => o.status === 'Completed')} 
+            orders={orders.filter(o => o.status === 'Completed' || o.status === 'Canceled' || o.status === 'Did Not Reply' || o.status === 'Did Not Get')} 
             allOrders={orders}
             deleteOrder={deleteOrder} 
             revertOrder={revertOrder} 
@@ -1951,7 +1993,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   const pendingOrders = orders.filter(o => o.status === 'Incoming' || o.status === 'Pending Orders' || o.status === 'Preparing');
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const todaysOrders = orders.filter(o => o.deliveryDate === todayStr);
+  const todaysOrders = orders.filter(o => o.deliveryDate === todayStr && o.status !== 'Canceled' && o.status !== 'Did Not Reply' && o.status !== 'Did Not Get');
 
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
@@ -2165,6 +2207,44 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                               <span className="item-icon">✅</span>
                               <span className="item-text">Complete</span>
                             </button>
+                            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
+                              {[
+                                { id: 'Canceled', label: 'Canceled', icon: '❌' },
+                                { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
+                                { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
+                              ].map((s) => (
+                                <button 
+                                  key={s.id}
+                                  className={`status-menu-item-text-only ${o.status === s.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setActiveStatusMenu(null);
+                                    if (o.status === s.id) return;
+                                    updateOrder(o.id, { status: s.id });
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    width: '100%',
+                                    padding: '6px 12px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.75rem',
+                                    fontWeight: '700',
+                                    color: o.status === s.id ? 'var(--primary)' : '#64748b',
+                                    transition: 'all 0.2s',
+                                    borderRadius: '8px',
+                                    textAlign: 'left'
+                                  }}
+                                  onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
+                                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = o.status === s.id ? 'var(--primary)' : '#64748b'; }}
+                                >
+                                  <span>{s.icon}</span>
+                                  <span>{s.label}</span>
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -2252,7 +2332,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
   const getOrdersForDay = (day) => {
     if (!day) return [];
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return orders.filter(o => o.deliveryDate === dateStr);
+    return orders.filter(o => o.deliveryDate === dateStr && o.status !== 'Canceled' && o.status !== 'Did Not Reply' && o.status !== 'Did Not Get');
   };
 
   const selectedDayOrders = getOrdersForDay(parseInt(selectedDate.split('-')[2]));
@@ -2783,8 +2863,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                         <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>✅ Fully Paid</span>
                       ) : (
                         <div className="payment-badges-group" style={{ margin: 0 }}>
-                          <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>💰 Paid: ₱{(order.total - order.balance).toFixed(2)}</span>
-                          <span className="payment-badge-mini balance-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>⚠️ Bal: ₱{parseFloat(order.balance).toFixed(2)}</span>
+                          <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>💰 Paid: ₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+                          <span className="payment-badge-mini balance-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>⚠️ Bal: ₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
                         </div>
                       )}
                     </div>
@@ -2813,8 +2893,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                   );
                 })}
                   {order.addOns && order.addOns !== 'None' && <span className="detail-chip">🎁 {order.addOns}</span>}
-                  {order.deliveryFee > 0 && <span className="detail-chip">🚚 Fee ₱{parseFloat(order.deliveryFee).toFixed(2)}</span>}
-                  <span className="detail-chip price">₱{parseFloat(order.total).toFixed(2)}</span>
+                  {parseFloat(order.deliveryFee) > 0 && <span className="detail-chip">🚚 Fee ₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>}
+                  <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
                 </div>
                 {order.message && (
                   <div className="card-letter-section">
@@ -2894,6 +2974,51 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                           <span className="item-icon">✅</span>
                           <span className="item-text">Mark as Completed</span>
                         </button>
+                        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
+                          {[
+                            { id: 'Canceled', label: 'Canceled', icon: '❌' },
+                            { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
+                            { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
+                          ].map((s) => (
+                            <button 
+                              key={s.id}
+                              className={`status-menu-item-text-only ${order.status === s.id ? 'active' : ''}`}
+                              onClick={() => {
+                                setActiveStatusMenu(null);
+                                if (order.status === s.id) return;
+
+                                triggerConfirm({
+                                  title: `Change Status to ${s.label}?`,
+                                  message: `Update order status to ${s.label}?`,
+                                  type: 'warning',
+                                  confirmText: s.label,
+                                  onConfirm: () => updateOrder(order.id, { status: s.id })
+                                });
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                background: 'transparent',
+                                border: 'none',
+                                width: '100%',
+                                padding: '6px 12px',
+                                cursor: 'pointer',
+                                fontSize: '0.75rem',
+                                fontWeight: '700',
+                                color: order.status === s.id ? 'var(--primary)' : '#64748b',
+                                transition: 'all 0.2s',
+                                borderRadius: '8px',
+                                textAlign: 'left'
+                              }}
+                              onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = order.status === s.id ? 'var(--primary)' : '#64748b'; }}
+                            >
+                              <span>{s.icon}</span>
+                              <span>{s.label}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -3117,7 +3242,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     const parsed = { ...formData };
     
     // Clean up text up to any payment policies to prevent noise from leaking into fields (especially message)
-    const cleanText = text.split(/(?:💰|📌|💵|💸)?\s*(?:MODE OF PAYMENT|DOWNPAYMENT POLICY|GCash Number|GCash|Payment|Policy|Total Amount|Amount|Balance)/i)[0].trim();
+    const cleanText = text.split(/(?:💰|📌|💳|💵|💸|📸)?\s*(?:MODE OF PAYMENT|ORDER\s*(?:&|AND)\s*RESERVATION POLICY|DOWNPAYMENT POLICY|GCash\s*Payment\s*Details|GCash\s*Number|GCash|Payment\s*Details|By placing an order|Thank you for trusting|Total Amount|50%\s*Downpayment|Remaining Balance|Account Name)/i)[0].trim();
 
     const extractField = (synonyms) => {
       for (const regex of synonyms) {
@@ -3201,25 +3326,13 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       
       // Remove common weekday names and noise
       let cleanStr = dateVal
-        .replace(/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i, '')
+        .replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/gi, '')
         .replace(/[^a-zA-Z0-9/,\s-]/g, '')
+        .trim()
+        .replace(/[,;\s-]+$/, '')
         .trim();
         
-      let toParse = cleanStr;
-      if (!/\d{4}/.test(toParse) && /\d+/.test(toParse)) {
-        const parts = toParse.split(/[/,\s-]+/);
-        const lastPart = parts[parts.length - 1];
-        if (lastPart.length !== 2 || isNaN(lastPart)) {
-          toParse += `, ${today.getFullYear()}`;
-        }
-      }
-      
-      let d = new Date(toParse);
-      if (!isNaN(d.getTime())) {
-        return formatDateISO(d);
-      }
-      
-      // Custom slash parsing (MM/DD/YYYY or DD/MM/YYYY)
+      // Try custom slash/dash parsing first (MM/DD/YYYY or DD/MM/YYYY)
       const matchSlash = cleanStr.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
       if (matchSlash) {
         let p1 = parseInt(matchSlash[1], 10);
@@ -3236,6 +3349,63 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         if (!isNaN(testD.getTime()) && testD.getMonth() === p2 - 1) {
           return formatDateISO(testD);
         }
+      }
+
+      // Try parsing word-based month like "June 1 2026" or "1 June 2026" or "June 1"
+      const months = {
+        jan: 0, january: 0,
+        feb: 1, february: 1,
+        mar: 2, march: 2,
+        apr: 3, april: 3,
+        may: 4,
+        jun: 5, june: 5,
+        jul: 6, july: 6,
+        aug: 7, august: 7,
+        sep: 8, sept: 8, september: 8,
+        oct: 9, october: 9,
+        nov: 10, november: 10,
+        dec: 11, december: 11
+      };
+
+      const monthPattern = /(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)/i;
+      const mMatch = cleanStr.match(monthPattern);
+      if (mMatch) {
+        const monthNum = months[mMatch[1].toLowerCase()];
+        const cleanStrNoMonth = cleanStr.replace(monthPattern, '').trim();
+        const numbers = cleanStrNoMonth.match(/\d+/g);
+        
+        if (numbers && numbers.length > 0) {
+          let dayNum = parseInt(numbers[0], 10);
+          let yearNum = today.getFullYear();
+          
+          if (numbers.length > 1) {
+            let secondNum = parseInt(numbers[1], 10);
+            if (secondNum >= 2000 && secondNum <= 2100) {
+              yearNum = secondNum;
+            } else if (secondNum >= 24 && secondNum <= 99) {
+              yearNum = 2000 + secondNum;
+            }
+          }
+          
+          let d = new Date(yearNum, monthNum, dayNum);
+          if (!isNaN(d.getTime())) {
+            return formatDateISO(d);
+          }
+        }
+      }
+      
+      let toParse = cleanStr;
+      if (!/\d{4}/.test(toParse) && /\d+/.test(toParse)) {
+        const parts = toParse.split(/[/,\s-]+/);
+        const lastPart = parts[parts.length - 1];
+        if (lastPart.length !== 2 || isNaN(lastPart)) {
+          toParse += `, ${today.getFullYear()}`;
+        }
+      }
+      
+      let d = new Date(toParse);
+      if (!isNaN(d.getTime())) {
+        return formatDateISO(d);
       }
       return null;
     };
@@ -3299,7 +3469,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     ];
 
     const dateSynonyms = [
-      /(?:Date\s+of\s+Delivery|Date\s+of\s+Pick-up|Date\s+of\s+Pickup|Preferred\s+Date\s+of\s+Delivery)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Date\s+of\s+Delivery\s*\/\s*Pick-up|Date\s+of\s+Delivery\s*\/\s*Pickup|Date\s+of\s+Delivery|Date\s+of\s+Pick-up|Date\s+of\s+Pickup|Preferred\s+Date\s+of\s+Delivery)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Delivery|Pickup|Pick-up|Pick\s+up)\s+Date\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /Preferred\s+(?:Date|Day)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Date|Petsa|Araw|When)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
@@ -3355,9 +3525,28 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     let address = extractField(addressSynonyms);
     if (address) {
-      if (address.toLowerCase().includes('pick up') || address.toLowerCase() === 'pickup') {
+      const addressLower = address.toLowerCase();
+
+      // Check the VALUE itself (not the field label) for pickup/meetup keywords.
+      // The field label "Delivery Address / Meet-up Location:" always contains "meet-up"
+      // so we must NOT check the raw line — only check what the customer actually typed.
+      const isPickup = addressLower.includes('pick up') || addressLower.includes('pickup') || addressLower.includes('pick-up');
+      // Meet-up: value must be a short location name (e.g. "SM Dasmarinas") AND
+      // the original field label must specifically say "Meet-up" as a hint (no full street address).
+      // Heuristic: if the value has no street number / barangay / block patterns, treat as meet-up.
+      const looksLikeStreetAddress = /\b(blk?|block|lot|l\d|b\d|street|st\.|ave|avenue|road|rd|brgy|barangay|phase|subd|village|subdivision|purok)\b/i.test(addressLower);
+      const isMeetup = !looksLikeStreetAddress && (
+        addressLower.includes('meet-up') || addressLower.includes('meetup') || addressLower.includes('meet up') ||
+        // Short known venue names that are clearly meet-up spots (malls, landmarks)
+        /\b(sm|robinsons|puregold|savemore|jollibee|mcdo|mcdonald|mercury|waltermart|starbucks|landers|market|plaza|mall|church|hospital|school|gate|terminal|station)\b/i.test(addressLower)
+      );
+
+      if (isPickup) {
         parsed.deliveryMethod = 'Home Pick-up';
         parsed.area = '';
+      } else if (isMeetup) {
+        parsed.deliveryMethod = 'Meet-up';
+        parsed.area = address;
       } else {
         parsed.area = address;
         parsed.deliveryMethod = 'Lalamove';
@@ -3412,9 +3601,19 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         parsed.contact = lines[1].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
         
         const addrLine = lines[2].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
-        if (addrLine.toLowerCase().includes('pick up') || addrLine.toLowerCase() === 'pickup') {
+        const addrLineLower = addrLine.toLowerCase();
+        const addrIsPickup = addrLineLower.includes('pick up') || addrLineLower.includes('pickup') || addrLineLower.includes('pick-up');
+        const addrLooksLikeStreet = /\b(blk?|block|lot|l\d|b\d|street|st\.|ave|avenue|road|rd|brgy|barangay|phase|subd|village|subdivision|purok)\b/i.test(addrLineLower);
+        const addrIsMeetup = !addrLooksLikeStreet && (
+          addrLineLower.includes('meet-up') || addrLineLower.includes('meetup') || addrLineLower.includes('meet up') ||
+          /\b(sm|robinsons|puregold|savemore|jollibee|mcdo|mcdonald|mercury|waltermart|starbucks|landers|market|plaza|mall|church|hospital|school|gate|terminal|station)\b/i.test(addrLineLower)
+        );
+        if (addrIsPickup) {
           parsed.deliveryMethod = 'Home Pick-up';
           parsed.area = '';
+        } else if (addrIsMeetup) {
+          parsed.deliveryMethod = 'Meet-up';
+          parsed.area = addrLine;
         } else {
           parsed.area = addrLine;
           parsed.deliveryMethod = 'Lalamove';
@@ -3773,9 +3972,9 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
             <button
               type="button"
               onClick={() => {
-                const blankForm = `🌷 FLOWER ORDER FORM 🌷
+                const blankForm = `🌷 FLOWER ORDER FORM🌷
 
-Thank you for choosing our shop! Please fill out the details below:
+Thank you for choosing Solyminx Flowers! Please fill out the details below:
 
 Customer Name:
 Contact Number:
@@ -3784,23 +3983,31 @@ Date of Delivery / Pick-up:
 Preferred Time:
 Message for Card:
 
-💰 MODE OF PAYMENT:
+💰 MODE OF PAYMENT
 • 50% Downpayment via GCash
-• Remaining 50% should be paid via GCash once the rider receives the bouquet for delivery.
+• Remaining 50% must be paid before delivery or upon pickup.
 
-📌 DOWNPAYMENT POLICY:
-• A 50% downpayment is required to confirm your order.
+📌 ORDER & RESERVATION POLICY
+• A 50% downpayment is required to secure your order.
+• Reservation/booking is only confirmed upon receipt of the required downpayment.
+• Prices and availability may change for unpaid reservations.
 • No downpayment = No reservation.
-• Downpayment is NON-REFUNDABLE once flowers are prepared.
+• Downpayments are non-refundable once flowers and materials have been purchased or prepared.
+• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
 
-GCash Number: 09953811294 — Shaina C.
-(Please send screenshot as proof of payment.)
+💳 GCash Payment Details
+GCash Number: 09953811294
+Account Name: Shaina C.
+
+📸 Please send a screenshot of your payment as proof of transaction.
 
 Total Amount: ₱
 50% Downpayment: ₱
 Remaining Balance: ₱
 
-By placing an order, you agree to our payment and cancellation policy.`;
+By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.
+
+🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`;
                 navigator.clipboard.writeText(blankForm);
                 if (triggerToast) triggerToast('Blank Form Copied! 📋✨');
               }}
@@ -4247,7 +4454,7 @@ By placing an order, you agree to our payment and cancellation policy.`;
                 value={formData.amountReceived} 
                 onChange={e => setFormData({ ...formData, amountReceived: e.target.value })} 
               />
-              {formData.amountReceived === '' && formData.total > 0 && <span className="hint">Using 50% default: ₱{(parseFloat(formData.total) * 0.5).toFixed(2)}</span>}
+              {formData.amountReceived === '' && parseFloat(formData.total) > 0 && <span className="hint">Using 50% default: ₱{((parseFloat(formData.total) || 0) * 0.5).toFixed(2)}</span>}
             </div>
             <div className="input-group">
               <label>Remaining Balance (₱)</label>
@@ -4391,10 +4598,23 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                       <span className="returning-badge">✨ Returning</span>
                     )}
                   </div>
-                  <span className="order-area">📍 {order.area} · 📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : `Delivered on ${order.deliveryDate}`} {order.deliveryDate !== 'TBD' && order.preferredTime && `at ${order.preferredTime}`}</span>
+                  <span className="order-area">📍 {order.area} · 📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : `${order.status === 'Completed' ? 'Delivered on' : 'Scheduled on'} ${order.deliveryDate}`} {order.deliveryDate !== 'TBD' && order.preferredTime && `at ${order.preferredTime}`}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-                  <span className="status-tag-completed">Completed ✓</span>
+                  <span className={`status-tag-${order.status === 'Completed' ? 'completed' : order.status === 'Canceled' ? 'cancelled' : order.status === 'Did Not Reply' ? 'unresponsive' : 'unclaimed'}`}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: '800',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px',
+                          display: 'inline-block',
+                          color: 'white',
+                          background: order.status === 'Completed' ? '#10b981' : order.status === 'Canceled' ? '#ef4444' : order.status === 'Did Not Reply' ? '#64748b' : '#78716c'
+                        }}>
+                    {order.status === 'Completed' ? 'Completed ✓' : order.status === 'Canceled' ? 'Canceled ❌' : order.status === 'Did Not Reply' ? 'No Reply 🔇' : 'No Claim 🚫'}
+                  </span>
                   <button 
                     className="submit-btn outline" 
                     style={{ padding: '4px 8px', fontSize: '0.75rem', marginTop: '5px' }} 
@@ -4402,7 +4622,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                       e.stopPropagation();
                       triggerConfirm({
                         title: 'Revert Order?',
-                        message: 'This will move the order back to the active list and restore its previous balance.',
+                        message: 'This will move the order back to the active list and restore its previous status and balance.',
                         type: 'primary',
                         onConfirm: () => revertOrder(order.id)
                       });
@@ -4417,8 +4637,8 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                   const itemName = typeof item === 'string' ? item : item.name;
                   return <span key={idx} className="detail-chip">💐 {itemName}</span>;
                 })}
-                {order.deliveryFee > 0 && <span className="detail-chip">🚚 Fee ₱{parseFloat(order.deliveryFee).toFixed(2)}</span>}
-                <span className="detail-chip price">₱{parseFloat(order.total).toFixed(2)}</span>
+                {parseFloat(order.deliveryFee) > 0 && <span className="detail-chip">🚚 Fee ₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>}
+                <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
               </div>
             </div>
           ))}

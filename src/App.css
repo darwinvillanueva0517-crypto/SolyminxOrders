@@ -2661,6 +2661,22 @@ button {
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); 
   --pulse-color: 249, 115, 22;
 }
+.status-item-btn.cancelled.active { 
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); 
+  --pulse-color: 239, 68, 68;
+}
+.status-item-btn.unresponsive.active { 
+  background: linear-gradient(135deg, #64748b 0%, #475569 100%); 
+  --pulse-color: 100, 116, 139;
+}
+.status-item-btn.unclaimed.active { 
+  background: linear-gradient(135deg, #78716c 0%, #57534e 100%); 
+  --pulse-color: 120, 113, 108;
+}
+
+.status-item-btn.cancelled:hover:not(.active) { color: #ef4444; border-color: #ef4444; }
+.status-item-btn.unresponsive:hover:not(.active) { color: #64748b; border-color: #64748b; }
+.status-item-btn.unclaimed:hover:not(.active) { color: #78716c; border-color: #78716c; }
 
 /* Login Screen */
 .login-screen {
