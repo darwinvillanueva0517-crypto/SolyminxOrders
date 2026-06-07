@@ -4795,6 +4795,32 @@ button {
   }
 }
 
+@media (max-width: 768px) {
+  .skeleton-sidebar {
+    display: none;
+  }
+  
+  .skeleton-main {
+    padding: 15px;
+    gap: 15px;
+  }
+  
+  .skeleton-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .skeleton-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .skeleton-card {
+    padding: 15px;
+  }
+}
+
 /* Confetti Petal Styles */
 .confetti-container {
   position: fixed;

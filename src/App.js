@@ -14,6 +14,15 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.5 (Terminal Statuses, Meet-up Detection & Form Update) - May 31, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Terminal Order Statuses: Added Canceled ❌, Did Not Reply 🔇, and Did Not Get 🚫 status options. Orders with these statuses are moved to History with unique color badges and can be reverted to Incoming at any time.
+ * - 🐛 [FIX] Smart Meet-up vs. Delivery Detection: Rewrote Magic Paste address classification. Previously the field label "Delivery Address / Meet-up Location:" always triggered Meet-up falsely. Now checks only the typed value using street-address keyword heuristics.
+ * - 📋 [UPDATE] New Order Form Template: "Copy Blank Form" now copies the updated Solyminx order form with the full ORDER & RESERVATION POLICY, GCash Payment Details block, and branded footer.
+ * - 🛡️ [UPDATE] Parser Noise Filter: Extended cleanText splitter to strip ORDER & RESERVATION POLICY, GCash Payment Details, Account Name, totals lines, and closing remarks sections.
+ * - 🔍 [UPDATE] Active View Filters: Dashboard, Home stats, and Calendar exclude Canceled/Did Not Reply/Did Not Get orders from active counts.
+ * 
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix) - May 28, 2026
  * ----------------------------------------------------------------------------
  * - 🐛 [FIX] Quantity Parsing: Prevented `getBouquetCount` from parsing the catalog variant suffix numbers in parentheses (e.g., Nami Bouquet (4)) as the bouquet quantity. Standard catalog bouquets now count as exactly 1, preventing scheduling slot blockages and conflicts.
@@ -118,7 +127,17 @@ const bouquetImages = {
   "Matcha Bouquet (20 pcs)": "Matcha Bouquet (1).jfif",
   "Matcha Bouquet (25 pcs)": "Matcha Bouquet (1).jfif",
   "Matcha Bouquet (30 pcs)": "Matcha Bouquet (1).jfif",
-  "Mallows Bouquet (3)": "Mallows Bouquet (3).jfif"
+  "Mallows Bouquet (3)": "new/Mallows Bouquet (3).jfif",
+  "Mochi Bouquet (7)": "new/Mochi bouquet (7).jfif",
+  "Mochi Bouquet (8)": "new/Mochi bouquet (8).jfif",
+  "Nala Bouquet (2)": "new/Nala Bouquet (2).jfif",
+  "Nami Bouquet (8)": "new/Nami bouquet (8).jfif",
+  "Nami Bouquet (9)": "new/Nami bouquet (9).jfif",
+  "Solace Bouquet (1)": "new/Solace  Bouquet (1).jfif",
+  "Solace Bouquet (2)": "new/Solace  Bouquet (2).jfif",
+  "Solace Bouquet (3)": "new/Solace  Bouquet (3).jfif",
+  "Solace Bouquet (4)": "new/Solace  Bouquet (4).jfif",
+  "Solace Bouquet (5)": "new/Solace  Bouquet (5).jfif"
 };
 
 const bouquetPrices = {
@@ -141,13 +160,17 @@ const bouquetPrices = {
   "Munchkin Bouquet (9)": 1500,
   "Mallows Bouquet (1)": 500,
   "Mallows Bouquet (2)": 599,
+  "Mallows Bouquet (3)": 1500,
   "Mochi Bouquet (1)": 250,
   "Mochi Bouquet (2)": 199,
   "Mochi Bouquet (3)": 500,
   "Mochi Bouquet (4)": 699,
   "Mochi Bouquet (5)": 799,
   "Mochi Bouquet (6)": 999,
+  "Mochi Bouquet (7)": 1500,
+  "Mochi Bouquet (8)": 1000,
   "Nala Bouquet": 999,
+  "Nala Bouquet (2)": 1500,
   "Nami Bouquet (1)": 1100,
   "Nami Bouquet (2)": 1500,
   "Nami Bouquet (3)": 700,
@@ -155,7 +178,14 @@ const bouquetPrices = {
   "Nami Bouquet (5)": 700,
   "Nami Bouquet (6)": 400,
   "Nami Bouquet (7)": 500,
+  "Nami Bouquet (8)": 500,
+  "Nami Bouquet (9)": 500,
   "Spring Thumbelina Bouquet (1)": 1200,
+  "Solace Bouquet (1)": 1000,
+  "Solace Bouquet (2)": 600,
+  "Solace Bouquet (3)": 1000,
+  "Solace Bouquet (4)": 1800,
+  "Solace Bouquet (5)": 750,
   "Polly Bouquet (1)": 1500,
   "Matcha Bouquet (10 pcs)": 150,
   "Matcha Bouquet (15 pcs)": 200,
@@ -1169,6 +1199,8 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
+const APP_VERSION = '1.0.6';
+
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1182,9 +1214,14 @@ function App() {
   const [adminFeedback, setAdminFeedback] = useState([]);
   const [globalUploadProgress, setGlobalUploadProgress] = useState(null);
   const [globalUploadLabel, setGlobalUploadLabel] = useState('');
+  const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
 
   useEffect(() => {
+    const lastSeenVersion = localStorage.getItem('solyminx_last_version');
+    if (lastSeenVersion !== APP_VERSION) {
+      setShowUpdateNotification(true);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
     const scrollContainers = document.querySelectorAll(
       '.app-content, .subview-scroll-premium, .settings-container-premium, ' +
@@ -1316,6 +1353,7 @@ function App() {
           preferredTime: '10:00',
           deliveryDate: new Date().toISOString().split('T')[0],
           status: 'Incoming',
+          deliveryMethod: 'Lalamove',
           total: 1500,
           balance: 500,
           items: [{ name: 'Soft Thumbelina Collection (1)', price: 1500, qty: 1 }],
@@ -1492,7 +1530,15 @@ function App() {
     });
 
     if (window.location.hostname !== 'localhost') {
-      await updateDoc(doc(db, "orders", id), updates);
+      const dbUpdates = { ...updates };
+      delete dbUpdates.isUploadingImage;
+      if (Object.keys(dbUpdates).length > 0) {
+        try {
+          await updateDoc(doc(db, "orders", id), dbUpdates);
+        } catch (err) {
+          console.error("Error updating order in Firestore:", err);
+        }
+      }
     }
   };
 
@@ -1962,6 +2008,38 @@ function App() {
         <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
           <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
           <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
+      {showUpdateNotification && (
+        <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10001 }}>
+          <div className="confirm-modal-content slide-up" style={{ maxWidth: '450px', padding: '28px', borderRadius: '28px', textAlign: 'left' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🚀</div>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>New Update Available!</h3>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} Installed Successfully</span>
+            </div>
+            
+            <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
+              <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
+              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
+                <li style={{ marginBottom: '8px' }}><strong>Parallel Image Uploads:</strong> Background uploads are now parallelized, completely removing the long "Finalizing" wait time.</li>
+                <li style={{ marginBottom: '8px' }}><strong>Image Edit Fix:</strong> Properly removes old images from the database when replacing or deleting images during order edits.</li>
+                <li style={{ marginBottom: '8px' }}><strong>Calendar Usernames:</strong> Customers' usernames are now visible next to their names in the calendar view.</li>
+                <li><strong>Mobile Loading Screen:</strong> Facebook-style shimmer effect skeleton screens adapted perfectly for mobile views.</li>
+              </ul>
+            </div>
+
+            <button 
+              onClick={() => {
+                localStorage.setItem('solyminx_last_version', APP_VERSION);
+                setShowUpdateNotification(false);
+              }} 
+              className="confirm-btn proceed primary" 
+              style={{ width: '100%', padding: '14px', borderRadius: '16px', fontSize: '1rem', fontWeight: '800', boxShadow: '0 4px 15px rgba(244,114,182,0.4)' }}
+            >
+              Awesome, Got it!
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -2530,7 +2608,10 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                                   flexShrink: 0
                                 }}>⏰ {formatTime(o.preferredTime)}</span>
                               )}
-                              <span className="item-customer">{o.customer}</span>
+                              <span className="item-customer" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                                {o.customer}
+                                {o.username && <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', background: '#f1f5f9', padding: '2px 8px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>@{o.username}</span>}
+                              </span>
                               {o.platform && (
                                 <span style={{
                                   fontSize: '0.72rem',
@@ -3872,11 +3953,13 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     
     // Capture data immediately
     const { referenceImageFile, ...orderData } = formData;
+    if (referenceImageFile) orderData.referenceImage = null;
     
     // Also extract file objects from items to prevent them from being saved to Firestore
     const itemFiles = formData.items.map(it => it.referenceImageFile);
     orderData.items = orderData.items.map(it => {
       const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
+      if (referenceImageFile) cleanItem.referenceImage = null;
       return cleanItem;
     });
 
@@ -3916,45 +3999,79 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
         // Background Image Upload Logic
 
+        // Background Image Upload Logic (Parallelized to prevent long "Finalizing" waits)
+        let totalUploads = (referenceImageFile ? 1 : 0) + itemFiles.filter(f => f).length;
+        if (totalUploads === 0) return;
+
+        if (isEditing) {
+          onUpdate(docId, { isUploadingImage: true });
+        }
+
+        setGlobalUploadLabel(`Uploading ${totalUploads} photo${totalUploads > 1 ? 's' : ''} in background...`);
+        setGlobalUploadProgress(10); // Start progress
+
+        let completedUploads = 0;
+        const uploadPromises = [];
+
         // Global Image Upload
-        let globalImageUrl = orderData.referenceImage || null;
         if (referenceImageFile) {
-          setGlobalUploadLabel("Uploading main reference...");
-          const url = await uploadToCloudinaryWithProgress(referenceImageFile, (progress) => {
-            setGlobalUploadProgress(progress);
-            if (progress >= 95) setGlobalUploadLabel("Finalizing main photo...");
-          });
-          globalImageUrl = url;
-          await onUpdate(docId, { referenceImage: globalImageUrl });
-          setGlobalUploadProgress(100);
-          setGlobalUploadLabel("Main photo uploaded! ✅");
-          setTimeout(() => setGlobalUploadProgress(null), 800);
+          uploadPromises.push(
+            uploadToCloudinaryWithProgress(referenceImageFile, () => {})
+              .then(url => {
+                completedUploads++;
+                setGlobalUploadProgress(10 + (completedUploads / totalUploads) * 80);
+                return { type: 'main', url };
+              })
+          );
         }
 
         // Per-item Image Uploads
+        itemFiles.forEach((file, index) => {
+          if (file) {
+            uploadPromises.push(
+              uploadToCloudinaryWithProgress(file, () => {})
+                .then(url => {
+                  completedUploads++;
+                  setGlobalUploadProgress(10 + (completedUploads / totalUploads) * 80);
+                  return { type: 'item', index, url };
+                })
+            );
+          }
+        });
+
+        // Wait for all uploads to complete simultaneously
+        const results = await Promise.all(uploadPromises);
+
+        let updates = {};
         const updatedItems = [...orderData.items];
         let hasItemUploads = false;
 
-        for (let i = 0; i < itemFiles.length; i++) {
-          if (itemFiles[i]) {
-            setGlobalUploadLabel(`Uploading bouquet ${i+1}...`);
-            const url = await uploadToCloudinaryWithProgress(itemFiles[i], (progress) => {
-              setGlobalUploadProgress(progress);
-              if (progress >= 95) setGlobalUploadLabel(`Finalizing bouquet ${i+1}...`);
-            });
-            updatedItems[i].referenceImage = url;
+        results.forEach(res => {
+          if (res.type === 'main') {
+            updates.referenceImage = res.url;
+          } else if (res.type === 'item') {
+            updatedItems[res.index].referenceImage = res.url;
             hasItemUploads = true;
           }
-        }
+        });
 
-        if (hasItemUploads) {
-          await onUpdate(docId, { items: updatedItems });
+        if (hasItemUploads) updates.items = updatedItems;
+
+        if (Object.keys(updates).length > 0) {
+          setGlobalUploadLabel("Saving photos to database...");
+          if (isEditing) updates.isUploadingImage = false;
+          await onUpdate(docId, updates);
           setGlobalUploadProgress(100);
-          setGlobalUploadLabel("All bouquets uploaded! ✅");
-          setTimeout(() => setGlobalUploadProgress(null), 1000);
+          setGlobalUploadLabel("All photos uploaded! ✅");
+          setTimeout(() => setGlobalUploadProgress(null), 1500);
+        } else if (isEditing) {
+          onUpdate(docId, { isUploadingImage: false });
         }
 
       } catch (err) {
+        if (isEditing && typeof orderId !== 'undefined') {
+          onUpdate(orderId, { isUploadingImage: false });
+        }
         setGlobalUploadProgress(null);
         console.error("Critical background error:", err);
       }
@@ -3969,8 +4086,49 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         <div className="card magic-paste-section mb-20" style={{ background: '#fdf4ff', border: '1px dashed #f472b6', padding: '18px', borderRadius: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
             <h4 style={{ color: '#be185d', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>✨ Magic Paste & Forms</h4>
-            <button
-              type="button"
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const text = await navigator.clipboard.readText();
+                    if (text) {
+                      setMagicPasteText(text);
+                      if (triggerToast) triggerToast('Pasted! Click Extract to auto-fill. ✨');
+                    }
+                  } catch (err) {
+                    alert('Could not read clipboard. Please long-press and paste manually in the box.');
+                  }
+                }}
+                className="copy-blank-form-btn"
+                style={{
+                  background: '#fdf4ff',
+                  color: '#be185d',
+                  border: '1px solid #fbcfe8',
+                  padding: '6px 14px',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '0.8rem',
+                  fontWeight: '700',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 2px 8px rgba(244, 114, 182, 0.1)'
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.background = '#fbcfe8';
+                  e.target.style.transform = 'scale(1.03)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.background = '#fdf4ff';
+                  e.target.style.transform = 'scale(1)';
+                }}
+              >
+                📥 Paste
+              </button>
+              <button
+                type="button"
               onClick={() => {
                 const blankForm = `🌷 FLOWER ORDER FORM🌷
 
@@ -4037,7 +4195,8 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
               }}
             >
               📋 Copy Blank Form
-            </button>
+              </button>
+            </div>
           </div>
           <p style={{ fontSize: '0.85rem', color: '#831843', marginBottom: '12px' }}>
             Paste the customer's completed order form below and click <strong>Extract</strong> to instantly pre-fill all form fields!
@@ -4331,6 +4490,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                             <button 
                               type="button" 
                               onClick={() => {
+                                handleItemChange(idx, 'referenceImage', null);
                                 handleItemChange(idx, 'referenceImageFile', null);
                                 handleItemChange(idx, 'referenceImagePreview', null);
                               }}
@@ -4402,10 +4562,15 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
         <section className="form-section">
           <h4>📸 Reference Image (Optional)</h4>
           <div className="image-upload-zone">
-            {formData.referenceImagePreview ? (
+            {editingOrder?.isUploadingImage && !formData.referenceImageFile ? (
+              <div style={{ textAlign: 'center', padding: '24px 20px', color: '#be185d', background: '#fdf4ff', borderRadius: '12px', border: '1px dashed #fbcfe8' }}>
+                <span className="spinner-mini" style={{ display: 'inline-block', marginBottom: '8px', transform: 'scale(1.5)' }}></span>
+                <p style={{ margin: 0, fontWeight: '700', fontSize: '0.9rem' }}>Uploading Image...</p>
+              </div>
+            ) : formData.referenceImagePreview ? (
               <div className="image-preview-container">
                 <img src={formData.referenceImagePreview} alt="Reference" className="reference-preview" />
-                <button type="button" className="remove-image-btn" onClick={() => setFormData({ ...formData, referenceImageFile: null, referenceImagePreview: null })}>Remove Image</button>
+                <button type="button" className="remove-image-btn" onClick={() => setFormData({ ...formData, referenceImage: null, referenceImageFile: null, referenceImagePreview: null })}>Remove Image</button>
               </div>
             ) : (
               <div className="custom-file-wrapper">
@@ -5232,7 +5397,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
         <h1>Settings</h1>
-        <p>Solyminx Flower Shop · v1.0.4</p>
+        <p>Solyminx Flower Shop • v{APP_VERSION}</p>
       </div>
 
       {/* --- ACCOUNT SECTION --- */}
@@ -5399,7 +5564,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', display: 'inline-block', transition: 'var(--transition)' }}
           className="version-footer-text"
         >
-          Solyminx App v1.0.4
+          Solyminx App v{APP_VERSION}
         </p>
         <br />
         <button onClick={logout} style={{ background: 'none', border: 'none', color: '#94A3B8', fontWeight: '800', fontSize: '1.1rem', marginTop: '12px', cursor: 'pointer' }}>🚪 Sign Out</button>
@@ -5412,16 +5577,18 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Parallel Uploads & UI Enhancements)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Quantity Parsing Fix:</strong> Prevented the system from interpreting the catalog variant number suffix (e.g., "(4)" in Nami Bouquet (4)) as the bouquet quantity. Standard catalog bouquets now count as exactly 1, preventing scheduling slot blockages and conflicts.</li>
-                <li><strong>Receipt Style Capture Fix:</strong> Restored correct CSS layouts, borders, alignments, and custom Courier typography on downloaded/copied receipt images using an `onclone` callback.</li>
-                <li><strong>Robust Data Handling:</strong> Standardized order creation dates with automatic current-timestamp fallbacks to avoid "Invalid Date" errors, and cleaned up parentheses placeholders for empty payment modes.</li>
+                <li><strong>Parallel Image Uploads:</strong> Background uploads are now parallelized, removing long wait times.</li>
+                <li><strong>Image Edit Cleanup:</strong> Properly updates the database to wipe old images when replaced or deleted.</li>
+                <li><strong>Magic Paste Button:</strong> Added a 1-click 'Paste' button to easily fill forms from clipboard.</li>
+                <li><strong>Mobile Loader:</strong> Shimmering loading screens mimic modern Facebook/mobile feeds.</li>
+                <li><strong>Calendar Context:</strong> Customer usernames are now visibly appended in the interactive calendar cells.</li>
               </ul>
             </div>
 

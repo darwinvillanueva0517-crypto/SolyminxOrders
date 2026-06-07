@@ -6,6 +6,32 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.6 (Parallel Uploads, Image Edit Fix & UI Enhancements)
+*   **Release Date:** June 7, 2026
+*   **Key Changes:**
+    *   **Parallel Image Uploads:** Background uploads are now parallelized, completely removing the long "Finalizing" wait time during order submissions.
+    *   **Image Edit Database Cleanup:** Properly updating Firestore state to wipe old images when replacing or deleting images during the "Edit Order" flow, ensuring old images don't randomly reappear.
+    *   **Update Notification Modal:** Implemented a one-time "New Update Available!" splash screen that greets users upon loading the app after a version update, summarizing the changelog.
+    *   **Magic Paste Clipboard Button:** Added a one-click 📥 Paste button next to the Magic Paste form that automatically pulls copied text from the clipboard.
+    *   **Calendar Usernames:** Customers' @usernames are now visibly appended to their names in the interactive Calendar cells.
+    *   **Mobile Shimmer Loaders:** Redesigned the skeleton loading screens to look like Facebook's mobile feed loaders on small screens, hiding unnecessary sidebar placeholders.
+    *   **Edit Modal Uploading Indicator:** Implemented an "Uploading Image..." spinner on the Edit Order modal if a user tries to edit an order that is currently uploading its image in the background. Note: Due to localhost environment, actual Cloudinary upload testing is limited and requires production deployment to fully verify the transition from spinner to actual image.
+    *   **Expanded Catalog System:** Integrated 11 new bouquet variants into the internal pricing and image engine, including Mallows (3), Mochi (7-8), Nala (2), Nami (8-9), and the complete Solace series (1-5).
+
+---
+
+### 🏷️ Solyminx App v1.0.5 (Terminal Statuses, Meet-up Detection & Form Update)
+*   **Release Date:** May 31, 2026
+*   **Key Changes:**
+    *   **Terminal Order Statuses:** Added three new inactive status options — `Canceled` ❌, `Did Not Reply` 🔇, and `Did Not Get` 🚫 — accessible from the Order Details modal, and quick-select card menus in both the Home and Dashboard views. Each status routes the order to the History section with a distinct color-coded badge, keeping active queues clean without permanently deleting orders.
+    *   **Canceled/Inactive Orders in History:** Updated History view to display Canceled, Did Not Reply, and Did Not Get orders alongside Completed ones, with unique status tags and correct "Scheduled on" date labels (instead of "Delivered on"). Orders can be reverted back to Incoming at any time.
+    *   **Smart Meet-up vs. Delivery Detection:** Rewrote the Magic Paste delivery method detection from scratch. Previously it incorrectly matched "Meet-up" from the field label itself (`Delivery Address / Meet-up Location:`), causing all pasted addresses to be flagged as Meet-up. The new logic inspects only the customer's typed value: if it contains street address keywords (Block, Lot, Street, Barangay, etc.) it is treated as `Lalamove`; if it contains common venue keywords (SM, mall, church, hospital, etc.) or the word "meet-up" it is treated as `Meet-up`; otherwise it defaults to `Lalamove`.
+    *   **Updated Order Form Template:** Replaced the "Copy Blank Form" button template with the new official Solyminx order form, featuring the expanded `📌 ORDER & RESERVATION POLICY` (6 policy bullets), restructured `💳 GCash Payment Details` block, a `📸` payment screenshot reminder, and the new branded closing line.
+    *   **Parser Noise Filter Hardened:** Extended the `cleanText` splitter in the Magic Paste parser to strip all new policy/payment sections — including `ORDER & RESERVATION POLICY`, `GCash Payment Details`, `Account Name`, `50% Downpayment`, `Remaining Balance`, `By placing an order`, and `Thank you for trusting` — preventing any footer text from bleeding into parsed order fields (especially the card message).
+    *   **Active View Filters:** Dashboard card list, Home today's orders stat, and Calendar day-cell order counts now exclude Canceled, Did Not Reply, and Did Not Get orders to avoid visual clutter in active workspaces.
+
+---
+
 ### 🏷️ Solyminx App v1.0.4 (Quantity Parsing, Receipt Capture & Layout Fix)
 *   **Release Date:** May 28, 2026
 *   **Key Changes:**
