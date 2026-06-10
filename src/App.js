@@ -1069,6 +1069,35 @@ THANK YOU FOR YOUR ORDER!
             </div>
           </div>
         )}
+        
+        {/* Render Screenshots for Classic View if they exist */}
+        {viewPreference === 'classic' && (order.screenshots && order.screenshots.length > 0) && (
+          <div style={{ padding: '0 20px', marginBottom: '20px' }}>
+            <strong style={{ display: 'block', color: '#475569', marginBottom: '10px' }}>📸 Screenshots / References:</strong>
+            <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '10px' }}>
+              {order.screenshots.map((url, idx) => (
+                <img
+                  key={idx}
+                  src={url}
+                  alt={`Screenshot ${idx + 1}`}
+                  onClick={(e) => { e.stopPropagation(); setFullscreenImage({ images: order.screenshots, currentIndex: idx }); }}
+                  style={{ height: '120px', width: 'auto', borderRadius: '8px', cursor: 'pointer', border: '1px solid #e5e7eb', flexShrink: 0 }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {viewPreference === 'classic' && order.referenceImage && (!order.screenshots || order.screenshots.length === 0) && (
+          <div style={{ padding: '0 20px', marginBottom: '20px' }}>
+            <strong style={{ display: 'block', color: '#475569', marginBottom: '10px' }}>📸 Reference Image:</strong>
+            <img
+              src={order.referenceImage}
+              alt="Reference"
+              onClick={(e) => { e.stopPropagation(); setFullscreenImage(order.referenceImage); }}
+              style={{ maxHeight: '200px', width: 'auto', borderRadius: '8px', cursor: 'pointer', border: '1px solid #e5e7eb' }}
+            />
+          </div>
+        )}
 
         <div className="receipt-actions no-print" style={{ display: 'flex', borderTop: '1px solid #eee', padding: '20px', flexDirection: 'column', gap: '15px' }}>
           <div className="modal-status-workflow" style={{ 
@@ -1199,7 +1228,102 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
+
+const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
+  const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
+  const images = isGallery ? fullscreenImage.images : [fullscreenImage];
+  const currentIndex = isGallery ? fullscreenImage.currentIndex : 0;
+  
+  const handlePrev = (e) => {
+    if (e) e.stopPropagation();
+    if (currentIndex > 0) {
+      setFullscreenImage({ images, currentIndex: currentIndex - 1 });
+    }
+  };
+
+  const handleNext = (e) => {
+    if (e) e.stopPropagation();
+    if (currentIndex < images.length - 1) {
+      setFullscreenImage({ images, currentIndex: currentIndex + 1 });
+    }
+  };
+
+  const touchStartXRef = React.useRef(0);
+  const swipeTriggeredRef = React.useRef(false);
+
+  const handleTouchStart = (e) => { 
+    touchStartXRef.current = e.changedTouches[0].screenX; 
+    swipeTriggeredRef.current = false;
+  };
+  
+  const handleTouchEnd = (e) => {
+    const touchEndX = e.changedTouches[0].screenX;
+    if (touchEndX < touchStartXRef.current - 50) {
+      handleNext(e);
+      swipeTriggeredRef.current = true;
+    } else if (touchEndX > touchStartXRef.current + 50) {
+      handlePrev(e);
+      swipeTriggeredRef.current = true;
+    }
+  };
+
+  const handleOverlayClick = (e) => {
+    if (!swipeTriggeredRef.current) {
+      setFullscreenImage(null);
+    }
+    // Don't immediately reset swipeTriggered here, let it protect against ghost clicks.
+    // It will be reset on the next touchStart anyway.
+  };
+
+  if (!images || images.length === 0 || !images[currentIndex]) {
+    // Failsafe in case of bad data
+    return (
+      <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+         <button className="close-lightbox-btn">×</button>
+         <p style={{ color: 'white', marginTop: 'auto', marginBottom: 'auto' }}>Image preview not available.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div 
+      className="lightbox-overlay fade-in" 
+      onClick={handleOverlayClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <button className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
+      
+      {images.length > 1 && currentIndex > 0 && (
+        <button className="lightbox-nav-btn prev" onClick={handlePrev}>‹</button>
+      )}
+      
+      <img 
+        src={images[currentIndex]} 
+        alt="Fullscreen preview" 
+        className="lightbox-img" 
+        onClick={e => e.stopPropagation()} 
+        onError={(e) => {
+          e.target.onerror = null;
+          e.target.style.display = 'none';
+          e.target.insertAdjacentHTML('afterend', '<p style="color:white; z-index: 10001;">Failed to load image format.</p>');
+        }}
+      />
+      
+      {images.length > 1 && currentIndex < images.length - 1 && (
+        <button className="lightbox-nav-btn next" onClick={handleNext}>›</button>
+      )}
+
+      {images.length > 1 && (
+        <div className="lightbox-counter" onClick={e => e.stopPropagation()}>
+          {currentIndex + 1} / {images.length}
+        </div>
+      )}
+    </div>
+  );
+};
 
 function App() {
   const [user, setUser] = useState(null);
@@ -2005,10 +2129,10 @@ function App() {
 
       {/* Fullscreen Image Lightbox */}
       {fullscreenImage && (
-        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
-          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
-          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
-        </div>
+        <LightboxViewer 
+          fullscreenImage={fullscreenImage} 
+          setFullscreenImage={setFullscreenImage} 
+        />
       )}
       {showUpdateNotification && (
         <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10001 }}>
@@ -2022,10 +2146,10 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li style={{ marginBottom: '8px' }}><strong>Parallel Image Uploads:</strong> Background uploads are now parallelized, completely removing the long "Finalizing" wait time.</li>
-                <li style={{ marginBottom: '8px' }}><strong>Image Edit Fix:</strong> Properly removes old images from the database when replacing or deleting images during order edits.</li>
-                <li style={{ marginBottom: '8px' }}><strong>Calendar Usernames:</strong> Customers' usernames are now visible next to their names in the calendar view.</li>
-                <li><strong>Mobile Loading Screen:</strong> Facebook-style shimmer effect skeleton screens adapted perfectly for mobile views.</li>
+                <li style={{ marginBottom: '8px' }}><strong>Multi-Screenshot Gallery:</strong> You can now attach multiple uncompressed screenshots to an order instead of just one!</li>
+                <li style={{ marginBottom: '8px' }}><strong>Swipeable Fullscreen Lightbox:</strong> The image preview modal is now a fully interactive gallery. You can swipe left/right to navigate between multiple images.</li>
+                <li style={{ marginBottom: '8px' }}><strong>iOS Safari Fixes:</strong> Fixed the "Magic Paste" button requiring a double-tap on iPhones, and resolved the "ghost click" bug that instantly closed the image lightbox.</li>
+                <li><strong>Detailed Upload Progress:</strong> Global image upload toasts now show precise byte tracking (e.g., "Uploading 2.0MB").</li>
               </ul>
             </div>
 
@@ -2679,7 +2803,23 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                                 <span className="detail-label">📝 Notes:</span> {o.notes}
                               </div>
                             )}
-                            {o.referenceImage && (
+                            {(o.screenshots && o.screenshots.length > 0) ? (
+                              <div className="detail-row mt-10" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                                <span className="detail-label" style={{ width: 'auto', marginBottom: '8px' }}>Screenshots & References:</span>
+                                <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', maxWidth: '100%', paddingBottom: '8px' }}>
+                                  {o.screenshots.map((url, idx) => (
+                                    <img
+                                      key={idx}
+                                      src={url}
+                                      alt={`Screenshot ${idx + 1}`}
+                                      className="reference-preview"
+                                      onClick={(e) => { e.stopPropagation(); setFullscreenImage({ images: o.screenshots, currentIndex: idx }); }}
+                                      style={{ cursor: 'pointer', flexShrink: 0, height: '120px', width: 'auto', borderRadius: '8px', border: '1px solid #e5e7eb' }}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            ) : o.referenceImage && (
                               <div className="detail-row mt-10" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                                 <span className="detail-label" style={{ width: 'auto' }}>Client Reference Image:</span>
                                 <img
@@ -2777,10 +2917,10 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
 
       {/* Fullscreen Image Lightbox */}
       {fullscreenImage && (
-        <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
-          <button className="close-lightbox-btn" onClick={() => setFullscreenImage(null)}>×</button>
-          <img src={fullscreenImage} alt="Fullscreen preview" className="lightbox-img" onClick={e => e.stopPropagation()} />
-        </div>
+        <LightboxViewer 
+          fullscreenImage={fullscreenImage} 
+          setFullscreenImage={setFullscreenImage} 
+        />
       )}
     </div>
   );
@@ -3163,11 +3303,8 @@ const createDefaultForm = () => {
     total: '',
     message: '',
     deliveryDate: todayStr,
-    preferredTime: '',
-    notes: '',
     deliveryFee: '',
-    referenceImageFile: null,
-    referenceImagePreview: null
+    formScreenshots: []
   };
 };
 
@@ -3207,9 +3344,7 @@ const uploadToCloudinaryWithProgress = (file, onProgress) => {
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {
-        // Cap data transfer at 95% to allow for server processing/finalizing
-        const percentComplete = (e.loaded / e.total) * 95;
-        if (onProgress) onProgress(percentComplete);
+        if (onProgress) onProgress(e.loaded, e.total);
       }
     };
 
@@ -3299,8 +3434,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         items: editingOrder.items?.map(item => 
           typeof item === 'string' ? { name: item, details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null } : { ...item, isCustomized: item.isCustomized || false, referenceImagePreview: item.referenceImage || null, referenceImageFile: null }
         ) || [{ name: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }],
-        referenceImageFile: null,
-        referenceImagePreview: editingOrder.referenceImage || null
+        formScreenshots: (editingOrder.screenshots || (editingOrder.referenceImage ? [editingOrder.referenceImage] : [])).map(url => ({ file: null, url }))
       });
     } else {
       setFormData(createDefaultForm());
@@ -3831,29 +3965,45 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     }
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
+  const handleScreenshotsUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length > 0) {
       setIsProcessingImage(true);
       try {
+        const newScreenshots = [];
         const options = {
-          maxSizeMB: 0.5,
-          maxWidthOrHeight: 1920,
+          maxSizeMB: 5,
+          maxWidthOrHeight: 2500,
           useWebWorker: true,
         };
-        const compressedFile = await imageCompression(file, options);
-        const previewUrl = URL.createObjectURL(compressedFile);
-        // Fix: use functional updater so we merge onto the LATEST formData,
-        // not the stale snapshot captured when the handler was created.
-        // Without this, all form fields filled AFTER clicking the file picker
-        // would be lost once compression finishes.
-        setFormData(prev => ({ ...prev, referenceImageFile: compressedFile, referenceImagePreview: previewUrl }));
+        for (const file of files) {
+          // SAFETY NET: If file is > 5MB, compress it. Otherwise keep raw to preserve tiny text.
+          let finalFile = file;
+          if (file.size > 5 * 1024 * 1024) {
+             finalFile = await imageCompression(file, options);
+          }
+          const previewUrl = URL.createObjectURL(finalFile);
+          newScreenshots.push({ file: finalFile, url: previewUrl });
+        }
+        
+        setFormData(prev => ({ 
+          ...prev, 
+          formScreenshots: [...(prev.formScreenshots || []), ...newScreenshots]
+        }));
       } catch (error) {
-        console.error('Error compressing image:', error);
+        console.error('Error processing screenshots:', error);
       } finally {
         setIsProcessingImage(false);
       }
     }
+  };
+
+  const removeScreenshot = (index) => {
+    setFormData(prev => {
+      const newScreenshots = [...(prev.formScreenshots || [])];
+      newScreenshots.splice(index, 1);
+      return { ...prev, formScreenshots: newScreenshots };
+    });
   };
 
   const handleSubmit = (e) => {
@@ -3952,8 +4102,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     isSubmittingRef.current = true;
     
     // Capture data immediately
-    const { referenceImageFile, ...orderData } = formData;
-    if (referenceImageFile) orderData.referenceImage = null;
+    // Capture data immediately
+    const { formScreenshots, ...orderData } = formData;
     
     // Also extract file objects from items to prevent them from being saved to Firestore
     const itemFiles = formData.items.map(it => it.referenceImageFile);
@@ -3997,64 +4147,100 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         const docId = await savePromise;
         if (!docId) return;
 
-        // Background Image Upload Logic
-
         // Background Image Upload Logic (Parallelized to prevent long "Finalizing" waits)
-        let totalUploads = (referenceImageFile ? 1 : 0) + itemFiles.filter(f => f).length;
-        if (totalUploads === 0) return;
+        const uploadQueue = [];
+        
+        // Add screenshots to queue if they are NEW files
+        const existingScreenshots = [];
+        (formScreenshots || []).forEach((shot, index) => {
+          if (shot.file) {
+            uploadQueue.push({ file: shot.file, type: 'screenshot', index });
+          } else if (shot.url) {
+            existingScreenshots.push(shot.url); // Preserve already uploaded ones
+          }
+        });
+
+        itemFiles.forEach((file, index) => {
+          if (file) uploadQueue.push({ file, type: 'item', index });
+        });
+
+        const totalUploads = uploadQueue.length;
+        
+        let updates = {};
+        if (existingScreenshots.length > 0 || (isEditing && (formScreenshots || []).length === 0)) {
+           // Ensure we update firestore with the retained/deleted URLs even if there are no new uploads
+           updates.screenshots = existingScreenshots;
+        }
+
+        if (totalUploads === 0) {
+           if (Object.keys(updates).length > 0) {
+               await onUpdate(docId, updates);
+           }
+           return;
+        }
 
         if (isEditing) {
           onUpdate(docId, { isUploadingImage: true });
         }
 
-        setGlobalUploadLabel(`Uploading ${totalUploads} photo${totalUploads > 1 ? 's' : ''} in background...`);
-        setGlobalUploadProgress(10); // Start progress
-
-        let completedUploads = 0;
-        const uploadPromises = [];
-
-        // Global Image Upload
-        if (referenceImageFile) {
-          uploadPromises.push(
-            uploadToCloudinaryWithProgress(referenceImageFile, () => {})
-              .then(url => {
-                completedUploads++;
-                setGlobalUploadProgress(10 + (completedUploads / totalUploads) * 80);
-                return { type: 'main', url };
-              })
-          );
-        }
-
-        // Per-item Image Uploads
-        itemFiles.forEach((file, index) => {
-          if (file) {
-            uploadPromises.push(
-              uploadToCloudinaryWithProgress(file, () => {})
-                .then(url => {
-                  completedUploads++;
-                  setGlobalUploadProgress(10 + (completedUploads / totalUploads) * 80);
-                  return { type: 'item', index, url };
-                })
-            );
+        const progressTracker = new Array(totalUploads).fill({ loaded: 0, total: 0 });
+        
+        const handleProgress = (idx, loaded, total) => {
+          progressTracker[idx] = { loaded, total };
+          const overallLoaded = progressTracker.reduce((acc, curr) => acc + curr.loaded, 0);
+          const overallTotal = progressTracker.reduce((acc, curr) => acc + curr.total, 0);
+          
+          if (overallTotal > 0) {
+            const percent = (overallLoaded / overallTotal) * 95; // Cap at 95% until finalized
+            setGlobalUploadProgress(percent);
+            
+            const totalMB = (overallTotal / (1024 * 1024)).toFixed(1);
+            const leftBytes = overallTotal - overallLoaded;
+            
+            let leftStr = '';
+            if (leftBytes > 1024 * 1024) {
+               leftStr = `${(leftBytes / (1024 * 1024)).toFixed(1)}MB left`;
+            } else {
+               leftStr = `${(leftBytes / 1024).toFixed(0)}KB left`;
+            }
+            
+            // Format will look like: Uploading 2.0MB • 50KB left • 85%
+            setGlobalUploadLabel(`Uploading ${totalMB}MB • ${leftStr} •`);
           }
-        });
+        };
+
+        setGlobalUploadLabel(`Preparing ${totalUploads} file${totalUploads > 1 ? 's' : ''}...`);
+        setGlobalUploadProgress(2); 
+
+        const uploadPromises = uploadQueue.map((item, idx) => 
+          uploadToCloudinaryWithProgress(item.file, (loaded, total) => handleProgress(idx, loaded, total))
+            .then(url => {
+               // Force 100% for this file when done to sync byte counters
+               const finalTotal = progressTracker[idx]?.total || 1;
+               handleProgress(idx, finalTotal, finalTotal);
+               return { ...item, url };
+            })
+        );
 
         // Wait for all uploads to complete simultaneously
         const results = await Promise.all(uploadPromises);
 
-        let updates = {};
         const updatedItems = [...orderData.items];
         let hasItemUploads = false;
 
+        // Start with the existing ones retained from edit
+        const finalScreenshots = [...existingScreenshots];
+
         results.forEach(res => {
-          if (res.type === 'main') {
-            updates.referenceImage = res.url;
+          if (res.type === 'screenshot') {
+            finalScreenshots.push(res.url);
           } else if (res.type === 'item') {
             updatedItems[res.index].referenceImage = res.url;
             hasItemUploads = true;
           }
         });
 
+        if (finalScreenshots.length > 0) updates.screenshots = finalScreenshots;
         if (hasItemUploads) updates.items = updatedItems;
 
         if (Object.keys(updates).length > 0) {
@@ -4100,7 +4286,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
                     alert('Could not read clipboard. Please long-press and paste manually in the box.');
                   }
                 }}
-                className="copy-blank-form-btn"
+                className="copy-blank-form-btn magic-paste-btn"
                 style={{
                   background: '#fdf4ff',
                   color: '#be185d',
@@ -4115,14 +4301,6 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
                   gap: '6px',
                   transition: 'all 0.3s ease',
                   boxShadow: '0 2px 8px rgba(244, 114, 182, 0.1)'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.background = '#fbcfe8';
-                  e.target.style.transform = 'scale(1.03)';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.background = '#fdf4ff';
-                  e.target.style.transform = 'scale(1)';
                 }}
               >
                 📥 Paste
@@ -4169,7 +4347,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                 navigator.clipboard.writeText(blankForm);
                 if (triggerToast) triggerToast('Blank Form Copied! 📋✨');
               }}
-              className="copy-blank-form-btn"
+              className="copy-blank-form-btn magic-paste-btn"
               style={{
                 background: '#fdf4ff',
                 color: '#be185d',
@@ -4184,14 +4362,6 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                 gap: '6px',
                 transition: 'all 0.3s ease',
                 boxShadow: '0 2px 8px rgba(244, 114, 182, 0.1)'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.background = '#fbcfe8';
-                e.target.style.transform = 'scale(1.03)';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background = '#fdf4ff';
-                e.target.style.transform = 'scale(1)';
               }}
             >
               📋 Copy Blank Form
@@ -4560,31 +4730,48 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
         </section>
 
         <section className="form-section">
-          <h4>📸 Reference Image (Optional)</h4>
+          <h4>📸 Screenshots & References (Optional)</h4>
           <div className="image-upload-zone">
-            {editingOrder?.isUploadingImage && !formData.referenceImageFile ? (
+            {editingOrder?.isUploadingImage && (!formData.formScreenshots || formData.formScreenshots.length === 0) ? (
               <div style={{ textAlign: 'center', padding: '24px 20px', color: '#be185d', background: '#fdf4ff', borderRadius: '12px', border: '1px dashed #fbcfe8' }}>
                 <span className="spinner-mini" style={{ display: 'inline-block', marginBottom: '8px', transform: 'scale(1.5)' }}></span>
                 <p style={{ margin: 0, fontWeight: '700', fontSize: '0.9rem' }}>Uploading Image...</p>
               </div>
-            ) : formData.referenceImagePreview ? (
-              <div className="image-preview-container">
-                <img src={formData.referenceImagePreview} alt="Reference" className="reference-preview" />
-                <button type="button" className="remove-image-btn" onClick={() => setFormData({ ...formData, referenceImage: null, referenceImageFile: null, referenceImagePreview: null })}>Remove Image</button>
-              </div>
             ) : (
-              <div className="custom-file-wrapper">
-                <label className="custom-file-label">
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden-file-input" />
-                  <span>📸 Click to Choose Reference Image</span>
-                </label>
-
-              </div>
+              <>
+                {(formData.formScreenshots && formData.formScreenshots.length > 0) && (
+                  <div className="screenshot-gallery" style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '10px', marginBottom: '15px' }}>
+                    {formData.formScreenshots.map((shot, idx) => (
+                      <div key={idx} style={{ position: 'relative', flexShrink: 0 }}>
+                        <img 
+                          src={shot.url} 
+                          alt={`Screenshot ${idx + 1}`} 
+                          style={{ height: '100px', width: '80px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #e5e7eb', cursor: 'pointer' }}
+                          onClick={() => setFullscreenImage({ images: formData.formScreenshots.map(s => s.url), currentIndex: idx })}
+                        />
+                        <button 
+                          type="button" 
+                          onClick={(e) => { e.stopPropagation(); removeScreenshot(idx); }}
+                          style={{ position: 'absolute', top: '-6px', right: '-6px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '50%', width: '22px', height: '22px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+                        >✕</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <div className="custom-file-wrapper">
+                  <label className="custom-file-label">
+                    <input type="file" accept="image/*" multiple onChange={handleScreenshotsUpload} className="hidden-file-input" />
+                    <span>📸 Add Screenshots/References</span>
+                  </label>
+                </div>
+              </>
             )}
+
             {isProcessingImage && (
               <div className="processing-indicator" style={{ marginTop: '12px' }}>
                 <span className="spinner-mini"></span>
-                <span>Optimizing Reference Photo...</span>
+                <span>Processing Screenshots...</span>
               </div>
             )}
           </div>
@@ -5577,18 +5764,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Parallel Uploads & UI Enhancements)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Multi-Screenshots & Swipeable UI)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Parallel Image Uploads:</strong> Background uploads are now parallelized, removing long wait times.</li>
-                <li><strong>Image Edit Cleanup:</strong> Properly updates the database to wipe old images when replaced or deleted.</li>
-                <li><strong>Magic Paste Button:</strong> Added a 1-click 'Paste' button to easily fill forms from clipboard.</li>
-                <li><strong>Mobile Loader:</strong> Shimmering loading screens mimic modern Facebook/mobile feeds.</li>
-                <li><strong>Calendar Context:</strong> Customer usernames are now visibly appended in the interactive calendar cells.</li>
+                <li><strong>Multi-Screenshot Gallery:</strong> Attach multiple raw, uncompressed screenshots.</li>
+                <li><strong>Swipeable Lightbox:</strong> Interactive gallery modal with swipe navigation.</li>
+                <li><strong>Safari Fixes:</strong> Removed double-tap glitch on Magic Paste and ghost clicks.</li>
+                <li><strong>Detailed Uploads:</strong> Precise byte-tracking in upload progress toasts.</li>
               </ul>
             </div>
 

@@ -6,6 +6,17 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.7 (iOS Dynamic Island UI Patch & Multi-Screenshots)
+*   **Release Date:** June 10, 2026
+*   **Key Changes:**
+    *   **Multiple Screenshot Gallery:** Replaced the single "Reference Image" at the bottom of the Order Form with a Multi-Screenshot Upload gallery. Users can now upload raw, high-quality chat screenshots or multiple references, which are beautifully displayed in the Order Details modal and Calendar view.
+    *   **Detailed Upload Progress:** Upgraded the global image upload toast to show OneDrive-style precise byte tracking (e.g., "Uploading 2.0MB • 50KB left").
+    *   **Swipeable Fullscreen Lightbox:** The image preview modal is now a fully interactive gallery. Users can navigate through multiple screenshots using on-screen arrows or by swiping left/right on mobile devices.
+    *   **iOS Safari Bug Fixes:** Resolved an issue where the "Magic Paste" button required a double-tap on iPhones by removing conflicting hover events. Also implemented a `useRef` protection system to prevent the iOS "ghost click" bug from instantly closing the image lightbox after swiping.
+    *   **Dynamic Island Safe Area:** Added `env(safe-area-inset-top)` CSS padding to the global background upload bar and toast notifications to prevent the iOS Dynamic Island/Notch from covering them.
+
+---
+
 ### 🏷️ Solyminx App v1.0.6 (Parallel Uploads, Image Edit Fix & UI Enhancements)
 *   **Release Date:** June 7, 2026
 *   **Key Changes:**
@@ -129,6 +140,8 @@ Welcome to the official version history and release log for the **Solyminx Flora
 > Since this is the initial production launch, all current core, platform, and layout optimizations are consolidated together under the **v1.0.0** package.
 > 
 > Starting from the next development milestone, all future modifications should be logged incrementally in their own dedicated version sections (e.g., **`v1.0.1`**, **`v1.0.2`**, **`v1.0.3`**) at the top of this changelog to easily track exactly what changed step-by-step.
+>
+> **CRITICAL AI INSTRUCTION:** For EVERY new version update, you MUST update the `currentAppVersion` constant in `App.js` to match the new version number (e.g., `"1.0.7"`). This is required to trigger the one-time "What's New" splash screen modal for users when they open the app after an update.
 
 ---
 
