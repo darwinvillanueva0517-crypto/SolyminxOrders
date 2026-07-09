@@ -1975,6 +1975,9 @@ function App() {
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
         </button>
+        <button className={getButtonClass('catalog')} onClick={() => setActiveTab('catalog')}>
+          <span>🌸</span> Catalog
+        </button>
 
         <button className={`${getButtonClass('settings')} settings-nav`} onClick={() => setActiveTab('settings')} style={{ marginTop: 'auto' }}>
           <span>⚙️</span> Settings
@@ -2056,6 +2059,15 @@ function App() {
             setSavings={updateSavings}
             addExpense={addExpense}
             deleteExpense={deleteExpense}
+            triggerConfirm={triggerConfirm}
+          />
+        )}
+
+        {activeTab === 'catalog' && (
+          <CatalogManager 
+            setGlobalUploadLabel={setGlobalUploadLabel} 
+            setGlobalUploadProgress={setGlobalUploadProgress} 
+            triggerToast={triggerToast} 
             triggerConfirm={triggerConfirm}
           />
         )}
@@ -5441,6 +5453,270 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
                 </div>
               ))
             )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, triggerToast, triggerConfirm }) {
+  const [bouquets, setBouquets] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [mainFlowers, setMainFlowers] = useState('');
+  const [fillers, setFillers] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [existingImage, setExistingImage] = useState(null);
+  
+  const [isUploading, setIsUploading] = useState(false);
+
+  const hardcodedBouquets = [
+    { name: 'Soft Thumbelina Bouquet', price: '₱700', image: '/images/Soft Thumbelina Bouquet (1).jfif', mainFlowers: ['1 Stem Stargazer Lily', '1 Pink Gerbera', '1 Pink Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Gypsophila', 'Chamomile'] },
+    { name: 'Soft Thumbelina Bouquet', price: '₱800', image: '/images/Soft Thumbelina bouquet (2).jfif', mainFlowers: ['1 Stem Stargazer Lily', '3 Pink China Rose'], fillers: ['Green Button Chrysanthemums', 'Pink Daisy Chrysanthemums', 'Snapdragon', 'Eucalyptus'] },
+    { name: 'Soft Thumbelina Bouquet', price: '₱1,300', image: '/images/Soft Thumbelina bouquet (3).jfif', mainFlowers: ['1 Stem Double Petal Stargazer Lily', '3 Pink Gerbera', '2 Pink Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Green Button Chrysanthemum', 'Chamomile', 'Gypsophila', 'Snapdragon'] },
+    { name: 'Soft Thumbelina Bouquet', price: '₱1,500', image: '/images/Soft Thumbelina Bouquet (4).jfif', mainFlowers: ['1 Stem Double Petal Stargazer Lily', '3 Pink Rose', '3 Pink Carnation', '2 Pink Gerbera'], fillers: ['Green Button Chrysanthemum', 'Pink Daisy Chrysanthemum', 'Snapdragon', 'Chamomile'] },
+    { name: 'Veto Bouquet', price: '₱300', image: '/images/Veto (2.jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Chamomile'] },
+    { name: 'Veto Bouquet', price: '₱400', image: '/images/Veto (1).jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Aster', 'Eucalyptus'] },
+    { name: 'Veto Bouquet', price: '₱600', image: '/images/Veto (3.jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Gypsophila', 'Goldenrod'] },
+    { name: 'Veto Bouquet', price: '₱1,000', image: '/images/Veto (4).jfif', mainFlowers: ['8 pcs Sunflower'], fillers: ['Aster', 'Golden Rod'] },
+    { name: 'Munchkin Bouquet', price: '₱350', image: '/images/Munchkin Bouquet (1).jfif', mainFlowers: ['1 Pc Pink China Rose', 'Pompom Chrysanthemums'], fillers: ['Gypsophila', 'Chamomile'] },
+    { name: 'Munchkin Bouquet', price: '₱500', image: '/images/Munchkin bouquet (2).jfif', mainFlowers: ['5 Pcs China Rose'], fillers: ['Aster', 'Alstroemeria'] },
+    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (3).jfif', mainFlowers: ['5 pcs China Rose'], fillers: ['Gypsophila'] },
+    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (7).jfif', mainFlowers: ['5 Pcs Blue China Rose'], fillers: ['Snapdragon', 'Aster'] },
+    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (8).jfif', mainFlowers: ['5pcs Red China Rose'], fillers: ['Chamomile', 'Snapdragon'] },
+    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (9).jfif', mainFlowers: ['3 Pcs Pink China Rose', '2 Pc White China Rose'], fillers: ['Eucalyptus', 'Pink Daisy Chrysanthemums'] },
+    { name: 'Munchkin Bouquet', price: '₱1,200', image: '/images/Munchkin bouquet (4).jfif', mainFlowers: ['3 Pcs Pink China Rose', '3 Pcs Red China Rose', '3 Pcs Carnation'], fillers: ['Chamomile', 'Eucalyptus', 'Gypsophila', 'Snapdragon'] },
+    { name: 'Munchkin Bouquet', price: '₱1,500', image: '/images/Munchkin Bouquet (5).jfif', mainFlowers: ['24 pcs Local Rose', '10 Pcs Carnation'], fillers: ['Gypsophila'] },
+    { name: 'Munchkin Bouquet', price: '₱1,500', image: '/images/Munchkin Bouquet (6).jfif', mainFlowers: ['6 pcs China Rose'], fillers: ['Chamomile', 'Green button Chrysanthemums', 'Eucalyptus', 'Snapdragon'] },
+    { name: 'Mallows Bouquet', price: '₱500', image: '/images/Mallows bouquet (1).jfif', mainFlowers: ['10 pcs Gerbera'], fillers: ['Aster'] },
+    { name: 'Mallows Bouquet', price: '₱599', image: '/images/Mallows Bouquet (2).jfif', mainFlowers: ['10 pcs Gerbera', 'Pompom Chrysanthemums', 'Cluster Carnation'], fillers: ['Aster'] },
+    { name: 'Mallows Bouquet', price: '₱1,500', image: '/images/Mallows Bouquet (3).jfif', mainFlowers: ['10 pcs Gerbera', '3 pcs Tulips'], fillers: ['Eucalyptus'] },
+    { name: 'Matcha Bouquet', price: '₱150 - ₱350', image: '/images/Macha Bouquet (1).jfif', mainFlowers: ['10 pcs Bills (₱150) with 1 fresh sunflower', '15 pcs Bills (₱200) with 1 fresh sunflower', '20 pcs Bills (₱250) with 1 fresh sunflower', '25 pcs Bills (₱300) with 1 fresh sunflower', '30 pcs Bills (₱350) with 1 fresh sunflower'], fillers: ['Matching Matcha Wrap', 'Greenery'] },
+    { name: 'Mochi Bouquet', price: '₱250', image: '/images/Mochi Bouquet (1).jfif', mainFlowers: ['2 Pcs Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Aster'] },
+    { name: 'Mochi Bouquet', price: '₱199', image: '/images/Mochi Bouquet (2).jfif', mainFlowers: ['2 Pcs Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Chamomile'] },
+    { name: 'Mochi Bouquet', price: '₱500', image: '/images/Mochi Bouquet (3).jfif', mainFlowers: ['10 Pcs Carnation'], fillers: ['Snapdragon', 'Chamomile'] },
+    { name: 'Mochi Bouquet', price: '₱699', image: '/images/Mochi Bouquet (4).jfif', mainFlowers: ['10 Pcs Carnation', 'Pompom Chrysanthemum'], fillers: ['Alstroemeria'] },
+    { name: 'Mochi Bouquet', price: '₱799', image: '/images/Mochi Bouquet (5).jfif', mainFlowers: ['10 Pcs Carnation', '1 Tulip'], fillers: ['Aster'] },
+    { name: 'Mochi Bouquet', price: '₱999', image: '/images/Mochi bouquet (6).jfif', mainFlowers: ['carnation', 'pompom chrysanthemums'], fillers: ['chamomile'] },
+    { name: 'Nala Bouquet', price: '₱999', image: '/images/Nala bouquet.jfif', mainFlowers: ['Lisianthus', 'pompom chrysanthemums'], fillers: ['chamomile'] },
+    { name: 'Nala Bouquet', price: '₱1,500', image: '/images/Nala Bouquet (2).jfif', mainFlowers: ['7 Stems Lisianthus'], fillers: ['Chrysanthemums', 'Misty'] },
+    { name: 'Nami Bouquet', price: '₱1,100', image: '/images/Nami Bouquet (1).jfif', mainFlowers: ['1 Stem Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums', 'Green button Chrysanthemums', 'Chamomile'] },
+    { name: 'Nami Bouquet', price: '₱1,500', image: '/images/Nami Bouquet (2).jfif', mainFlowers: ['1 Stem Double Petal Stargazer lily', '3 Pcs Gerbera', 'Cluster Carnation', 'Pompom Chrysanthemums'], fillers: ['aster'] },
+    { name: 'Nami Bouquet', price: '₱700', image: '/images/Nami Bouquet (3).jfif', mainFlowers: ['2 buds Double petal stargazer lily'], fillers: ['Pompom Chrysanthemum'] },
+    { name: 'Nami Bouquet', price: '₱600', image: '/images/Nami Bouquet (4).jfif', mainFlowers: ['2 buds Single petal stargazer lily'], fillers: ['Pink Daisy Chrysanthemum'] },
+    { name: 'Nami Bouquet', price: '₱700', image: '/images/Nami Bouquet (5).jfif', mainFlowers: ['1 Stem Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums'] },
+    { name: 'Nami Bouquet', price: '₱400', image: '/images/Nami Bouquet (6).jfif', mainFlowers: ['1 bud Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums'] },
+    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami Bouquet (7).jfif', mainFlowers: ['1 bud Double petal Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums', 'Aster'] },
+    { name: 'Spring Thumbelina Bouquet', price: '₱1,200', image: '/images/Spring Thumbelina bouquet (1).jfif', mainFlowers: ['5 Pcs Sunflower', '5 Pcs Pink Gerbera', '1 Stem Stargazer Lily'], fillers: ['Yellow Button Chrysanthemums', 'Yellow Malaysian Chrysanthemums', 'Chamomile', 'Alstroemeria'] },
+    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami bouquet (8).jfif', mainFlowers: ['Double petal lily'], fillers: ['Chrysanthemums', 'Aster'] },
+    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami bouquet (9).jfif', mainFlowers: ['1 bud stargazer lily', 'Lisianthus'], fillers: ['Gypsophila'] },
+    { name: 'Mochi Bouquet', price: '₱1,500', image: '/images/Mochi bouquet (7).jfif', mainFlowers: ['Lisianthus', 'Carnation'], fillers: ['Statice', 'Gypsophila', 'Cluster Carnation'] },
+    { name: 'Mochi Bouquet', price: '₱1,000', image: '/images/Mochi bouquet (8).jfif', mainFlowers: ['Carnation blue', 'Sunlight blue'], fillers: ['Chamomile'] },
+    { name: 'Solace Bouquet', price: '₱1,000', image: '/images/Solace  Bouquet (1).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila', 'Aster'] },
+    { name: 'Solace Bouquet', price: '₱600', image: '/images/Solace  Bouquet (2).jfif', mainFlowers: ['Tulip'], fillers: [] },
+    { name: 'Solace Bouquet', price: '₱1,000', image: '/images/Solace  Bouquet (3).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila'] },
+    { name: 'Solace Bouquet', price: '₱1,800', image: '/images/Solace  Bouquet (4).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila'] },
+    { name: 'Solace Bouquet', price: '₱750', image: '/images/Solace  Bouquet (5).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila', 'Statice'] }
+  ];
+
+  const handleMigrate = async () => {
+    setIsUploading(true);
+    setGlobalUploadLabel("Migrating legacy bouquets...");
+    try {
+      for (let i = 0; i < hardcodedBouquets.length; i++) {
+        setGlobalUploadProgress((i / hardcodedBouquets.length) * 100);
+        await addDoc(collection(db, "bouquets"), {
+           ...hardcodedBouquets[i],
+           createdAt: new Date(Date.now() - i * 1000).toISOString()
+        });
+      }
+      triggerToast("Migration complete! All legacy flowers added.");
+    } catch(e) {
+      console.error(e);
+      triggerToast("Error migrating flowers.");
+    }
+    setIsUploading(false);
+    setGlobalUploadProgress(null);
+  };
+
+  useEffect(() => {
+    const q = query(collection(db, "bouquets"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setBouquets(data);
+    });
+    return () => unsub();
+  }, []);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setName('');
+    setPrice('');
+    setMainFlowers('');
+    setFillers('');
+    setImageFile(null);
+    setImagePreview(null);
+    setExistingImage(null);
+  };
+
+  const handleEdit = (b) => {
+    setEditingId(b.id);
+    setName(b.name);
+    setPrice(b.price);
+    setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
+    setFillers(b.fillers ? b.fillers.join(', ') : '');
+    setExistingImage(b.image);
+    setImageFile(null);
+    setImagePreview(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDelete = async (id) => {
+    triggerConfirm({
+      title: 'Delete Flower?',
+      message: 'This will remove the flower from the brochure catalog permanently.',
+      type: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteDoc(doc(db, "bouquets", id));
+          triggerToast("Flower deleted from brochure.");
+          if (editingId === id) resetForm();
+        } catch (e) {
+          console.error(e);
+          triggerToast("Error deleting flower.");
+        }
+      }
+    });
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!name || !price || (!imageFile && !existingImage)) {
+      triggerToast("Please provide name, price, and an image.");
+      return;
+    }
+    setIsUploading(true);
+    let finalImageUrl = existingImage;
+
+    try {
+      if (imageFile) {
+        setGlobalUploadLabel("Uploading flower image...");
+        finalImageUrl = await uploadToCloudinaryWithProgress(imageFile, (loaded, total) => {
+           const progress = (loaded / total) * 100;
+           setGlobalUploadProgress(progress);
+        });
+        setGlobalUploadProgress(100);
+      }
+      
+      setGlobalUploadLabel("Saving to database...");
+      const bouquetData = {
+        name,
+        price,
+        mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
+        fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
+        image: finalImageUrl,
+      };
+      
+      if (editingId) {
+        await updateDoc(doc(db, "bouquets", editingId), bouquetData);
+        triggerToast("Flower successfully updated!");
+      } else {
+        bouquetData.createdAt = new Date().toISOString();
+        await addDoc(collection(db, "bouquets"), bouquetData);
+        triggerToast("Flower successfully added to brochure!");
+      }
+      resetForm();
+    } catch (err) {
+      console.error(err);
+      triggerToast("Error saving flower.");
+    } finally {
+      setGlobalUploadProgress(null);
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <div className="fade-in settings-container-premium">
+      <div className="settings-main-header-premium">
+        <h1>Brochure Catalog</h1>
+        <p>Manage the flowers displayed in your brochure.</p>
+      </div>
+      
+      <div className="card mt-20">
+        <h3>{editingId ? 'Edit Flower' : 'Add New Flower'}</h3>
+        <form onSubmit={handleSave} className="form-grid mt-10">
+          <div className="input-group">
+            <label>Flower/Bouquet Name</label>
+            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Pink Tulip Bouquet" />
+          </div>
+          <div className="input-group">
+            <label>Price</label>
+            <input type="text" value={price} onChange={e => setPrice(e.target.value)} required placeholder="e.g. ₱500" />
+          </div>
+          <div className="input-group">
+            <label>Main Flowers (comma separated)</label>
+            <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
+          </div>
+          <div className="input-group">
+            <label>Fillers (comma separated)</label>
+            <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+          </div>
+          <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+            <label>Upload Image {editingId && '(Leave blank to keep existing)'}</label>
+            <input type="file" accept="image/*" onChange={handleImageChange} required={!editingId && !existingImage} />
+            {(imagePreview || existingImage) && (
+              <img src={imagePreview || existingImage} alt="preview" style={{ width: '150px', height: '150px', marginTop: '10px', borderRadius: '10px', objectFit: 'cover', border: '1px solid #e2e8f0' }} />
+            )}
+          </div>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '10px' }}>
+            <button type="submit" className="submit-btn primary" disabled={isUploading} style={{ flex: 1 }}>
+              {isUploading ? 'Saving...' : (editingId ? 'Update Flower' : 'Add to Brochure')}
+            </button>
+            {editingId && (
+              <button type="button" className="submit-btn secondary" onClick={resetForm} disabled={isUploading} style={{ flex: 1 }}>
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+
+      <div className="card mt-20">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3>Current Catalog</h3>
+          <button onClick={handleMigrate} className="submit-btn primary" disabled={isUploading} style={{ padding: '8px 16px', fontSize: '0.9rem', width: 'auto' }}>
+            Import 46 Legacy Flowers
+          </button>
+        </div>
+        {bouquets.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', marginTop: '15px' }}>No flowers added to the catalog yet.</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '15px', marginTop: '15px' }}>
+            {bouquets.map(b => (
+              <div key={b.id} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <img src={b.image} alt={b.name} style={{ width: '100%', height: '150px', objectFit: 'cover' }} />
+                <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                  <strong style={{ fontSize: '0.95rem' }}>{b.name}</strong>
+                  <span style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{b.price}</span>
+                  <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
+                    <button onClick={() => handleEdit(b)} style={{ flex: 1, padding: '6px', background: '#f1f5f9', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Edit</button>
+                    <button onClick={() => handleDelete(b.id)} style={{ flex: 1, padding: '6px', background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
