@@ -6,6 +6,17 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.0.8 (Catalog & Brochure Upgrade, Magic Paste Fix, Receipt Patch)
+*   **Release Date:** July 09, 2026
+*   **Key Changes:**
+    *   **Unified Catalog Management:** Redesigned the admin Catalog to feature interactive brochure-style cards, full drag-and-drop position reordering synced to Firebase, and an elegant preview modal.
+    *   **Fallback Numbering:** Added automatic fallback numbering ("No. X") to catalog and brochure cards lacking a specific variant number to ensure variants remain clearly identifiable.
+    *   **Magic Paste Fallback Parser:** Resolved an issue where the line-by-line backup parser ignored lines 5 and beyond. It now correctly captures the remaining lines as the card dedication message.
+    *   **Receipt Math Logic:** Corrected receipt totals ensuring Subtotal correctly reflects the sum of the items without subtracting delivery fees, and Total accurately combines Subtotal + Delivery Fee.
+    *   **Home Screen Layout:** Removed the experimental financial summary cards to restore the clean daily orders focus on the Home page.
+
+---
+
 ### 🏷️ Solyminx App v1.0.7 (iOS Dynamic Island UI Patch & Multi-Screenshots)
 *   **Release Date:** June 10, 2026
 *   **Key Changes:**

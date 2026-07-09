@@ -14,6 +14,15 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.0.8 (Catalog & Brochure Upgrade, Magic Paste Fix, Receipt Patch) - July 09, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Unified Catalog Management: Redesigned the admin Catalog to feature interactive brochure-style cards, full drag-and-drop position reordering synced to Firebase, and an elegant preview modal.
+ * - 🐛 [FIX] Fallback Numbering: Added automatic fallback numbering ("No. X") to catalog and brochure cards lacking a specific number to ensure variants remain clearly identifiable.
+ * - 🐛 [FIX] Magic Paste Fallback Parser: Resolved an issue where the line-by-line backup parser ignored line 5+; it now correctly captures those lines as the card dedication message.
+ * - 🐛 [FIX] Receipt Math Logic: Corrected receipt totals ensuring Subtotal correctly reflects the sum of the items, and Total correctly combines Subtotal + Delivery Fee.
+ * - 📉 [UPDATE] Home Screen Layout: Removed the experimental financial summary cards to restore the clean daily orders focus on the Home page.
+ *
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.5 (Terminal Statuses, Meet-up Detection & Form Update) - May 31, 2026
  * ----------------------------------------------------------------------------
  * - ✨ [NEW] Terminal Order Statuses: Added Canceled ❌, Did Not Reply 🔇, and Did Not Get 🚫 status options. Orders with these statuses are moved to History with unique color badges and can be reverted to Incoming at any time.
@@ -737,7 +746,7 @@ THANK YOU FOR YOUR ORDER!
             {parseFloat(order.deliveryFee) > 0 && (
               <div className="receipt-total-row">
                 <span>SUBTOTAL:</span>
-                <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
+                <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
               </div>
             )}
             {parseFloat(order.deliveryFee) > 0 && (
@@ -748,11 +757,11 @@ THANK YOU FOR YOUR ORDER!
             )}
             <div className="receipt-total-row grand-total">
               <span>TOTAL:</span>
-              <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
+              <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
               <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-              <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+              <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
               <span>BALANCE DUE:</span>
@@ -869,7 +878,7 @@ THANK YOU FOR YOUR ORDER!
               {parseFloat(order.deliveryFee) > 0 && (
                 <div className="receipt-total-row">
                   <span>SUBTOTAL:</span>
-                  <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
+                  <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
                 </div>
               )}
               {parseFloat(order.deliveryFee) > 0 && (
@@ -880,11 +889,11 @@ THANK YOU FOR YOUR ORDER!
               )}
               <div className="receipt-total-row grand-total">
                 <span>TOTAL:</span>
-                <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
+                <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
                 <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-                <span>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+                <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
                 <span>BALANCE DUE:</span>
@@ -1228,7 +1237,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -3855,6 +3864,14 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
           const parsedTime = parseResilientTime(lines[4]);
           if (parsedTime) parsed.preferredTime = parsedTime;
         }
+
+        // Line 5+ = card message
+        if (lines[5]) {
+          const msgLines = lines.slice(5).join(' ').trim();
+          if (msgLines && !msgLines.toLowerCase().includes('ako nalang')) {
+            parsed.message = msgLines;
+          }
+        }
       }
     }
 
@@ -5463,8 +5480,10 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
 function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, triggerToast, triggerConfirm }) {
   const [bouquets, setBouquets] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [selectedCatalogBouquet, setSelectedCatalogBouquet] = useState(null);
   
   const [name, setName] = useState('');
+  const [number, setNumber] = useState('');
   const [price, setPrice] = useState('');
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
@@ -5473,80 +5492,18 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
   const [existingImage, setExistingImage] = useState(null);
   
   const [isUploading, setIsUploading] = useState(false);
-
-  const hardcodedBouquets = [
-    { name: 'Soft Thumbelina Bouquet', price: '₱700', image: '/images/Soft Thumbelina Bouquet (1).jfif', mainFlowers: ['1 Stem Stargazer Lily', '1 Pink Gerbera', '1 Pink Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Gypsophila', 'Chamomile'] },
-    { name: 'Soft Thumbelina Bouquet', price: '₱800', image: '/images/Soft Thumbelina bouquet (2).jfif', mainFlowers: ['1 Stem Stargazer Lily', '3 Pink China Rose'], fillers: ['Green Button Chrysanthemums', 'Pink Daisy Chrysanthemums', 'Snapdragon', 'Eucalyptus'] },
-    { name: 'Soft Thumbelina Bouquet', price: '₱1,300', image: '/images/Soft Thumbelina bouquet (3).jfif', mainFlowers: ['1 Stem Double Petal Stargazer Lily', '3 Pink Gerbera', '2 Pink Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Green Button Chrysanthemum', 'Chamomile', 'Gypsophila', 'Snapdragon'] },
-    { name: 'Soft Thumbelina Bouquet', price: '₱1,500', image: '/images/Soft Thumbelina Bouquet (4).jfif', mainFlowers: ['1 Stem Double Petal Stargazer Lily', '3 Pink Rose', '3 Pink Carnation', '2 Pink Gerbera'], fillers: ['Green Button Chrysanthemum', 'Pink Daisy Chrysanthemum', 'Snapdragon', 'Chamomile'] },
-    { name: 'Veto Bouquet', price: '₱300', image: '/images/Veto (2.jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Chamomile'] },
-    { name: 'Veto Bouquet', price: '₱400', image: '/images/Veto (1).jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Aster', 'Eucalyptus'] },
-    { name: 'Veto Bouquet', price: '₱600', image: '/images/Veto (3.jfif', mainFlowers: ['3 pcs Sunflower'], fillers: ['Gypsophila', 'Goldenrod'] },
-    { name: 'Veto Bouquet', price: '₱1,000', image: '/images/Veto (4).jfif', mainFlowers: ['8 pcs Sunflower'], fillers: ['Aster', 'Golden Rod'] },
-    { name: 'Munchkin Bouquet', price: '₱350', image: '/images/Munchkin Bouquet (1).jfif', mainFlowers: ['1 Pc Pink China Rose', 'Pompom Chrysanthemums'], fillers: ['Gypsophila', 'Chamomile'] },
-    { name: 'Munchkin Bouquet', price: '₱500', image: '/images/Munchkin bouquet (2).jfif', mainFlowers: ['5 Pcs China Rose'], fillers: ['Aster', 'Alstroemeria'] },
-    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (3).jfif', mainFlowers: ['5 pcs China Rose'], fillers: ['Gypsophila'] },
-    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (7).jfif', mainFlowers: ['5 Pcs Blue China Rose'], fillers: ['Snapdragon', 'Aster'] },
-    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (8).jfif', mainFlowers: ['5pcs Red China Rose'], fillers: ['Chamomile', 'Snapdragon'] },
-    { name: 'Munchkin Bouquet', price: '₱600', image: '/images/Munchkin Bouquet (9).jfif', mainFlowers: ['3 Pcs Pink China Rose', '2 Pc White China Rose'], fillers: ['Eucalyptus', 'Pink Daisy Chrysanthemums'] },
-    { name: 'Munchkin Bouquet', price: '₱1,200', image: '/images/Munchkin bouquet (4).jfif', mainFlowers: ['3 Pcs Pink China Rose', '3 Pcs Red China Rose', '3 Pcs Carnation'], fillers: ['Chamomile', 'Eucalyptus', 'Gypsophila', 'Snapdragon'] },
-    { name: 'Munchkin Bouquet', price: '₱1,500', image: '/images/Munchkin Bouquet (5).jfif', mainFlowers: ['24 pcs Local Rose', '10 Pcs Carnation'], fillers: ['Gypsophila'] },
-    { name: 'Munchkin Bouquet', price: '₱1,500', image: '/images/Munchkin Bouquet (6).jfif', mainFlowers: ['6 pcs China Rose'], fillers: ['Chamomile', 'Green button Chrysanthemums', 'Eucalyptus', 'Snapdragon'] },
-    { name: 'Mallows Bouquet', price: '₱500', image: '/images/Mallows bouquet (1).jfif', mainFlowers: ['10 pcs Gerbera'], fillers: ['Aster'] },
-    { name: 'Mallows Bouquet', price: '₱599', image: '/images/Mallows Bouquet (2).jfif', mainFlowers: ['10 pcs Gerbera', 'Pompom Chrysanthemums', 'Cluster Carnation'], fillers: ['Aster'] },
-    { name: 'Mallows Bouquet', price: '₱1,500', image: '/images/Mallows Bouquet (3).jfif', mainFlowers: ['10 pcs Gerbera', '3 pcs Tulips'], fillers: ['Eucalyptus'] },
-    { name: 'Matcha Bouquet', price: '₱150 - ₱350', image: '/images/Macha Bouquet (1).jfif', mainFlowers: ['10 pcs Bills (₱150) with 1 fresh sunflower', '15 pcs Bills (₱200) with 1 fresh sunflower', '20 pcs Bills (₱250) with 1 fresh sunflower', '25 pcs Bills (₱300) with 1 fresh sunflower', '30 pcs Bills (₱350) with 1 fresh sunflower'], fillers: ['Matching Matcha Wrap', 'Greenery'] },
-    { name: 'Mochi Bouquet', price: '₱250', image: '/images/Mochi Bouquet (1).jfif', mainFlowers: ['2 Pcs Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Aster'] },
-    { name: 'Mochi Bouquet', price: '₱199', image: '/images/Mochi Bouquet (2).jfif', mainFlowers: ['2 Pcs Carnation'], fillers: ['Pink Daisy Chrysanthemum', 'Chamomile'] },
-    { name: 'Mochi Bouquet', price: '₱500', image: '/images/Mochi Bouquet (3).jfif', mainFlowers: ['10 Pcs Carnation'], fillers: ['Snapdragon', 'Chamomile'] },
-    { name: 'Mochi Bouquet', price: '₱699', image: '/images/Mochi Bouquet (4).jfif', mainFlowers: ['10 Pcs Carnation', 'Pompom Chrysanthemum'], fillers: ['Alstroemeria'] },
-    { name: 'Mochi Bouquet', price: '₱799', image: '/images/Mochi Bouquet (5).jfif', mainFlowers: ['10 Pcs Carnation', '1 Tulip'], fillers: ['Aster'] },
-    { name: 'Mochi Bouquet', price: '₱999', image: '/images/Mochi bouquet (6).jfif', mainFlowers: ['carnation', 'pompom chrysanthemums'], fillers: ['chamomile'] },
-    { name: 'Nala Bouquet', price: '₱999', image: '/images/Nala bouquet.jfif', mainFlowers: ['Lisianthus', 'pompom chrysanthemums'], fillers: ['chamomile'] },
-    { name: 'Nala Bouquet', price: '₱1,500', image: '/images/Nala Bouquet (2).jfif', mainFlowers: ['7 Stems Lisianthus'], fillers: ['Chrysanthemums', 'Misty'] },
-    { name: 'Nami Bouquet', price: '₱1,100', image: '/images/Nami Bouquet (1).jfif', mainFlowers: ['1 Stem Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums', 'Green button Chrysanthemums', 'Chamomile'] },
-    { name: 'Nami Bouquet', price: '₱1,500', image: '/images/Nami Bouquet (2).jfif', mainFlowers: ['1 Stem Double Petal Stargazer lily', '3 Pcs Gerbera', 'Cluster Carnation', 'Pompom Chrysanthemums'], fillers: ['aster'] },
-    { name: 'Nami Bouquet', price: '₱700', image: '/images/Nami Bouquet (3).jfif', mainFlowers: ['2 buds Double petal stargazer lily'], fillers: ['Pompom Chrysanthemum'] },
-    { name: 'Nami Bouquet', price: '₱600', image: '/images/Nami Bouquet (4).jfif', mainFlowers: ['2 buds Single petal stargazer lily'], fillers: ['Pink Daisy Chrysanthemum'] },
-    { name: 'Nami Bouquet', price: '₱700', image: '/images/Nami Bouquet (5).jfif', mainFlowers: ['1 Stem Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums'] },
-    { name: 'Nami Bouquet', price: '₱400', image: '/images/Nami Bouquet (6).jfif', mainFlowers: ['1 bud Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums'] },
-    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami Bouquet (7).jfif', mainFlowers: ['1 bud Double petal Stargazer lily'], fillers: ['Purple Daisy Chrysanthemums', 'Aster'] },
-    { name: 'Spring Thumbelina Bouquet', price: '₱1,200', image: '/images/Spring Thumbelina bouquet (1).jfif', mainFlowers: ['5 Pcs Sunflower', '5 Pcs Pink Gerbera', '1 Stem Stargazer Lily'], fillers: ['Yellow Button Chrysanthemums', 'Yellow Malaysian Chrysanthemums', 'Chamomile', 'Alstroemeria'] },
-    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami bouquet (8).jfif', mainFlowers: ['Double petal lily'], fillers: ['Chrysanthemums', 'Aster'] },
-    { name: 'Nami Bouquet', price: '₱500', image: '/images/Nami bouquet (9).jfif', mainFlowers: ['1 bud stargazer lily', 'Lisianthus'], fillers: ['Gypsophila'] },
-    { name: 'Mochi Bouquet', price: '₱1,500', image: '/images/Mochi bouquet (7).jfif', mainFlowers: ['Lisianthus', 'Carnation'], fillers: ['Statice', 'Gypsophila', 'Cluster Carnation'] },
-    { name: 'Mochi Bouquet', price: '₱1,000', image: '/images/Mochi bouquet (8).jfif', mainFlowers: ['Carnation blue', 'Sunlight blue'], fillers: ['Chamomile'] },
-    { name: 'Solace Bouquet', price: '₱1,000', image: '/images/Solace  Bouquet (1).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila', 'Aster'] },
-    { name: 'Solace Bouquet', price: '₱600', image: '/images/Solace  Bouquet (2).jfif', mainFlowers: ['Tulip'], fillers: [] },
-    { name: 'Solace Bouquet', price: '₱1,000', image: '/images/Solace  Bouquet (3).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila'] },
-    { name: 'Solace Bouquet', price: '₱1,800', image: '/images/Solace  Bouquet (4).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila'] },
-    { name: 'Solace Bouquet', price: '₱750', image: '/images/Solace  Bouquet (5).jfif', mainFlowers: ['Tulip'], fillers: ['Gypsophila', 'Statice'] }
-  ];
-
-  const handleMigrate = async () => {
-    setIsUploading(true);
-    setGlobalUploadLabel("Migrating legacy bouquets...");
-    try {
-      for (let i = 0; i < hardcodedBouquets.length; i++) {
-        setGlobalUploadProgress((i / hardcodedBouquets.length) * 100);
-        await addDoc(collection(db, "bouquets"), {
-           ...hardcodedBouquets[i],
-           createdAt: new Date(Date.now() - i * 1000).toISOString()
-        });
-      }
-      triggerToast("Migration complete! All legacy flowers added.");
-    } catch(e) {
-      console.error(e);
-      triggerToast("Error migrating flowers.");
-    }
-    setIsUploading(false);
-    setGlobalUploadProgress(null);
-  };
+  const [catalogSearch, setCatalogSearch] = useState('');
 
   useEffect(() => {
-    const q = query(collection(db, "bouquets"), orderBy("createdAt", "desc"));
+    const q = query(collection(db, "bouquets"));
     const unsub = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      data.sort((a, b) => {
+        if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
+        if (a.position !== undefined) return -1;
+        if (b.position !== undefined) return 1;
+        return (a.createdAt || '') > (b.createdAt || '') ? -1 : 1;
+      });
       setBouquets(data);
     });
     return () => unsub();
@@ -5555,6 +5512,7 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
   const resetForm = () => {
     setEditingId(null);
     setName('');
+    setNumber('');
     setPrice('');
     setMainFlowers('');
     setFillers('');
@@ -5566,6 +5524,7 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
   const handleEdit = (b) => {
     setEditingId(b.id);
     setName(b.name);
+    setNumber(b.number || '');
     setPrice(b.price);
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
@@ -5623,6 +5582,7 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
       setGlobalUploadLabel("Saving to database...");
       const bouquetData = {
         name,
+        number,
         price,
         mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
         fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
@@ -5659,7 +5619,11 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
         <form onSubmit={handleSave} className="form-grid mt-10">
           <div className="input-group">
             <label>Flower/Bouquet Name</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Pink Tulip Bouquet" />
+            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Soft Thumbelina Bouquet" />
+          </div>
+          <div className="input-group">
+            <label>Number / Variant</label>
+            <input type="text" value={number} onChange={e => setNumber(e.target.value)} placeholder="e.g. No. 1" />
           </div>
           <div className="input-group">
             <label>Price</label>
@@ -5694,32 +5658,221 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
       </div>
 
       <div className="card mt-20">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3>Current Catalog</h3>
-          <button onClick={handleMigrate} className="submit-btn primary" disabled={isUploading} style={{ padding: '8px 16px', fontSize: '0.9rem', width: 'auto' }}>
-            Import 46 Legacy Flowers
-          </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div>
+            <h3 style={{ marginBottom: '2px' }}>Current Catalog <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({bouquets.length} flowers)</span></h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>Drag cards to reorder. Changes sync to the brochure in real-time.</p>
+          </div>
+        </div>
+        {/* Search bar */}
+        <div className="search-input-container" style={{ marginBottom: '16px' }}>
+          <span className="search-icon">🔍</span>
+          <input
+            className="search-input-field"
+            type="text"
+            placeholder="Search by name, price, or flowers..."
+            value={catalogSearch}
+            onChange={e => setCatalogSearch(e.target.value)}
+          />
+          {catalogSearch && (
+            <button className="clear-search-btn" onClick={() => setCatalogSearch('')}>✕</button>
+          )}
         </div>
         {bouquets.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', marginTop: '15px' }}>No flowers added to the catalog yet.</p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '15px', marginTop: '15px' }}>
-            {bouquets.map(b => (
-              <div key={b.id} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <img src={b.image} alt={b.name} style={{ width: '100%', height: '150px', objectFit: 'cover' }} />
-                <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
-                  <strong style={{ fontSize: '0.95rem' }}>{b.name}</strong>
-                  <span style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{b.price}</span>
-                  <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
-                    <button onClick={() => handleEdit(b)} style={{ flex: 1, padding: '6px', background: '#f1f5f9', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Edit</button>
-                    <button onClick={() => handleDelete(b.id)} style={{ flex: 1, padding: '6px', background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
+        ) : (() => {
+          const q = catalogSearch.toLowerCase();
+          const filtered = bouquets.filter(b =>
+            !q ||
+            b.name?.toLowerCase().includes(q) ||
+            b.price?.toLowerCase().includes(q) ||
+            (b.mainFlowers || []).some(f => f.toLowerCase().includes(q)) ||
+            (b.fillers || []).some(f => f.toLowerCase().includes(q))
+          );
+          if (filtered.length === 0) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '30px 0' }}>No flowers match "{catalogSearch}".</p>;
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', marginTop: '20px' }}>
+              {filtered.map((b, index) => (
+              <div
+                key={b.id}
+                draggable
+                onDragStart={(e) => { e.dataTransfer.setData('dragIndex', index); }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  const fromIndex = parseInt(e.dataTransfer.getData('dragIndex'));
+                  const toIndex = index;
+                  if (fromIndex === toIndex) return;
+                  const reordered = [...bouquets];
+                  const [moved] = reordered.splice(fromIndex, 1);
+                  reordered.splice(toIndex, 0, moved);
+                  setBouquets(reordered);
+                  try {
+                    for (let i = 0; i < reordered.length; i++) {
+                      await updateDoc(doc(db, "bouquets", reordered[i].id), { position: i });
+                    }
+                  } catch(err) { console.error(err); }
+                }}
+                onClick={() => setSelectedCatalogBouquet(b)}
+                style={{
+                  background: '#fff',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.07)',
+                  border: editingId === b.id ? '2px solid var(--primary)' : '1.5px solid #f0f0f0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  cursor: 'grab',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                }}
+                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 10px 28px rgba(0,0,0,0.12)'; }}
+                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.07)'; }}
+              >
+                {/* Image + Price Badge */}
+                <div style={{ position: 'relative' }}>
+                  <img
+                    src={b.image}
+                    alt={b.name}
+                    style={{ width: '100%', height: '190px', objectFit: 'cover', display: 'block' }}
+                    onError={e => { e.target.style.background = '#f8f0f3'; e.target.src = ''; }}
+                  />
+                  <div style={{
+                    position: 'absolute', top: '10px', right: '10px',
+                    background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))',
+                    color: '#fff', borderRadius: '20px', padding: '4px 12px',
+                    fontSize: '0.8rem', fontWeight: '700',
+                    boxShadow: '0 2px 8px rgba(255,107,139,0.4)'
+                  }}>
+                    {b.price}
+                  </div>
+                  <div style={{
+                    position: 'absolute', top: '10px', left: '10px',
+                    background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(6px)',
+                    borderRadius: '8px', padding: '3px 8px', fontSize: '0.68rem',
+                    color: 'var(--text-muted)', fontWeight: '600'
+                  }}>
+                    #{index + 1}
+                  </div>
+                </div>
+
+                {/* Card Body */}
+                <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                  <div>
+                    <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text)', marginBottom: '2px' }}>{b.name}</h4>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '500' }}>{b.number || `No. ${index + 1}`}</span>
+                    <div style={{ height: '2px', width: '30px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '6px' }} />
+                  </div>
+
+                  {b.mainFlowers && b.mainFlowers.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '0.7rem', fontWeight: '700', color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '5px' }}>Main Flowers</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                        {b.mainFlowers.slice(0, 3).map((f, i) => (
+                          <span key={i} style={{ background: '#fdf2f8', color: '#9d174d', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem', fontWeight: '500' }}>{f}</span>
+                        ))}
+                        {b.mainFlowers.length > 3 && (
+                          <span style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem' }}>+{b.mainFlowers.length - 3} more</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {b.fillers && b.fillers.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '0.7rem', fontWeight: '700', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '5px' }}>Fillers</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                        {b.fillers.slice(0, 3).map((f, i) => (
+                          <span key={i} style={{ background: '#ecfdf5', color: '#065f46', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem', fontWeight: '500' }}>{f}</span>
+                        ))}
+                        {b.fillers.length > 3 && (
+                          <span style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem' }}>+{b.fillers.length - 3} more</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action buttons */}
+                  <div style={{ marginTop: 'auto', display: 'flex', gap: '8px', paddingTop: '8px', borderTop: '1px solid #f3f4f6' }}>
+                    <button
+                      onClick={() => handleEdit(b)}
+                      style={{ flex: 1, padding: '7px', background: editingId === b.id ? 'var(--primary)' : '#f8fafc', color: editingId === b.id ? '#fff' : 'var(--text)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem', transition: 'all 0.2s' }}
+                    >
+                      {editingId === b.id ? '✏️ Editing...' : '✏️ Edit'}
+                    </button>
+                    <button
+                      onClick={() => handleDelete(b.id)}
+                      style={{ flex: 1, padding: '7px', background: '#fff5f5', color: '#ef4444', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem', transition: 'all 0.2s' }}
+                    >
+                      🗑 Delete
+                    </button>
                   </div>
                 </div>
               </div>
             ))}
-          </div>
-        )}
+            </div>
+          );
+        })()}
       </div>
+
+      {/* Brochure-style detail modal */}
+      {selectedCatalogBouquet && (
+        <div
+          onClick={() => setSelectedCatalogBouquet(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ background: '#fff', borderRadius: '24px', width: '100%', maxWidth: '680px', maxHeight: '90vh', overflow: 'auto', boxShadow: '0 30px 80px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column' }}
+          >
+            {/* Modal image */}
+            <div style={{ position: 'relative' }}>
+              <img src={selectedCatalogBouquet.image} alt={selectedCatalogBouquet.name} style={{ width: '100%', height: '280px', objectFit: 'cover', borderRadius: '24px 24px 0 0', display: 'block' }} />
+              <button onClick={() => setSelectedCatalogBouquet(null)} style={{ position: 'absolute', top: '14px', right: '14px', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '50%', width: '34px', height: '34px', fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+              <div style={{ position: 'absolute', bottom: '14px', right: '14px', background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))', color: '#fff', borderRadius: '20px', padding: '6px 16px', fontWeight: '700', fontSize: '1rem', boxShadow: '0 2px 10px rgba(255,107,139,0.4)' }}>{selectedCatalogBouquet.price}</div>
+            </div>
+            {/* Modal body */}
+            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>{selectedCatalogBouquet.name}</h2>
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: '500' }}>
+                  {selectedCatalogBouquet.number || `No. ${bouquets.indexOf(selectedCatalogBouquet) + 1}`}
+                </span>
+                <div style={{ height: '3px', width: '40px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '8px' }} />
+              </div>
+              {selectedCatalogBouquet.mainFlowers?.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>Main Flowers</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {selectedCatalogBouquet.mainFlowers.map((f, i) => <span key={i} style={{ background: '#fdf2f8', color: '#9d174d', borderRadius: '20px', padding: '4px 12px', fontSize: '0.82rem', fontWeight: '500' }}>{f}</span>)}
+                  </div>
+                </div>
+              )}
+              {selectedCatalogBouquet.fillers?.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>Fillers</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {selectedCatalogBouquet.fillers.map((f, i) => <span key={i} style={{ background: '#ecfdf5', color: '#065f46', borderRadius: '20px', padding: '4px 12px', fontSize: '0.82rem', fontWeight: '500' }}>{f}</span>)}
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                <button
+                  onClick={() => { handleEdit(selectedCatalogBouquet); setSelectedCatalogBouquet(null); }}
+                  style={{ flex: 1, padding: '12px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
+                >
+                  ✏️ Edit This Flower
+                </button>
+                <button
+                  onClick={() => { handleDelete(selectedCatalogBouquet.id); setSelectedCatalogBouquet(null); }}
+                  style={{ flex: 1, padding: '12px', background: '#fff5f5', color: '#ef4444', border: '1.5px solid #fecaca', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
+                >
+                  🗑 Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -6047,10 +6200,10 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Multi-Screenshot Gallery:</strong> Attach multiple raw, uncompressed screenshots.</li>
-                <li><strong>Swipeable Lightbox:</strong> Interactive gallery modal with swipe navigation.</li>
-                <li><strong>Safari Fixes:</strong> Removed double-tap glitch on Magic Paste and ghost clicks.</li>
-                <li><strong>Detailed Uploads:</strong> Precise byte-tracking in upload progress toasts.</li>
+                <li><strong>Unified Catalog & Brochure:</strong> Drag-and-drop to reorder bouquets instantly synced to the live brochure.</li>
+                <li><strong>Brochure-Style Cards:</strong> Tap any flower in the catalog to view a gorgeous detail modal.</li>
+                <li><strong>Magic Paste Fix:</strong> Plain text pasting now correctly captures the card dedication message.</li>
+                <li><strong>Receipt Math Fixed:</strong> Subtotal and Total calculations are now 100% accurate.</li>
               </ul>
             </div>
 
