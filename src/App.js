@@ -5700,7 +5700,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   }, [topBouquets, bouquets]);
 
   return (
-    <div className="fade-in settings-container-premium">
+    <div className="fade-in settings-container-premium catalog-wide">
       <div className="settings-main-header-premium">
         <h1>Brochure Catalog</h1>
         <p>Manage the flowers displayed in your brochure.</p>
@@ -5842,8 +5842,16 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         {bouquets.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', marginTop: '15px' }}>No flowers added to the catalog yet.</p>
         ) : (() => {
+          const nameCounts = {};
+          const bouquetsWithNumbers = bouquets.map(b => {
+            const n = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
+            if (!nameCounts[n]) nameCounts[n] = 0;
+            nameCounts[n]++;
+            return { ...b, _computedNumber: b.number || `No. ${nameCounts[n]}` };
+          });
+
           const q = catalogSearch.toLowerCase();
-          const filtered = bouquets.filter(b =>
+          const filtered = bouquetsWithNumbers.filter(b =>
             !q ||
             b.name?.toLowerCase().includes(q) ||
             b.price?.toLowerCase().includes(q) ||
@@ -5853,7 +5861,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
           if (filtered.length === 0) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '30px 0' }}>No flowers match "{catalogSearch}".</p>;
           return (
             <div className="catalog-brochure-grid">
-              {filtered.map((b, index) => {
+              {filtered.map((b) => {
                 const normBouquetName = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
                 const bestSellerData = topBouquets.find(tb => tb.name === normBouquetName);
                 const isBestSeller = !!bestSellerData;
@@ -5863,13 +5871,16 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 key={b.id}
                 className={`catalog-brochure-card ${editingId === b.id ? 'editing' : ''}`}
                 draggable
-                onDragStart={(e) => { e.dataTransfer.setData('dragIndex', index); }}
+                onDragStart={(e) => { 
+                  const origIndex = bouquets.findIndex(orig => orig.id === b.id);
+                  e.dataTransfer.setData('dragIndex', origIndex); 
+                }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={async (e) => {
                   e.preventDefault();
                   const fromIndex = parseInt(e.dataTransfer.getData('dragIndex'));
-                  const toIndex = index;
-                  if (fromIndex === toIndex) return;
+                  const toIndex = bouquets.findIndex(orig => orig.id === b.id);
+                  if (isNaN(fromIndex) || fromIndex === toIndex || toIndex === -1) return;
                   const reordered = [...bouquets];
                   const [moved] = reordered.splice(fromIndex, 1);
                   reordered.splice(toIndex, 0, moved);
@@ -5902,14 +5913,13 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       b.price
                     )}
                   </div>
-                  <div className="catalog-brochure-badge-position">#{index + 1}</div>
                 </div>
 
                 {/* Card Body */}
                 <div className="catalog-brochure-card-body">
                   <div>
                     <h4 className="catalog-brochure-name">{b.name}</h4>
-                    <span className="catalog-brochure-number">{b.number || `No. ${index + 1}`}</span>
+                    <span className="catalog-brochure-number">{b._computedNumber}</span>
                     <div className="catalog-brochure-divider" />
                   </div>
 
@@ -5986,7 +5996,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
               <div>
                 <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>{selectedCatalogBouquet.name}</h2>
                 <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: '500' }}>
-                  {selectedCatalogBouquet.number || `No. ${bouquets.indexOf(selectedCatalogBouquet) + 1}`}
+                  {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}
                 </span>
                 <div style={{ height: '3px', width: '40px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '8px' }} />
               </div>

@@ -101,7 +101,9 @@ button {
 .main-content {
   flex: 1;
   padding: 44px 48px;
-  max-width: 960px;
+  max-width: 1200px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .main-content h2 {
@@ -6140,6 +6142,12 @@ body.dark-theme .unresolve-btn {
   margin: 0 auto;
   background: transparent;
   min-height: 100vh;
+}
+
+/* Catalog needs more room for 3-column grid on desktop */
+.settings-container-premium.catalog-wide {
+  max-width: 100%;
+  padding: 40px 0px 120px;
 }
 
 .settings-main-header-premium {
