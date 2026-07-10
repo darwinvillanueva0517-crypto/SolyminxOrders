@@ -6,6 +6,17 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.2 (Catalog UX & Auto-Numbering Engine)
+*   **Release Date:** July 11, 2026
+*   **Key Changes:**
+    *   **Per-Bouquet Auto-Numbering:** Replaced the global index fallback with an intelligent, per-bouquet numbering engine. Unnumbered items like "Veto Bouquet" will now dynamically calculate their number independently (e.g., No. 1, No. 2) based on their specific name occurrences in the catalog.
+    *   **Popup Edit Modal:** Transformed the Catalog Edit workflow from an intrusive top-page scroll into a centralized, focus-driven popup modal, improving the overall user experience and spatial awareness for admins.
+    *   **Automated Currency Formatting:** Implemented real-time form validation that automatically prepends the Philippine Peso (₱) sign on all price inputs to enforce visual consistency across the database.
+    *   **Desktop Responsive Grid:** Optimized the Catalog layout for PC displays, extending the container width to comfortably support a 3-column grid without affecting the mobile and tablet responsive behaviors.
+    *   **Drag & Drop Search Bug Fix:** Addressed a critical bug where reordering catalog items while a search filter was active would incorrectly map the array index, leading to corrupted sorting data. Drag-and-drop operations now reference the absolute document ID.
+
+---
+
 ### 🏷️ Solyminx App v1.1.1 (Brochure Sync & Best Seller Engine)
 *   **Release Date:** July 10, 2026
 *   **Key Changes:**
