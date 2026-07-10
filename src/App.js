@@ -5727,6 +5727,10 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             <input type="text" value={salePrice} onChange={e => handlePriceInput(e.target.value, setSalePrice)} placeholder="₱400" />
           </div>
           <div className="input-group">
+            <label>Sale Price (Optional)</label>
+            <input type="text" value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="e.g. ₱400" />
+          </div>
+          <div className="input-group">
             <label>Main Flowers (comma separated)</label>
             <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
           </div>
