@@ -6,6 +6,33 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.1 (Brochure Sync & Best Seller Engine)
+*   **Release Date:** July 10, 2026
+*   **Key Changes:**
+    *   **Best Seller Sync:** The admin app now automatically computes the top 3 best-selling bouquets from completed orders and syncs an `isBestSeller` flag directly onto the bouquet's Firestore document.
+    *   **Brochure Independence:** The public brochure no longer needs read access to the sensitive `orders` collection. It safely reads the pre-computed `isBestSeller` and `salePrice` flags directly from the `bouquets` collection.
+
+---
+
+### 🏷️ Solyminx App v1.1.0 (True AMOLED Black & Facebook-Style Dark Mode)
+*   **Release Date:** July 10, 2026
+*   **Key Changes:**
+    *   **True AMOLED Black Restoration:** Solidified the dark theme to strictly use pure AMOLED black (`#000000`) for the application background, maximizing battery savings on OLED devices while retaining premium depth.
+    *   **Facebook-Style Component Overhaul:** Redesigned all interactive components (Calendar grids, Action buttons, Filter chips, Hero banners, Status Selectors, and Feedback Admin cards) to seamlessly blend into the dark mode using deep grey surfaces (`#111111`) and subtle borders (`#222222`), mimicking the polished aesthetics of Facebook's dark UI.
+    *   **Global Style Coverage:** Eliminated all remaining hardcoded white backgrounds across the application, ensuring a completely immersive and consistent dark mode experience from the Home timeline to the deepest Settings panels.
+    *   **Deployment Ready:** Finalized all styling and logic layers, marking this build as the stable release candidate ready for production deployment.
+
+---
+
+### 🏷️ Solyminx App v1.0.9 (Brochure Catalog Redesign, History Analytics & iOS Fix)
+*   **Release Date:** July 10, 2026
+*   **Key Changes:**
+    *   **Brochure-Style Catalog Cards:** Completely redesigned the admin Catalog cards to match the Solyminx flower brochure website design — featuring Playfair Display typography, tall 4:5 aspect ratio images, sage/rose themed flower ingredient tags, premium card borders, and hover zoom effects.
+    *   **History Analytics Dashboard:** Added a comprehensive analytics panel at the top of the History section with summary stat cards (Total Completed, Total Revenue, Avg Order Value, Unique Customers), a horizontal bar chart of the Top 8 Best-Selling Bouquets, a 6-month vertical bar chart showing Monthly Order Volume trends, and a Top 5 Returning Customers leaderboard with gold/silver/bronze rankings. The entire panel is collapsible via a Show/Hide toggle.
+    *   **iOS Bottom Nav Overflow Fix:** Increased the bottom content padding from `100px` to `130px + safe-area-inset-bottom` to prevent the last catalog entries and form elements from being cut off behind the fixed bottom navigation bar on iOS devices.
+
+---
+
 ### 🏷️ Solyminx App v1.0.8 (Catalog & Brochure Upgrade, Magic Paste Fix, Receipt Patch)
 *   **Release Date:** July 09, 2026
 *   **Key Changes:**

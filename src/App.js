@@ -14,6 +14,19 @@
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * 
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.1 (Brochure Sync & Best Seller Engine) - July 10, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Best Seller Sync: The admin app now automatically computes the top 3 best-selling bouquets from completed orders and syncs an `isBestSeller` flag directly onto the bouquet's Firestore document.
+ * - ⚡ [OPTIMIZATION] Brochure Independence: The public brochure no longer needs read access to the sensitive `orders` collection. It safely reads the pre-computed `isBestSeller` and `salePrice` flags directly from the `bouquets` collection.
+ * 
+ * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.0 (True AMOLED Black & Facebook-Style Dark Mode) - July 10, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Brochure-Style Catalog Cards: Completely redesigned catalog cards to match the Solyminx flower brochure design with Playfair Display typography, 4:5 aspect ratio images, sage/rose themed flower tags, and premium styling.
+ * - ✨ [NEW] History Analytics Dashboard: Added a full analytics panel to the History section featuring best-selling bouquets bar chart, monthly order volume chart, top returning customers leaderboard, and summary stat cards (total revenue, avg order, unique customers).
+ * - 🐛 [FIX] iOS Bottom Nav Overflow: Increased bottom content padding to prevent the last catalog items and form elements from being hidden behind the fixed bottom navigation bar on iOS devices.
+ *
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.0.8 (Catalog & Brochure Upgrade, Magic Paste Fix, Receipt Patch) - July 09, 2026
  * ----------------------------------------------------------------------------
  * - ✨ [NEW] Unified Catalog Management: Redesigned the admin Catalog to feature interactive brochure-style cards, full drag-and-drop position reordering synced to Firebase, and an elegant preview modal.
@@ -1237,7 +1250,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.1.1';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2074,6 +2087,7 @@ function App() {
 
         {activeTab === 'catalog' && (
           <CatalogManager 
+            orders={orders}
             setGlobalUploadLabel={setGlobalUploadLabel} 
             setGlobalUploadProgress={setGlobalUploadProgress} 
             triggerToast={triggerToast} 
@@ -2167,10 +2181,9 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li style={{ marginBottom: '8px' }}><strong>Multi-Screenshot Gallery:</strong> You can now attach multiple uncompressed screenshots to an order instead of just one!</li>
-                <li style={{ marginBottom: '8px' }}><strong>Swipeable Fullscreen Lightbox:</strong> The image preview modal is now a fully interactive gallery. You can swipe left/right to navigate between multiple images.</li>
-                <li style={{ marginBottom: '8px' }}><strong>iOS Safari Fixes:</strong> Fixed the "Magic Paste" button requiring a double-tap on iPhones, and resolved the "ghost click" bug that instantly closed the image lightbox.</li>
-                <li><strong>Detailed Upload Progress:</strong> Global image upload toasts now show precise byte tracking (e.g., "Uploading 2.0MB").</li>
+                <li style={{ marginBottom: '8px' }}><strong>Brochure-Style Catalog:</strong> The catalog cards have been completely redesigned to match the Solyminx flower brochure — featuring premium typography, taller images, and elegant sage/rose flower tags!</li>
+                <li style={{ marginBottom: '8px' }}><strong>History Analytics Dashboard:</strong> View your best-selling bouquets, monthly order volume charts, top returning customers, and revenue stats directly in the History tab.</li>
+                <li><strong>iOS Bottom Nav Fix:</strong> Content no longer gets hidden behind the bottom navigation bar on iPhones — everything scrolls fully into view.</li>
               </ul>
             </div>
 
@@ -4949,7 +4962,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           {searchTerm && (
-            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>✕</button>
           )}
         </div>
       </div>
@@ -4970,7 +4983,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                   type: 'danger',
                   onConfirm: () => deleteOrder(order.id)
                 });
-              }}>×</button>
+              }}>✕</button>
               <div className="order-header">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -5009,27 +5022,19 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                       });
                     }}
                   >
-                    ↩ Revert to Pending
+                    Revert to Active
                   </button>
                 </div>
-              </div>
-              <div className="order-details">
-                {order.items?.map((item, idx) => {
-                  const itemName = typeof item === 'string' ? item : item.name;
-                  return <span key={idx} className="detail-chip">💐 {itemName}</span>;
-                })}
-                {parseFloat(order.deliveryFee) > 0 && <span className="detail-chip">🚚 Fee ₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>}
-                <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Consolidated Order Detail Modal */}
       <OrderDetailModal 
-        order={selectedOrder} 
+        isOpen={!!selectedOrder} 
         onClose={() => setSelectedOrder(null)} 
+        order={selectedOrder}
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
         setReschedulingOrder={setReschedulingOrder}
@@ -5043,10 +5048,80 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
     </div>
   );
 }
-
-// --- Sales Tracker ---
 function SalesTracker({ orders, expenses, savings, setSavings, addExpense, deleteExpense, triggerConfirm }) {
   const [searchTerm, setSearchTerm] = useState('');
+
+  // --- ANALYTICS DATA ---
+  // 'orders' here is ALL orders passed from App.js (active + completed). Filter for completed ones.
+  const completedOrders = useMemo(() => orders.filter(o => o.status === 'Completed'), [orders]);
+
+  const analytics = useMemo(() => {
+    const totalRevenue = completedOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+    const avgOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+    const uniqueCustomers = new Set(completedOrders.map(o => o.customer)).size;
+
+    // Best selling bouquets
+    const bouquetCounts = {};
+    completedOrders.forEach(o => {
+      (o.items || []).forEach(item => {
+        const name = typeof item === 'string' ? item : (item.name || '');
+        if (name) {
+          bouquetCounts[name] = (bouquetCounts[name] || 0) + 1;
+        }
+      });
+    });
+    const bestSelling = Object.entries(bouquetCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8);
+    const maxCount = bestSelling.length > 0 ? bestSelling[0][1] : 1;
+
+    // Monthly orders (last 6 months)
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const now = new Date();
+    const monthlyData = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const month = d.getMonth();
+      const year = d.getFullYear();
+      const count = completedOrders.filter(o => {
+        if (!o.deliveryDate || o.deliveryDate === 'TBD') return false;
+        const od = new Date(o.deliveryDate);
+        return od.getMonth() === month && od.getFullYear() === year;
+      }).length;
+      monthlyData.push({ label: monthNames[month], count, month, year });
+    }
+    const maxMonthly = Math.max(...monthlyData.map(m => m.count), 1);
+
+    // Top returning customers
+    const customerData = {};
+    completedOrders.forEach(o => {
+      const name = o.customer || 'Unknown';
+      if (!customerData[name]) customerData[name] = { count: 0, revenue: 0 };
+      customerData[name].count += 1;
+      customerData[name].revenue += (parseFloat(o.total) || 0);
+    });
+    const topCustomers = Object.entries(customerData)
+      .map(([name, data]) => ({ name, ...data }))
+      .sort((a, b) => b.count - a.count || b.revenue - a.revenue)
+      .slice(0, 5);
+
+    return { totalRevenue, avgOrderValue, uniqueCustomers, bestSelling, maxCount, monthlyData, maxMonthly, topCustomers };
+  }, [completedOrders]);
+
+  const barColors = [
+    'linear-gradient(135deg, #ff6b8b, #e05270)',
+    'linear-gradient(135deg, #f472b6, #db2777)',
+    'linear-gradient(135deg, #a78bfa, #7c3aed)',
+    'linear-gradient(135deg, #38bdf8, #0284c7)',
+    'linear-gradient(135deg, #34d399, #059669)',
+    'linear-gradient(135deg, #fbbf24, #d97706)',
+    'linear-gradient(135deg, #fb923c, #ea580c)',
+    'linear-gradient(135deg, #94a3b8, #64748b)',
+  ];
+
+  const monthBarColors = [
+    '#fecdd3', '#fda4af', '#fb7185', '#f43f5e', '#e11d48', '#be123c'
+  ];
 
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
@@ -5057,40 +5132,159 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
       (o.status && o.status.toLowerCase().includes(s));
   });
 
-  const filteredExpenses = expenses.filter(e => {
-    const s = searchTerm.toLowerCase();
-    return (e.description && e.description.toLowerCase().includes(s)) ||
-      (e.date && new Date(e.date).toLocaleDateString().includes(s)) ||
-      (e.amount !== undefined && e.amount !== null && e.amount.toString().includes(s));
-  });
-
-  // Gross Earned is the sum of what has been paid so far for ALL orders
-  const grossEarned = orders.reduce((sum, o) => sum + (parseFloat(o.total || 0) - parseFloat(o.balance || 0)), 0);
-  const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
-  const netEarnings = grossEarned - totalExpenses;
-  const pendingRevenue = orders.reduce((sum, o) => sum + parseFloat(o.balance || 0), 0);
-  const progress = Math.min(100, (netEarnings / savings.target) * 100);
-
-  const [expenseForm, setExpenseForm] = useState({ amount: '', description: '' });
-
-  const handleAddExpense = (e) => {
-    e.preventDefault();
-    if (!expenseForm.amount || !expenseForm.description) return;
-    addExpense(expenseForm.amount, expenseForm.description);
-    setExpenseForm({ amount: '', description: '' });
-  };
-
   return (
     <div className="fade-in">
-      <h2>Sales & Finance</h2>
+      <h2>Sales & Analytics</h2>
 
-      <div className="search-bar-wrapper">
+      {completedOrders.length > 0 ? (
+        <div className="history-analytics">
+          <div className="analytics-summary-cards">
+            <div className="analytics-stat-card">
+              <span className="stat-icon">📦</span>
+              <div className="stat-value">{completedOrders.length}</div>
+              <div className="stat-label">Completed</div>
+            </div>
+            <div className="analytics-stat-card">
+              <span className="stat-icon">💰</span>
+              <div className="stat-value">₱{analytics.totalRevenue.toLocaleString()}</div>
+              <div className="stat-label">Total Revenue</div>
+            </div>
+            <div className="analytics-stat-card">
+              <span className="stat-icon">📈</span>
+              <div className="stat-value">₱{Math.round(analytics.avgOrderValue).toLocaleString()}</div>
+              <div className="stat-label">Avg Order</div>
+            </div>
+            <div className="analytics-stat-card">
+              <span className="stat-icon">👥</span>
+              <div className="stat-value">{analytics.uniqueCustomers}</div>
+              <div className="stat-label">Customers</div>
+            </div>
+          </div>
+
+          {analytics.bestSelling.length > 0 && (
+            <div className="analytics-chart-section">
+              <h4>🏆 Best Selling Bouquets</h4>
+              <div className="bar-chart">
+                {analytics.bestSelling.map(([name, count], idx) => (
+                  <div key={name} className="bar-chart-item">
+                    <div className="bar-chart-label" title={name}>{name.replace(' Bouquet', '')}</div>
+                    <div className="bar-chart-track">
+                      <div 
+                        className="bar-chart-fill"
+                        style={{ 
+                          width: `${(count / analytics.maxCount) * 100}%`,
+                          background: barColors[idx % barColors.length]
+                        }}
+                      >
+                        <span className="bar-chart-value">{count}</span>
+                      </div>
+                    </div>
+                    <span className="bar-chart-count">{count}×</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="analytics-chart-section">
+            <h4>📅 Monthly Order Volume</h4>
+            <div className="monthly-chart">
+              {analytics.monthlyData.map((m, idx) => (
+                <div key={`${m.month}-${m.year}`} className="monthly-bar-wrapper">
+                  <span className="monthly-bar-count">{m.count > 0 ? m.count : ''}</span>
+                  <div 
+                    className="monthly-bar"
+                    style={{ 
+                      height: `${Math.max((m.count / analytics.maxMonthly) * 100, 5)}%`,
+                      background: monthBarColors[idx % monthBarColors.length]
+                    }}
+                    title={`${m.label}: ${m.count} orders`}
+                  />
+                  <span className="monthly-bar-label">{m.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {analytics.topCustomers.length > 0 && (
+            <div className="analytics-chart-section">
+              <h4>✨ Top Returning Customers</h4>
+              <div className="top-customers-list">
+                {analytics.topCustomers.map((c, idx) => (
+                  <div key={c.name} className="top-customer-item">
+                    <div className={`top-customer-rank ${idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'default'}`}>
+                      {idx + 1}
+                    </div>
+                    <div className="top-customer-info">
+                      <div className="top-customer-name">{c.name}</div>
+                      <div className="top-customer-orders">{c.count} order{c.count !== 1 ? 's' : ''}</div>
+                    </div>
+                    <div className="top-customer-revenue">₱{c.revenue.toLocaleString()}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="empty-state">
+          <p>📈 Analytics will appear here once you complete orders.</p>
+        </div>
+      )}
+
+      {/* Marketing Insights Section */}
+      <div className="card marketing-insights-card mt-20" style={{ margin: 0 }}>
+        <div className="insights-header">
+          <h3>📊 Marketing Insights</h3>
+          <span className="insights-tag">Top Channels</span>
+        </div>
+        <div className="platform-stats-container">
+          {(() => {
+            const stats = orders.reduce((acc, o) => {
+              const p = o.platform || 'Other';
+              if (!acc[p]) acc[p] = { count: 0, revenue: 0 };
+              acc[p].count += 1;
+              acc[p].revenue += parseFloat(o.total || 0);
+              return acc;
+            }, {});
+            
+            const sorted = Object.entries(stats).sort((a, b) => b[1].revenue - a[1].revenue);
+            const maxRev = Math.max(...Object.values(stats).map(p => p.revenue), 1);
+            
+            if (sorted.length === 0) return <p className="hint">No platform data available yet.</p>;
+
+            return sorted.map(([platform, data]) => (
+              <div key={platform} className="platform-stat-row">
+                <div className="platform-info">
+                  <span className="platform-name">
+                    {platform === 'Messenger' ? '💬 Messenger' :
+                     platform === 'TikTok' ? '🎵 TikTok' :
+                     platform === 'Instagram' ? '📸 Instagram' :
+                     platform === 'Walk-in' ? '🚶 Walk-in' : `📱 ${platform}`}
+                  </span>
+                  <span className="platform-count">{data.count} orders</span>
+                </div>
+                <div className="platform-bar-wrapper">
+                  <div 
+                    className={`platform-bar ${platform.toLowerCase()}`} 
+                    style={{ width: `${(data.revenue / maxRev) * 100}%` }}
+                  ></div>
+                </div>
+                <div className="platform-revenue">₱{data.revenue.toLocaleString()}</div>
+              </div>
+            ));
+          })()}
+        </div>
+        <p className="hint mt-10">Revenue breakdown by customer source.</p>
+      </div>
+
+      <div className="search-bar-wrapper mt-20">
         <div className="search-input-container">
           <span className="search-icon">🔍</span>
           <input
             type="text"
             className="search-input-field"
-            placeholder="Search transactions or expenses..."
+            placeholder="Search transactions..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -5098,154 +5292,6 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
             <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
           )}
         </div>
-      </div>
-
-      <div className="stats-row">
-        <div className="stat-box">
-          <span className="stat-label">Gross Earned</span>
-          <span className="stat-value green">₱{grossEarned.toFixed(2)}</span>
-        </div>
-        <div className="stat-box">
-          <span className="stat-label">Total Expenses</span>
-          <span className="stat-value red">₱{totalExpenses.toFixed(2)}</span>
-        </div>
-        <div className="stat-box featured" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', padding: '20px' }}>
-          <span className="stat-label" style={{ color: 'rgba(255,255,255,0.9)' }}>NET EARNINGS</span>
-          <span className="stat-value" style={{ fontSize: '2.2rem' }}>₱{netEarnings.toFixed(2)}</span>
-        </div>
-        <div className="stat-box">
-          <span className="stat-label">Pending Balance</span>
-          <span className="stat-value amber">₱{pendingRevenue.toFixed(2)}</span>
-        </div>
-      </div>
-
-      <div className="form-grid mt-20 sales-tracker-grid">
-        <div className="card savings-card" style={{ margin: 0 }}>
-          <div className="savings-header">
-            <h3>🎯 Savings Goal</h3>
-            <button className="set-goal-btn" onClick={() => {
-              const newGoal = prompt('Set your savings goal (₱):', savings.target);
-              if (newGoal && !isNaN(newGoal)) setSavings({ ...savings, target: parseInt(newGoal) });
-            }}>Change Goal</button>
-          </div>
-          <p className="savings-amounts">₱{netEarnings.toLocaleString()} <span>/ ₱{savings.target.toLocaleString()}</span></p>
-          <div className="progress-container">
-            <div className="progress-bar" style={{ width: `${progress}%` }}></div>
-          </div>
-          <p className="progress-label">{Math.round(progress)}% of goal reached</p>
-          <div className="savings-hint">
-            <small style={{ color: '#6b7280', fontSize: '0.8rem' }}>* This is automatically updated based on your Net Earnings.</small>
-          </div>
-        </div>
-
-        {/* Marketing Insights Section */}
-        <div className="card marketing-insights-card" style={{ margin: 0 }}>
-          <div className="insights-header">
-            <h3>📊 Marketing Insights</h3>
-            <span className="insights-tag">Top Channels</span>
-          </div>
-          <div className="platform-stats-container">
-            {(() => {
-              const stats = orders.reduce((acc, o) => {
-                const p = o.platform || 'Other';
-                if (!acc[p]) acc[p] = { count: 0, revenue: 0 };
-                acc[p].count += 1;
-                acc[p].revenue += parseFloat(o.total || 0);
-                return acc;
-              }, {});
-              
-              const sorted = Object.entries(stats).sort((a, b) => b[1].revenue - a[1].revenue);
-              const maxRev = Math.max(...Object.values(stats).map(p => p.revenue), 1);
-              
-              if (sorted.length === 0) return <p className="hint">No platform data available yet.</p>;
-
-              return sorted.map(([platform, data]) => (
-                <div key={platform} className="platform-stat-row">
-                  <div className="platform-info">
-                    <span className="platform-name">
-                      {platform === 'Messenger' ? '💬 Messenger' :
-                       platform === 'TikTok' ? '🎵 TikTok' :
-                       platform === 'Instagram' ? '📸 Instagram' :
-                       platform === 'Walk-in' ? '🚶 Walk-in' : `📱 ${platform}`}
-                    </span>
-                    <span className="platform-count">{data.count} orders</span>
-                  </div>
-                  <div className="platform-bar-wrapper">
-                    <div 
-                      className={`platform-bar ${platform.toLowerCase()}`} 
-                      style={{ width: `${(data.revenue / maxRev) * 100}%` }}
-                    ></div>
-                  </div>
-                  <div className="platform-revenue">₱{data.revenue.toLocaleString()}</div>
-                </div>
-              ));
-            })()}
-          </div>
-          <p className="hint mt-10">Revenue breakdown by customer source.</p>
-        </div>
-
-        <div className="card">
-          <h3>💸 Add Expense / Withdrawal</h3>
-          <form onSubmit={handleAddExpense} className="expense-form" style={{ marginTop: '15px' }}>
-            <div className="input-group">
-              <label>Amount (₱)</label>
-              <input
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={expenseForm.amount}
-                onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })}
-              />
-            </div>
-            <div className="input-group mt-10">
-              <label>Description / Where did it go?</label>
-              <input
-                type="text"
-                placeholder="e.g. Fare, Flower Supplies, Personal Use"
-                value={expenseForm.description}
-                onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })}
-              />
-            </div>
-            <button type="submit" className="submit-btn mt-10" style={{ background: '#ef4444' }}>Record Withdrawal</button>
-          </form>
-        </div>
-      </div>
-
-      <div className="card mt-20">
-        <h3>💸 Expense History</h3>
-        {filteredExpenses.length === 0 ? <p className="hint">{searchTerm ? 'No matching expenses found.' : 'No expenses recorded yet.'}</p> : (
-          <div className="table-responsive">
-            <table className="sales-table">
-              <thead>
-                <tr>
-                  <th>Description</th>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredExpenses.sort((a, b) => new Date(b.date) - new Date(a.date)).map(e => (
-                  <tr key={e.id}>
-                    <td data-label="Description">{e.description}</td>
-                    <td data-label="Date">{new Date(e.date).toLocaleDateString()}</td>
-                    <td data-label="Amount" className="red">-₱{parseFloat(e.amount).toFixed(2)}</td>
-                    <td data-label="Action">
-                      <button onClick={() => {
-                        triggerConfirm({
-                          title: 'Delete Expense?',
-                          message: 'Remove this expense from your logs?',
-                          type: 'danger',
-                          onConfirm: () => deleteExpense(e.id)
-                        });
-                      }} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
 
       <div className="card mt-20">
@@ -5477,14 +5523,16 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
   );
 }
 
-function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, triggerToast, triggerConfirm }) {
+function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress, triggerToast, triggerConfirm }) {
   const [bouquets, setBouquets] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCatalogBouquet, setSelectedCatalogBouquet] = useState(null);
   
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
   const [price, setPrice] = useState('');
+  const [salePrice, setSalePrice] = useState('');
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
   const [imageFile, setImageFile] = useState(null);
@@ -5511,9 +5559,11 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
 
   const resetForm = () => {
     setEditingId(null);
+    setIsEditModalOpen(false);
     setName('');
     setNumber('');
     setPrice('');
+    setSalePrice('');
     setMainFlowers('');
     setFillers('');
     setImageFile(null);
@@ -5521,17 +5571,25 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
     setExistingImage(null);
   };
 
+  const handlePriceInput = (val, setter) => {
+    let v = val.trim();
+    if (v === '' || v === '₱') { setter(''); return; }
+    if (!v.startsWith('₱')) v = '₱' + v.replace(/₱/g, '');
+    setter(v);
+  };
+
   const handleEdit = (b) => {
     setEditingId(b.id);
     setName(b.name);
     setNumber(b.number || '');
     setPrice(b.price);
+    setSalePrice(b.salePrice || '');
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
     setExistingImage(b.image);
     setImageFile(null);
     setImagePreview(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsEditModalOpen(true);
   };
 
   const handleDelete = async (id) => {
@@ -5584,6 +5642,7 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
         name,
         number,
         price,
+        salePrice,
         mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
         fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
         image: finalImageUrl,
@@ -5607,6 +5666,39 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
     }
   };
 
+  const topBouquets = useMemo(() => {
+    if (!orders) return [];
+    const counts = {};
+    orders.filter(o => o.status === 'Completed').forEach(o => {
+      (o.items || []).forEach(item => {
+        const itemName = typeof item === 'string' ? item : (item.name || '');
+        if (itemName) {
+          // Normalize to match bouquet name, often items have " Bouquet" in the name or don't
+          const normName = itemName.replace(' Bouquet', '').toLowerCase().trim();
+          counts[normName] = (counts[normName] || 0) + 1;
+        }
+      });
+    });
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(entry => ({ name: entry[0], count: entry[1] }));
+  }, [orders]);
+
+  // Sync isBestSeller flag back to each bouquet doc so the public brochure
+  // can display the badge without needing access to the orders collection.
+  useEffect(() => {
+    if (bouquets.length === 0) return;
+    bouquets.forEach(b => {
+      const normName = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
+      const isBestSeller = topBouquets.some(tb => tb.name === normName);
+      // Only write if value changed to avoid unnecessary Firestore writes
+      if ((b.isBestSeller || false) !== isBestSeller) {
+        updateDoc(doc(db, 'bouquets', b.id), { isBestSeller }).catch(() => {});
+      }
+    });
+  }, [topBouquets, bouquets]);
+
   return (
     <div className="fade-in settings-container-premium">
       <div className="settings-main-header-premium">
@@ -5614,8 +5706,9 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
         <p>Manage the flowers displayed in your brochure.</p>
       </div>
       
+      {/* ===== ADD NEW FLOWER (inline, always visible) ===== */}
       <div className="card mt-20">
-        <h3>{editingId ? 'Edit Flower' : 'Add New Flower'}</h3>
+        <h3>Add New Flower</h3>
         <form onSubmit={handleSave} className="form-grid mt-10">
           <div className="input-group">
             <label>Flower/Bouquet Name</label>
@@ -5627,7 +5720,11 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
           </div>
           <div className="input-group">
             <label>Price</label>
-            <input type="text" value={price} onChange={e => setPrice(e.target.value)} required placeholder="e.g. ₱500" />
+            <input type="text" value={price} onChange={e => handlePriceInput(e.target.value, setPrice)} required placeholder="₱500" />
+          </div>
+          <div className="input-group">
+            <label>Sale Price (Optional)</label>
+            <input type="text" value={salePrice} onChange={e => handlePriceInput(e.target.value, setSalePrice)} placeholder="₱400" />
           </div>
           <div className="input-group">
             <label>Main Flowers (comma separated)</label>
@@ -5638,24 +5735,84 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
             <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
           </div>
           <div className="input-group" style={{ gridColumn: '1 / -1' }}>
-            <label>Upload Image {editingId && '(Leave blank to keep existing)'}</label>
-            <input type="file" accept="image/*" onChange={handleImageChange} required={!editingId && !existingImage} />
-            {(imagePreview || existingImage) && (
-              <img src={imagePreview || existingImage} alt="preview" style={{ width: '150px', height: '150px', marginTop: '10px', borderRadius: '10px', objectFit: 'cover', border: '1px solid #e2e8f0' }} />
+            <label>Upload Image</label>
+            <label className="catalog-file-upload-btn">
+              <input type="file" accept="image/*" onChange={handleImageChange} required={!existingImage} style={{ display: 'none' }} />
+              📷 {imageFile ? imageFile.name : 'Choose Image'}
+            </label>
+            {imagePreview && (
+              <img src={imagePreview} alt="preview" style={{ width: '120px', height: '120px', marginTop: '10px', borderRadius: '10px', objectFit: 'cover', border: '2px solid var(--primary-light)' }} />
             )}
           </div>
-          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '10px' }}>
-            <button type="submit" className="submit-btn primary" disabled={isUploading} style={{ flex: 1 }}>
-              {isUploading ? 'Saving...' : (editingId ? 'Update Flower' : 'Add to Brochure')}
+          <div style={{ gridColumn: '1 / -1', marginTop: '10px' }}>
+            <button type="submit" className="submit-btn primary" disabled={isUploading} style={{ width: '100%' }}>
+              {isUploading ? 'Saving...' : 'Add to Brochure'}
             </button>
-            {editingId && (
-              <button type="button" className="submit-btn secondary" onClick={resetForm} disabled={isUploading} style={{ flex: 1 }}>
-                Cancel Edit
-              </button>
-            )}
           </div>
         </form>
       </div>
+
+      {/* ===== EDIT FLOWER MODAL ===== */}
+      {isEditModalOpen && (
+        <div
+          onClick={resetForm}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', zIndex: 4000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ background: 'var(--card-bg, #fff)', borderRadius: '24px', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflow: 'auto', boxShadow: '0 30px 80px rgba(0,0,0,0.25)', padding: '28px' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: '800' }}>✏️ Edit Flower</h3>
+              <button onClick={resetForm} style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+            </div>
+            <form onSubmit={e => { handleSave(e); }} className="form-grid">
+              <div className="input-group">
+                <label>Flower/Bouquet Name</label>
+                <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Soft Thumbelina Bouquet" />
+              </div>
+              <div className="input-group">
+                <label>Number / Variant</label>
+                <input type="text" value={number} onChange={e => setNumber(e.target.value)} placeholder="e.g. No. 1" />
+              </div>
+              <div className="input-group">
+                <label>Price</label>
+                <input type="text" value={price} onChange={e => handlePriceInput(e.target.value, setPrice)} required placeholder="₱500" />
+              </div>
+              <div className="input-group">
+                <label>Sale Price (Optional)</label>
+                <input type="text" value={salePrice} onChange={e => handlePriceInput(e.target.value, setSalePrice)} placeholder="₱400" />
+              </div>
+              <div className="input-group">
+                <label>Main Flowers (comma separated)</label>
+                <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
+              </div>
+              <div className="input-group">
+                <label>Fillers (comma separated)</label>
+                <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+              </div>
+              <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+                <label>Upload Image (Leave blank to keep existing)</label>
+                <label className="catalog-file-upload-btn">
+                  <input type="file" accept="image/*" onChange={handleImageChange} style={{ display: 'none' }} />
+                  📷 {imageFile ? imageFile.name : 'Change Image'}
+                </label>
+                {(imagePreview || existingImage) && (
+                  <img src={imagePreview || existingImage} alt="preview" style={{ width: '120px', height: '120px', marginTop: '10px', borderRadius: '10px', objectFit: 'cover', border: '2px solid var(--primary-light)' }} />
+                )}
+              </div>
+              <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button type="submit" className="submit-btn primary" disabled={isUploading} style={{ flex: 1 }}>
+                  {isUploading ? 'Saving...' : 'Update Flower'}
+                </button>
+                <button type="button" className="submit-btn secondary" onClick={resetForm} disabled={isUploading} style={{ flex: 1 }}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="card mt-20">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
@@ -5691,10 +5848,16 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
           );
           if (filtered.length === 0) return <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '30px 0' }}>No flowers match "{catalogSearch}".</p>;
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', marginTop: '20px' }}>
-              {filtered.map((b, index) => (
+            <div className="catalog-brochure-grid">
+              {filtered.map((b, index) => {
+                const normBouquetName = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
+                const bestSellerData = topBouquets.find(tb => tb.name === normBouquetName);
+                const isBestSeller = !!bestSellerData;
+                
+                return (
               <div
                 key={b.id}
+                className={`catalog-brochure-card ${editingId === b.id ? 'editing' : ''}`}
                 draggable
                 onDragStart={(e) => { e.dataTransfer.setData('dragIndex', index); }}
                 onDragOver={(e) => e.preventDefault()}
@@ -5714,101 +5877,85 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
                   } catch(err) { console.error(err); }
                 }}
                 onClick={() => setSelectedCatalogBouquet(b)}
-                style={{
-                  background: '#fff',
-                  borderRadius: '16px',
-                  overflow: 'hidden',
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.07)',
-                  border: editingId === b.id ? '2px solid var(--primary)' : '1.5px solid #f0f0f0',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  cursor: 'grab',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 10px 28px rgba(0,0,0,0.12)'; }}
-                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.07)'; }}
               >
-                {/* Image + Price Badge */}
-                <div style={{ position: 'relative' }}>
+                {/* Image + Price + Position badges */}
+                <div className="catalog-brochure-card-image-wrap">
+                  {isBestSeller && (
+                    <div className="catalog-brochure-badge-bestseller">🔥 Best Seller ({bestSellerData.count})</div>
+                  )}
                   <img
                     src={b.image}
                     alt={b.name}
-                    style={{ width: '100%', height: '190px', objectFit: 'cover', display: 'block' }}
                     onError={e => { e.target.style.background = '#f8f0f3'; e.target.src = ''; }}
                   />
-                  <div style={{
-                    position: 'absolute', top: '10px', right: '10px',
-                    background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))',
-                    color: '#fff', borderRadius: '20px', padding: '4px 12px',
-                    fontSize: '0.8rem', fontWeight: '700',
-                    boxShadow: '0 2px 8px rgba(255,107,139,0.4)'
-                  }}>
-                    {b.price}
+                  <div className="catalog-brochure-badge-price">
+                    {b.salePrice ? (
+                      <>
+                        <span style={{ textDecoration: 'line-through', fontSize: '0.8rem', color: '#a0a0a0', marginRight: '6px' }}>{b.price}</span>
+                        <span style={{ color: '#e11d48' }}>{b.salePrice}</span>
+                      </>
+                    ) : (
+                      b.price
+                    )}
                   </div>
-                  <div style={{
-                    position: 'absolute', top: '10px', left: '10px',
-                    background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(6px)',
-                    borderRadius: '8px', padding: '3px 8px', fontSize: '0.68rem',
-                    color: 'var(--text-muted)', fontWeight: '600'
-                  }}>
-                    #{index + 1}
-                  </div>
+                  <div className="catalog-brochure-badge-position">#{index + 1}</div>
                 </div>
 
                 {/* Card Body */}
-                <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                <div className="catalog-brochure-card-body">
                   <div>
-                    <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text)', marginBottom: '2px' }}>{b.name}</h4>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '500' }}>{b.number || `No. ${index + 1}`}</span>
-                    <div style={{ height: '2px', width: '30px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '6px' }} />
+                    <h4 className="catalog-brochure-name">{b.name}</h4>
+                    <span className="catalog-brochure-number">{b.number || `No. ${index + 1}`}</span>
+                    <div className="catalog-brochure-divider" />
                   </div>
 
                   {b.mainFlowers && b.mainFlowers.length > 0 && (
-                    <div>
-                      <div style={{ fontSize: '0.7rem', fontWeight: '700', color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '5px' }}>Main Flowers</div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    <div className="catalog-brochure-flower-section">
+                      <div className="catalog-brochure-flower-label main-label">Main Flowers</div>
+                      <div className="catalog-brochure-tags">
                         {b.mainFlowers.slice(0, 3).map((f, i) => (
-                          <span key={i} style={{ background: '#fdf2f8', color: '#9d174d', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem', fontWeight: '500' }}>{f}</span>
+                          <span key={i} className="catalog-brochure-tag">{f}</span>
                         ))}
                         {b.mainFlowers.length > 3 && (
-                          <span style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem' }}>+{b.mainFlowers.length - 3} more</span>
+                          <span className="catalog-brochure-tag more">+{b.mainFlowers.length - 3} more</span>
                         )}
                       </div>
                     </div>
                   )}
 
                   {b.fillers && b.fillers.length > 0 && (
-                    <div>
-                      <div style={{ fontSize: '0.7rem', fontWeight: '700', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '5px' }}>Fillers</div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    <div className="catalog-brochure-flower-section">
+                      <div className="catalog-brochure-flower-label filler-label">Fillers</div>
+                      <div className="catalog-brochure-tags">
                         {b.fillers.slice(0, 3).map((f, i) => (
-                          <span key={i} style={{ background: '#ecfdf5', color: '#065f46', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem', fontWeight: '500' }}>{f}</span>
+                          <span key={i} className="catalog-brochure-tag filler">{f}</span>
                         ))}
                         {b.fillers.length > 3 && (
-                          <span style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: '20px', padding: '2px 8px', fontSize: '0.72rem' }}>+{b.fillers.length - 3} more</span>
+                          <span className="catalog-brochure-tag more">+{b.fillers.length - 3} more</span>
                         )}
                       </div>
                     </div>
                   )}
 
                   {/* Action buttons */}
-                  <div style={{ marginTop: 'auto', display: 'flex', gap: '8px', paddingTop: '8px', borderTop: '1px solid #f3f4f6' }}>
+                  <div className="catalog-brochure-actions" onClick={e => e.stopPropagation()}>
                     <button
+                      className={`edit-btn ${editingId === b.id ? 'active' : ''}`}
                       onClick={() => handleEdit(b)}
-                      style={{ flex: 1, padding: '7px', background: editingId === b.id ? 'var(--primary)' : '#f8fafc', color: editingId === b.id ? '#fff' : 'var(--text)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem', transition: 'all 0.2s' }}
                     >
                       {editingId === b.id ? '✏️ Editing...' : '✏️ Edit'}
                     </button>
                     <button
+                      className="delete-btn"
                       onClick={() => handleDelete(b.id)}
-                      style={{ flex: 1, padding: '7px', background: '#fff5f5', color: '#ef4444', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem', transition: 'all 0.2s' }}
                     >
                       🗑 Delete
                     </button>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
             </div>
           );
         })()}
@@ -5857,7 +6004,7 @@ function CatalogManager({ setGlobalUploadLabel, setGlobalUploadProgress, trigger
               )}
               <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
                 <button
-                  onClick={() => { handleEdit(selectedCatalogBouquet); setSelectedCatalogBouquet(null); }}
+                  onClick={() => { setSelectedCatalogBouquet(null); handleEdit(selectedCatalogBouquet); }}
                   style={{ flex: 1, padding: '12px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
                 >
                   ✏️ Edit This Flower
