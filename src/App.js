@@ -5993,7 +5993,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             {/* Modal body */}
             <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>{selectedCatalogBouquet.name} {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}</h2>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0, background: 'rgba(192, 84, 106, 0.08)', borderRadius: '20px', padding: '6px 16px', display: 'inline-block' }}>{selectedCatalogBouquet.name} {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}</h2>
                 <div style={{ height: '3px', width: '40px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '8px' }} />
               </div>
               {selectedCatalogBouquet.mainFlowers?.length > 0 && (
