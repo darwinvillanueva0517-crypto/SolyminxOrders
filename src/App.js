@@ -5847,7 +5847,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             const n = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
             if (!nameCounts[n]) nameCounts[n] = 0;
             nameCounts[n]++;
-            return { ...b, _computedNumber: b.number || `No. ${nameCounts[n]}` };
+            return { ...b, _computedNumber: b.number || nameCounts[n] };
           });
 
           const q = catalogSearch.toLowerCase();
