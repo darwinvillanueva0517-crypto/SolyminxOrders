@@ -12,6 +12,11 @@
  * 2. ALWAYS update the top comment block in this App.js file.
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
+ * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.3 (Catalog UI Refinements & Auto-Numbering) - July 11, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Combined Title & Variant Number: Merged the bouquet variant number into the main title (e.g., "Nami Bouquet 7") and enclosed the entire text within the signature elegant light pink pill box across both the brochure and admin dashboards.
+ * - 🐛 [FIX] Per-Bouquet Auto-Numbering: Fixed an issue where auto-numbered bouquets used a continuous global array index. Bouquets without explicit numbers are now sequentially numbered (1, 2, 3...) per unique variant name.
  * 
  * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.1.1 (Brochure Sync & Best Seller Engine) - July 10, 2026
@@ -1250,7 +1255,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.3';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;

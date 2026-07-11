@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.3 (Catalog UI Refinements & Auto-Numbering)
+*   **Release Date:** July 11, 2026
+*   **Key Changes:**
+    *   **Combined Title & Variant Number:** Merged the bouquet variant number directly into the main title (e.g., "Nami Bouquet 7") and wrapped the entire text within the signature light pink pill enclosure for a cleaner, unified catalog aesthetic.
+    *   **Smart Auto-Numbering Engine:** Fixed an issue where the catalog fallback assigned a continuous global array index (up to 47) instead of a specific variant number. The engine now calculates the sequence per bouquet name, and the "No." prefix has been removed to match the refined aesthetic.
+
+---
+
+
 ### 🏷️ Solyminx App v1.1.2 (Catalog UX & Auto-Numbering Engine)
 *   **Release Date:** July 11, 2026
 *   **Key Changes:**
