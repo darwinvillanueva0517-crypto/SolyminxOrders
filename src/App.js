@@ -5918,8 +5918,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 {/* Card Body */}
                 <div className="catalog-brochure-card-body">
                   <div>
-                    <h4 className="catalog-brochure-name">{b.name}</h4>
-                    <span className="catalog-brochure-number">{b._computedNumber}</span>
+                    <h4 className="catalog-brochure-name">{b.name} {b._computedNumber}</h4>
                     <div className="catalog-brochure-divider" />
                   </div>
 
@@ -5994,10 +5993,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             {/* Modal body */}
             <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>{selectedCatalogBouquet.name}</h2>
-                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: '500' }}>
-                  {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}
-                </span>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>{selectedCatalogBouquet.name} {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}</h2>
                 <div style={{ height: '3px', width: '40px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '8px' }} />
               </div>
               {selectedCatalogBouquet.mainFlowers?.length > 0 && (
