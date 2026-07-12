@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.4 (Catalog Access Control) - July 12, 2026
+ * ----------------------------------------------------------------------------
+ * - 🔒 [SECURITY] Catalog Access: Restricted access to the Catalog tab so that only the admin account (solyminx2026@gmail.com) can view and modify the bouquet catalog.
+ * 
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.1.3 (Catalog UI Refinements & Auto-Numbering) - July 11, 2026
  * ----------------------------------------------------------------------------
  * - ✨ [NEW] Combined Title & Variant Number: Merged the bouquet variant number into the main title (e.g., "Nami Bouquet 7") and enclosed the entire text within the signature elegant light pink pill box across both the brochure and admin dashboards.
@@ -1255,7 +1260,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2002,9 +2007,11 @@ function App() {
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
         </button>
-        <button className={getButtonClass('catalog')} onClick={() => setActiveTab('catalog')}>
-          <span>🌸</span> Catalog
-        </button>
+        {isAdmin && (
+          <button className={getButtonClass('catalog')} onClick={() => setActiveTab('catalog')}>
+            <span>🌸</span> Catalog
+          </button>
+        )}
 
         <button className={`${getButtonClass('settings')} settings-nav`} onClick={() => setActiveTab('settings')} style={{ marginTop: 'auto' }}>
           <span>⚙️</span> Settings
@@ -2090,7 +2097,7 @@ function App() {
           />
         )}
 
-        {activeTab === 'catalog' && (
+        {isAdmin && activeTab === 'catalog' && (
           <CatalogManager 
             orders={orders}
             setGlobalUploadLabel={setGlobalUploadLabel} 
@@ -6355,17 +6362,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Multi-Screenshots & Swipeable UI)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Admin Security Update)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Unified Catalog & Brochure:</strong> Drag-and-drop to reorder bouquets instantly synced to the live brochure.</li>
-                <li><strong>Brochure-Style Cards:</strong> Tap any flower in the catalog to view a gorgeous detail modal.</li>
-                <li><strong>Magic Paste Fix:</strong> Plain text pasting now correctly captures the card dedication message.</li>
-                <li><strong>Receipt Math Fixed:</strong> Subtotal and Total calculations are now 100% accurate.</li>
+                <li><strong>Admin Catalog Security:</strong> Restricted Catalog editing and viewing access exclusively to the admin account.</li>
               </ul>
             </div>
 

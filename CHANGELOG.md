@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.4 (Catalog Access Control)
+*   **Release Date:** July 12, 2026
+*   **Key Changes:**
+    *   **Admin Catalog Security:** Restricted the Catalog tab and Catalog manager functionality exclusively to the solyminx2026@gmail.com admin account. Non-admin users can no longer view or access the catalog management interface.
+
+---
+
 ### 🏷️ Solyminx App v1.1.3 (Catalog UI Refinements & Auto-Numbering)
 *   **Release Date:** July 11, 2026
 *   **Key Changes:**
