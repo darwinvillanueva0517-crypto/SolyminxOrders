@@ -8451,33 +8451,33 @@ body.dark-theme .order-notes-box .classic-notes-content {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 6px 2px;
+  padding: 7px 2px;
   border: none;
   background: transparent;
   color: #64748b;
-  font-size: 0.71rem;
+  font-size: 0.7rem;
   font-weight: 800;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
-  white-space: nowrap;
   min-width: 0;
+}
+
+.seg-btn-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .timeline-seg-btn:hover {
   color: #1e293b;
 }
 
-.seg-btn-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .seg-btn-count {
   font-size: 0.65rem;
   font-weight: 800;
   padding: 1px 5px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.06);
   color: inherit;
   flex-shrink: 0;
