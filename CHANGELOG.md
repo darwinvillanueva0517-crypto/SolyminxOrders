@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.6 (Delivery Fee Payer & Primary Priority Timeline Sorting)
+*   **Release Date:** August 1, 2026
+*   **Key Changes:**
+    *   **Delivery Fee Payer Tracking:** Added "Paid by Sender" and "Paid by Recipient" options under Lalamove delivery method. Includes optional field in Order Form and clean 1-click inline buttons on Home timeline cards, Dashboard cards, and Classic detail views so admins can update payment status instantly without opening full edit modals.
+    *   **Primary / Secondary Priority Timeline Ordering:** Restructured Today's Timeline sorting algorithm so Primary Priority orders are guaranteed at the top of conflict slots, Secondary Priority orders are positioned underneath, and ties are ordered by original order placement time (`createdAt` / `id`).
+
+---
+
 ### 🏷️ Solyminx App v1.1.5 (Priority Queue, Time TBD & Notes Visibility)
 *   **Release Date:** August 1, 2026
 *   **Key Changes:**

@@ -8579,3 +8579,160 @@ body.dark-theme .timeline-badge-pill.method {
   background: #2e2e3e;
   color: #cbd5e1;
 }
+
+/* ==========================================
+   💳 DELIVERY FEE PAYER TOGGLE STYLES
+   ========================================== */
+.delivery-payer-toggle {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.payer-btn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.payer-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.payer-btn.active.sender {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+.payer-btn.active.recipient {
+  background: #f0fdf4;
+  border-color: #22c55e;
+  color: #15803d;
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.2);
+}
+
+/* 1-Click Inline Delivery Payer Controls */
+.delivery-payer-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.delivery-payer-inline.card-level {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.delivery-payer-inline.classic-level {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.dp-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dp-buttons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dp-btn {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dp-btn:hover {
+  background: #f1f5f9;
+}
+
+.dp-btn.active.sender {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+}
+
+.dp-btn.active.recipient {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3);
+}
+
+.dp-pending {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #d97706;
+  background: #fef3c7;
+  border: 1px solid #fde047;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Dark Mode Overrides */
+body.dark-theme .payer-btn {
+  background: #1e1e2d;
+  border-color: #334155;
+  color: #94a3b8;
+}
+
+body.dark-theme .payer-btn.active.sender {
+  background: #1e3a8a;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+body.dark-theme .payer-btn.active.recipient {
+  background: #14532d;
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+body.dark-theme .delivery-payer-inline {
+  border-top-color: #2e2e3e;
+}
+
+body.dark-theme .dp-btn {
+  background: #1e1e2d;
+  border-color: #334155;
+  color: #94a3b8;
+}
+
+body.dark-theme .dp-btn.active.sender {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+body.dark-theme .dp-btn.active.recipient {
+  background: #16a34a;
+  color: #ffffff;
+}
+

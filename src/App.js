@@ -1016,6 +1016,29 @@ THANK YOU FOR YOUR ORDER!
                     <span className="classic-value bold">🚚 {order.deliveryMethod || 'Not specified'}</span>
                   </div>
 
+                  {order.deliveryMethod === 'Lalamove' && (
+                    <div className="classic-field">
+                      <span className="classic-label">Fee Payer:</span>
+                      <div className="delivery-payer-inline classic-level" onClick={e => e.stopPropagation()}>
+                        <div className="dp-buttons">
+                          <button
+                            className={`dp-btn ${order.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
+                            onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
+                          >
+                            💳 Sender
+                          </button>
+                          <button
+                            className={`dp-btn ${order.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
+                            onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
+                          >
+                            🤝 Recipient
+                          </button>
+                          {!order.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="classic-field">
                     <span className="classic-label">Delivery Date:</span>
                     <span className="classic-value bold">📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : order.deliveryDate}</span>
@@ -1312,7 +1335,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.1.6';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2344,13 +2367,31 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
     return true;
   });
 
+  // Prep Time helper (30 mins per bouquet prior to delivery time)
+  const getPrepTime = (timeStr, order) => {
+    if (!timeStr || timeStr === 'TBD') return '99:99';
+    try {
+      const [h, m] = timeStr.split(':').map(Number);
+      const deliveryMins = h * 60 + m;
+      const count = order?.items?.length || 1;
+      const prepDuration = count * 30;
+      let prepMins = deliveryMins - prepDuration;
+      if (prepMins < 0) prepMins += 24 * 60;
+      const prepH = Math.floor(prepMins / 60);
+      const prepM = prepMins % 60;
+      return `${String(prepH).padStart(2, '0')}:${String(prepM).padStart(2, '0')}`;
+    } catch {
+      return timeStr || '99:99';
+    }
+  };
+
   // Urgent Prep helper (checks if current time is within or past start prep time for incomplete orders)
   const isUrgentPrep = (o) => {
     if (o.status === 'Completed' || o.status === 'Canceled') return false;
     if (!o.preferredTime || o.preferredTime === 'TBD') return false;
     try {
       const currentMins = now.getHours() * 60 + now.getMinutes();
-      const prepTimeStr = getAdjustedTime(o.preferredTime, o);
+      const prepTimeStr = getPrepTime(o.preferredTime, o);
       const [h, m] = prepTimeStr.split(':').map(Number);
       const prepMins = h * 60 + m;
       return currentMins >= (prepMins - 15);
@@ -2499,9 +2540,21 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <div className="timeline-wrapper">
             {filteredTimelineOrders
               .sort((a, b) => {
-                const timeA = getAdjustedTime(a.preferredTime, a) || '99:99';
-                const timeB = getAdjustedTime(b.preferredTime, b) || '99:99';
-                return timeA.localeCompare(timeB);
+                // 1. Compare Prep Time first
+                const timeA = getPrepTime(a.preferredTime, a);
+                const timeB = getPrepTime(b.preferredTime, b);
+                const timeDiff = timeA.localeCompare(timeB);
+                if (timeDiff !== 0) return timeDiff;
+
+                // 2. Conflict slot: Primary Priority comes FIRST (top) before Secondary Priority (bottom)
+                const isSecA = a.isSecondary ? 1 : 0;
+                const isSecB = b.isSecondary ? 1 : 0;
+                if (isSecA !== isSecB) return isSecA - isSecB;
+
+                // 3. Same priority level: Sort by order placement time (createdAt or id)
+                const createdA = a.createdAt || a.id || 0;
+                const createdB = b.createdAt || b.id || 0;
+                return String(createdA).localeCompare(String(createdB));
               })
               .map((o, idx) => {
                 const urgent = isUrgentPrep(o);
@@ -2517,7 +2570,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                     <div className="timeline-dot"></div>
                     
                     <div className="timeline-time-col">
-                      <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime, o)) : 'Anytime'}</span>
+                      <span className="time">{o.preferredTime ? formatTime(getPrepTime(o.preferredTime, o)) : 'Anytime'}</span>
                       <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: '600', marginTop: '2px' }}>START PREP</div>
                       {urgent && (
                         <div className="urgent-badge-pulse">⚡ PREP NOW!</div>
@@ -2645,10 +2698,10 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                         )}
                       </div>
 
-                      {/* Footer Details: Area, Method Badge, Balance */}
+                      {/* Footer Details: Area, Method Badge, Balance, Delivery Payer */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', flexWrap: 'wrap', gap: '6px' }}>
                         <div className="area-label">📍 {o.area}</div>
-                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                           <span className="timeline-badge-pill method">
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
@@ -2659,6 +2712,28 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                           )}
                         </div>
                       </div>
+
+                      {/* 1-Click Delivery Payer Toggle (Lalamove only) */}
+                      {o.deliveryMethod === 'Lalamove' && (
+                        <div className="delivery-payer-inline" onClick={e => e.stopPropagation()}>
+                          <span className="dp-label">Delivery Fee:</span>
+                          <div className="dp-buttons">
+                            <button
+                              className={`dp-btn ${o.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
+                              onClick={() => updateOrder(o.id, { deliveryPayer: o.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
+                            >
+                              💳 Sender
+                            </button>
+                            <button
+                              className={`dp-btn ${o.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
+                              onClick={() => updateOrder(o.id, { deliveryPayer: o.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
+                            >
+                              🤝 Recipient
+                            </button>
+                            {!o.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
+                          </div>
+                        </div>
+                      )}
 
                     </div>
                   </div>
@@ -3333,6 +3408,28 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                   {parseFloat(order.deliveryFee) > 0 && <span className="detail-chip">🚚 Fee ₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>}
                   <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
                 </div>
+
+                {/* 1-Click Delivery Payer Toggle on Dashboard Card (Lalamove only) */}
+                {order.deliveryMethod === 'Lalamove' && (
+                  <div className="delivery-payer-inline card-level" onClick={e => e.stopPropagation()}>
+                    <span className="dp-label">🛵 Delivery Fee:</span>
+                    <div className="dp-buttons">
+                      <button
+                        className={`dp-btn ${order.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
+                        onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
+                      >
+                        💳 Sender
+                      </button>
+                      <button
+                        className={`dp-btn ${order.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
+                        onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
+                      >
+                        🤝 Recipient
+                      </button>
+                      {!order.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
+                    </div>
+                  </div>
+                )}
                 {order.message && (
                   <div className="card-letter-section">
                     <span className="letter-label">💌 Letter:</span>
@@ -3510,6 +3607,7 @@ const createDefaultForm = () => {
     area: '',
     landmark: '',
     deliveryMethod: 'Lalamove',
+    deliveryPayer: '',
     platform: '',
     items: [{ name: '', price: '', message: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }],
     addOns: '',
@@ -4728,13 +4826,40 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
             </div>
             <div className="input-group">
               <label>🚚 Delivery Method</label>
-              <select value={formData.deliveryMethod} onChange={e => setFormData({ ...formData, deliveryMethod: e.target.value })}>
+              <select value={formData.deliveryMethod} onChange={e => setFormData({ ...formData, deliveryMethod: e.target.value, deliveryPayer: e.target.value === 'Lalamove' ? formData.deliveryPayer : '' })}>
                 <option value="Lalamove">🛵 Lalamove</option>
                 <option value="Home Pick-up">🏠 Home Pick-up</option>
                 <option value="Meet-up">🤝 Meet-up</option>
                 <option value="Own Delivery">🚗 Own Delivery</option>
               </select>
             </div>
+
+            {formData.deliveryMethod === 'Lalamove' && (
+              <div className="input-group">
+                <label>💳 Delivery Fee Payer <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.8rem' }}>(Optional)</span></label>
+                <div className="delivery-payer-toggle">
+                  <button
+                    type="button"
+                    className={`payer-btn ${formData.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
+                    onClick={() => setFormData({ ...formData, deliveryPayer: formData.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
+                  >
+                    💳 Paid by Sender
+                  </button>
+                  <button
+                    type="button"
+                    className={`payer-btn ${formData.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
+                    onClick={() => setFormData({ ...formData, deliveryPayer: formData.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
+                  >
+                    🤝 Paid by Recipient
+                  </button>
+                </div>
+                {!formData.deliveryPayer && (
+                  <p className="hint" style={{ fontSize: '0.72rem', marginTop: '4px', color: '#f59e0b', fontWeight: '600' }}>
+                    ⏳ Leave blank if customer hasn't confirmed yet. You can set this later from Home or Orders.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="input-group">
               <label>Delivery Area {formData.deliveryMethod === 'Home Pick-up' && <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.8rem' }}>(Optional)</span>}</label>
