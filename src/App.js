@@ -2272,6 +2272,7 @@ function App() {
 function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
+  const [timelineFilter, setTimelineFilter] = useState('All');
 
   useEffect(() => {
     if (selectedOrder) {
@@ -2314,7 +2315,6 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
     .reduce((sum, o) => sum + (o.items?.length || 0), 0);
 
   const sortedPending = [...pendingOrders].sort((a, b) => {
-    // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
     const parseDate = (d) => {
       if (!d || d === 'TBD') return new Date('9999-12-31');
       return new Date(d);
@@ -2328,6 +2328,36 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   const nextOrder = sortedPending.length > 0 ? sortedPending[0] : null;
   const nextOrderDate = nextOrder ? nextOrder.deliveryDate : null;
   const nextOrderTime = nextOrder ? nextOrder.preferredTime : null;
+
+  // Status Counts for Summary Header
+  const incomingCount = todaysOrders.filter(o => o.status === 'Incoming' || !o.status).length;
+  const preparingCount = todaysOrders.filter(o => o.status === 'Preparing').length;
+  const readyCount = todaysOrders.filter(o => o.status === 'Bouquet Done' || o.status === 'Booked' || o.status === 'Shipped').length;
+  const completedCount = todaysOrders.filter(o => o.status === 'Completed').length;
+
+  // Timeline Filtering
+  const filteredTimelineOrders = todaysOrders.filter(o => {
+    if (timelineFilter === 'All') return true;
+    if (timelineFilter === 'Preparing') return o.status === 'Preparing' || o.status === 'Incoming' || !o.status;
+    if (timelineFilter === 'Ready') return o.status === 'Bouquet Done' || o.status === 'Booked' || o.status === 'Shipped';
+    if (timelineFilter === 'Completed') return o.status === 'Completed';
+    return true;
+  });
+
+  // Urgent Prep helper (checks if current time is within or past start prep time for incomplete orders)
+  const isUrgentPrep = (o) => {
+    if (o.status === 'Completed' || o.status === 'Canceled') return false;
+    if (!o.preferredTime || o.preferredTime === 'TBD') return false;
+    try {
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const prepTimeStr = getAdjustedTime(o.preferredTime, o);
+      const [h, m] = prepTimeStr.split(':').map(Number);
+      const prepMins = h * 60 + m;
+      return currentMins >= (prepMins - 15);
+    } catch {
+      return false;
+    }
+  };
 
   return (
     <div className="fade-in home-container">
@@ -2369,11 +2399,11 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           {/* Done / Left split bar */}
           <div style={{ display: 'flex', gap: '10px', marginTop: '12px', marginBottom: '10px' }}>
             <div className="featured-sub-card">
-              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status === 'Completed').length}</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{completedCount}</div>
               <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>✅ DONE</div>
             </div>
             <div className="featured-sub-card">
-              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.filter(o => o.status !== 'Completed').length}</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '800' }}>{todaysOrders.length - completedCount}</div>
               <div style={{ fontSize: '0.65rem', opacity: 0.85, letterSpacing: '1px', marginTop: '2px' }}>⏳ LEFT</div>
             </div>
           </div>
@@ -2382,12 +2412,12 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <div style={{ marginBottom: '15px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', opacity: 0.9, marginBottom: '5px' }}>
               <span>Daily Progress</span>
-              <span>{todaysOrders.length > 0 ? Math.round((todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100) : 0}%</span>
+              <span>{todaysOrders.length > 0 ? Math.round((completedCount / todaysOrders.length) * 100) : 0}%</span>
             </div>
             <div className="featured-progress-container">
               <div 
                 className="featured-progress-bar"
-                style={{ width: `${todaysOrders.length > 0 ? (todaysOrders.filter(o => o.status === 'Completed').length / todaysOrders.length) * 100 : 0}%` }}
+                style={{ width: `${todaysOrders.length > 0 ? (completedCount / todaysOrders.length) * 100 : 0}%` }}
               ></div>
             </div>
           </div>
@@ -2431,136 +2461,209 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         </div>
       </div>
 
+      {/* TIMELINE SECTION */}
       <div className="timeline-section card mt-20">
-        <h3>📅 Today's Timeline</h3>
-        {todaysOrders.length === 0 ? (
+        <div className="timeline-header-bar">
+          <div>
+            <h3>📅 Today's Timeline</h3>
+            <div className="timeline-status-pills">
+              <span className="status-pill-chip incoming">📥 {incomingCount} Incoming</span>
+              <span className="status-pill-chip preparing">🌸 {preparingCount} Preparing</span>
+              <span className="status-pill-chip ready">✨ {readyCount} Ready</span>
+              <span className="status-pill-chip completed">✅ {completedCount} Done</span>
+            </div>
+          </div>
+
+          {/* Quick Filter Chips */}
+          <div className="timeline-filter-chips">
+            <button className={`filter-chip ${timelineFilter === 'All' ? 'active' : ''}`} onClick={() => setTimelineFilter('All')}>
+              Lahat ({todaysOrders.length})
+            </button>
+            <button className={`filter-chip ${timelineFilter === 'Preparing' ? 'active' : ''}`} onClick={() => setTimelineFilter('Preparing')}>
+              🌸 Preparing ({incomingCount + preparingCount})
+            </button>
+            <button className={`filter-chip ${timelineFilter === 'Ready' ? 'active' : ''}`} onClick={() => setTimelineFilter('Ready')}>
+              ✨ Ready ({readyCount})
+            </button>
+            <button className={`filter-chip ${timelineFilter === 'Completed' ? 'active' : ''}`} onClick={() => setTimelineFilter('Completed')}>
+              ✅ Completed ({completedCount})
+            </button>
+          </div>
+        </div>
+
+        {filteredTimelineOrders.length === 0 ? (
           <div className="empty-timeline">
-            <p>No orders scheduled for today yet. ✨</p>
+            <p>No orders matched this filter. ✨</p>
           </div>
         ) : (
           <div className="timeline-wrapper">
-            {todaysOrders
+            {filteredTimelineOrders
               .sort((a, b) => {
                 const timeA = getAdjustedTime(a.preferredTime, a) || '99:99';
                 const timeB = getAdjustedTime(b.preferredTime, b) || '99:99';
                 return timeA.localeCompare(timeB);
               })
-              .map((o, idx) => (
-                <div key={idx} className={`timeline-card ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`} onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer', zIndex: activeStatusMenu === o.id ? 100 : 1 }}>
-                  <div className="timeline-dot"></div>
-                  <div className="timeline-time-col">
-                    <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime, o)) : 'Anytime'}</span>
-                    <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: '600', marginTop: '2px' }}>START PREP</div>
-                  </div>
-                  <div className="timeline-info-col">
-                    <div className="customer-name">
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="customer-name-text">{o.customer}</span>
-                        {o.username && <span className="timeline-username">@{o.username}</span>}
-                        {o.isSecondary && (
-                          <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 8px', marginTop: '3px', display: 'inline-flex', alignItems: 'center', gap: '3px', width: 'fit-content' }}>
-                            🔸 Secondary Priority
-                          </span>
-                        )}
-                        <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
-                      </div>
-                      
-                      <div className="status-selector-container" style={{ width: 'auto', minWidth: '100px' }} onClick={e => e.stopPropagation()}>
-                        <button 
-                          className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveStatusMenu(activeStatusMenu === o.id ? null : o.id);
-                          }}
-                          style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                        >
-                          {o.status === 'Completed' ? '✓ Completed' : o.status === 'Incoming' ? '📥 Incoming' : o.status === 'Preparing' ? '🌸 Preparing' : (o.status || 'Incoming')}
-                          <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>▼</span>
-                        </button>
+              .map((o, idx) => {
+                const urgent = isUrgentPrep(o);
+                const isSecondary = o.isSecondary;
 
-                        {activeStatusMenu === o.id && (
-                          <div className="status-menu-popup fade-in" style={{ width: '180px', right: 0, left: 'auto' }}>
-                            <div className="status-menu-top-row">
-                              {[
-                                { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
-                                { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
-                                { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
-                                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
-                                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
-                              ].map((s) => (
-                                <button 
-                                  key={s.id}
-                                  className={`status-menu-item ${s.class} ${(o.status || 'Incoming') === s.id ? 'active' : ''}`}
-                                  onClick={() => {
-                                    setActiveStatusMenu(null);
-                                    if (s.id === o.status) return;
-                                    updateOrder(o.id, { status: s.id });
-                                  }}
-                                >
-                                  <span className="item-icon">{s.icon}</span>
-                                </button>
-                              ))}
+                return (
+                  <div 
+                    key={idx} 
+                    className={`timeline-card ${o.status?.toLowerCase().replace(' ', '-') || 'pending'} ${urgent ? 'urgent-prep' : ''} ${isSecondary ? 'secondary-right-card' : ''}`} 
+                    onClick={() => setSelectedOrder(o)} 
+                    style={{ cursor: 'pointer', zIndex: activeStatusMenu === o.id ? 100 : 1 }}
+                  >
+                    <div className="timeline-dot"></div>
+                    
+                    <div className="timeline-time-col">
+                      <span className="time">{o.preferredTime ? formatTime(getAdjustedTime(o.preferredTime, o)) : 'Anytime'}</span>
+                      <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: '600', marginTop: '2px' }}>START PREP</div>
+                      {urgent && (
+                        <div className="urgent-badge-pulse">⚡ PREP NOW!</div>
+                      )}
+                    </div>
+
+                    <div className="timeline-info-col">
+                      <div className="customer-name">
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span className="customer-name-text">{o.customer}</span>
+                            {isSecondary && (
+                              <span className="secondary-right-tag">🔸 SECONDARY PRIORITY</span>
+                            )}
+                          </div>
+                          {o.username && <span className="timeline-username">@{o.username}</span>}
+                          <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
+                        </div>
+                        
+                        <div className="status-selector-container" style={{ width: 'auto', minWidth: '100px' }} onClick={e => e.stopPropagation()}>
+                          <button 
+                            className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveStatusMenu(activeStatusMenu === o.id ? null : o.id);
+                            }}
+                            style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                          >
+                            {o.status === 'Completed' ? '✓ Completed' : o.status === 'Incoming' ? '📥 Incoming' : o.status === 'Preparing' ? '🌸 Preparing' : (o.status || 'Incoming')}
+                            <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>▼</span>
+                          </button>
+
+                          {activeStatusMenu === o.id && (
+                            <div className="status-menu-popup fade-in" style={{ width: '180px', right: 0, left: 'auto' }}>
+                              <div className="status-menu-top-row">
+                                {[
+                                  { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
+                                  { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
+                                  { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
+                                  { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
+                                  { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                                ].map((s) => (
+                                  <button 
+                                    key={s.id}
+                                    className={`status-menu-item ${s.class} ${(o.status || 'Incoming') === s.id ? 'active' : ''}`}
+                                    onClick={() => {
+                                      setActiveStatusMenu(null);
+                                      if (s.id === o.status) return;
+                                      updateOrder(o.id, { status: s.id });
+                                    }}
+                                  >
+                                    <span className="item-icon">{s.icon}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              <button 
+                                className={`status-menu-item completed ${o.status === 'Completed' ? 'active' : ''}`}
+                                onClick={() => {
+                                  setActiveStatusMenu(null);
+                                  if (o.status === 'Completed') return;
+                                  completeOrder(o.id);
+                                }}
+                              >
+                                <span className="item-icon">✅</span>
+                                <span className="item-text">Complete</span>
+                              </button>
+                              <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
+                                {[
+                                  { id: 'Canceled', label: 'Canceled', icon: '❌' },
+                                  { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
+                                  { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
+                                ].map((s) => (
+                                  <button 
+                                    key={s.id}
+                                    className={`status-menu-item-text-only ${o.status === s.id ? 'active' : ''}`}
+                                    onClick={() => {
+                                      setActiveStatusMenu(null);
+                                      if (o.status === s.id) return;
+                                      updateOrder(o.id, { status: s.id });
+                                    }}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      background: 'transparent',
+                                      border: 'none',
+                                      width: '100%',
+                                      padding: '6px 12px',
+                                      cursor: 'pointer',
+                                      fontSize: '0.75rem',
+                                      fontWeight: '700',
+                                      color: o.status === s.id ? 'var(--primary)' : '#64748b',
+                                      transition: 'all 0.2s',
+                                      borderRadius: '8px',
+                                      textAlign: 'left'
+                                    }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = o.status === s.id ? 'var(--primary)' : '#64748b'; }}
+                                  >
+                                    <span>{s.icon}</span>
+                                    <span>{s.label}</span>
+                                  </button>
+                                ))}
+                              </div>
                             </div>
-                            <button 
-                              className={`status-menu-item completed ${o.status === 'Completed' ? 'active' : ''}`}
-                              onClick={() => {
-                                setActiveStatusMenu(null);
-                                if (o.status === 'Completed') return;
-                                completeOrder(o.id);
-                              }}
-                            >
-                              <span className="item-icon">✅</span>
-                              <span className="item-text">Complete</span>
-                            </button>
-                            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
-                              {[
-                                { id: 'Canceled', label: 'Canceled', icon: '❌' },
-                                { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
-                                { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
-                              ].map((s) => (
-                                <button 
-                                  key={s.id}
-                                  className={`status-menu-item-text-only ${o.status === s.id ? 'active' : ''}`}
-                                  onClick={() => {
-                                    setActiveStatusMenu(null);
-                                    if (o.status === s.id) return;
-                                    updateOrder(o.id, { status: s.id });
-                                  }}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px',
-                                    background: 'transparent',
-                                    border: 'none',
-                                    width: '100%',
-                                    padding: '6px 12px',
-                                    cursor: 'pointer',
-                                    fontSize: '0.75rem',
-                                    fontWeight: '700',
-                                    color: o.status === s.id ? 'var(--primary)' : '#64748b',
-                                    transition: 'all 0.2s',
-                                    borderRadius: '8px',
-                                    textAlign: 'left'
-                                  }}
-                                  onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
-                                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = o.status === s.id ? 'var(--primary)' : '#64748b'; }}
-                                >
-                                  <span>{s.icon}</span>
-                                  <span>{s.label}</span>
-                                </button>
-                              ))}
-                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Bouquet Items Summary & Mini Thumbnails */}
+                      <div className="items-summary" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span>💐 {o.items?.map(it => typeof it === 'string' ? it : it.name).join(', ')}</span>
+                        {o.items && o.items.length > 0 && (
+                          <div className="timeline-mini-thumbs-container">
+                            {o.items.map((it, i) => {
+                              const name = typeof it === 'string' ? it : it.name;
+                              const refImg = typeof it === 'object' ? it.referenceImage : null;
+                              const catImg = bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
+                              const imgSrc = refImg || catImg;
+                              return imgSrc ? (
+                                <img key={i} src={imgSrc} alt={name} className="timeline-card-thumb" />
+                              ) : null;
+                            })}
                           </div>
                         )}
                       </div>
+
+                      {/* Footer Details: Area, Method Badge, Balance */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', flexWrap: 'wrap', gap: '6px' }}>
+                        <div className="area-label">📍 {o.area}</div>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <span className="timeline-badge-pill method">
+                            {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
+                          </span>
+                          {o.balance > 0 ? (
+                            <span className="timeline-badge-pill balance">⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}</span>
+                          ) : (
+                            <span className="timeline-badge-pill paid">✅ Paid</span>
+                          )}
+                        </div>
+                      </div>
+
                     </div>
-                    <div className="items-summary">
-                      {o.items?.map(it => typeof it === 'string' ? it : it.name).join(', ')}
-                    </div>
-                    <div className="area-label">📍 {o.area}</div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
           </div>
         )}
       </div>
