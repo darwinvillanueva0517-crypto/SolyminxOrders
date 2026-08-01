@@ -13,6 +13,17 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.5 (Priority Queue, Time TBD & Notes Visibility) - August 1, 2026
+ * ----------------------------------------------------------------------------
+ * - ✨ [NEW] Priority Queue System: Time conflicts are now a non-blocking WARNING instead of a hard blocker.
+ *   Admins can choose to 'Add as Secondary Priority' — the order is saved with an `isSecondary: true` flag
+ *   and a 🔸 Secondary badge is shown on ALL views (Home timeline, Dashboard, Calendar, Order Details).
+ * - ✨ [NEW] Time TBD Toggle: A new '⏰ Time TBD' checkbox on the Order Form (mirroring Date TBD) lets
+ *   admins save orders where the preferred delivery time hasn't been confirmed yet. Time TBD orders skip
+ *   conflict detection and display '⏰ TBD' everywhere instead of a blank/Anytime label.
+ * - ✨ [NEW] Notes Visibility: Order notes are now visible in the Classic receipt view and in the
+ *   Order Details modal when opened from the Home screen.
+ *
  * 🚀 VERSION 1.1.4 (Catalog Access Control) - July 12, 2026
  * ----------------------------------------------------------------------------
  * - 🔒 [SECURITY] Catalog Access: Restricted access to the Catalog tab so that only the admin account (solyminx2026@gmail.com) can view and modify the bouquet catalog.
@@ -228,6 +239,7 @@ const bouquetPrices = {
 
 const formatTime = (timeStr) => {
   if (!timeStr) return '';
+  if (timeStr === 'TBD') return '⏰ Time TBD';
   const [hours, minutes] = timeStr.split(':');
   const h = parseInt(hours);
   const ampm = h >= 12 ? 'PM' : 'AM';
@@ -262,7 +274,7 @@ const getBouquetCount = (order) => {
 const getOrderDuration = (order) => getBouquetCount(order) * 30;
 
 const getAdjustedTime = (timeStr, order) => {
-  if (!timeStr) return '';
+  if (!timeStr || timeStr === 'TBD') return timeStr || '';
   try {
     const [hours, minutes] = timeStr.split(':').map(Number);
     const totalMins = hours * 60 + minutes;
@@ -280,7 +292,7 @@ const getAdjustedTime = (timeStr, order) => {
 // --- Reschedule Modal Component ---
 function RescheduleModal({ order, onClose, onUpdate, orders = [] }) {
   const [newDate, setNewDate] = useState(order?.deliveryDate || '');
-  const [newTime, setNewTime] = useState(order?.preferredTime || '');
+  const [newTime, setNewTime] = useState(order?.preferredTime === 'TBD' ? '' : (order?.preferredTime || ''));
   const [isSaving, setIsSaving] = useState(false);
 
   if (!order) return null;
@@ -934,121 +946,136 @@ THANK YOU FOR YOUR ORDER!
             </div>
           </div>
         ) : (
-          <div className="classic-order-view" style={{ padding: '25px 20px', background: 'white' }}>
-            <h2 style={{ fontSize: '1.4rem', color: '#1e293b', marginBottom: '25px', fontWeight: '800' }}>Order Details</h2>
+          <div className="classic-order-view">
+            <h2 className="classic-view-title">Order Details</h2>
             
-            <div className="classic-details-grid" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Customer:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.customer}</span>
-                <button 
-                  className="copy-mini-btn" 
-                  onClick={(e) => { e.stopPropagation(); handleCopy(order.customer); }}
-                  title="Copy Name"
-                >📋</button>
-              </div>
-
-              {order.username && (
-                <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <strong style={{ minWidth: '90px', color: '#475569' }}>Username:</strong>
-                  <span style={{ color: '#f472b6', fontWeight: '700' }}>@{order.username}</span>
-                  <button 
-                    className="copy-mini-btn" 
-                    onClick={(e) => { e.stopPropagation(); handleCopy(order.username); }}
-                    title="Copy Username"
-                  >📋</button>
+            <div className="classic-details-container">
+              {order.isSecondary && (
+                <div className="classic-secondary-alert">
+                  <span style={{ fontSize: '1.1rem' }}>🔸</span>
+                  <span><strong>Secondary Priority</strong> — Another order has priority in this time slot.</span>
                 </div>
               )}
 
-              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Contact #:</strong>
-                <span style={{ color: '#1e293b' }}>{order.contact || 'N/A'}</span>
-                {order.contact && (
-                  <button 
-                    className="copy-mini-btn" 
-                    onClick={(e) => { e.stopPropagation(); handleCopy(order.contact); }}
-                    title="Copy Contact"
-                  >📋</button>
-                )}
-              </div>
-
-              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Platform:</strong>
-                <span style={{ 
-                  color: 'white', 
-                  fontWeight: '700', 
-                  fontSize: '0.75rem',
-                  padding: '3px 9px',
-                  borderRadius: '20px',
-                  background: order.platform === 'TikTok' ? '#000' :
-                              order.platform === 'Instagram' ? '#e1306c' :
-                              order.platform === 'Walk-in' ? '#22c55e' :
-                              '#1877f2',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}>
-                  {order.platform === 'Messenger' ? '💬' :
-                   order.platform === 'TikTok' ? '🎵' :
-                   order.platform === 'Instagram' ? '📸' :
-                   order.platform === 'Walk-in' ? '🚶' : '📱'} {order.platform || 'Messenger'}
-                </span>
-              </div>
-
-              <div className="classic-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Area:</strong>
-                <span style={{ color: '#1e293b' }}>{order.area}</span>
-                <button 
-                  className="copy-mini-btn" 
-                  onClick={(e) => { e.stopPropagation(); handleCopy(order.area); }}
-                  title="Copy Area"
-                >📋</button>
-              </div>
-
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>🚚 Method:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.deliveryMethod || 'Not specified'}</span>
-              </div>
-
-              {order.landmark && (
-                <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                  <strong style={{ minWidth: '90px', color: '#475569' }}>📍 Landmark:</strong>
-                  <span style={{ color: '#1e293b' }}>{order.landmark}</span>
+              {/* Section 1: Customer Information */}
+              <div className="classic-section-card">
+                <div className="classic-section-header">
+                  <span className="classic-section-icon">👤</span>
+                  <h4>Customer Information</h4>
                 </div>
-              )}
+                <div className="classic-grid-2">
+                  <div className="classic-field">
+                    <span className="classic-label">Customer:</span>
+                    <div className="classic-value-group">
+                      <span className="classic-value bold">{order.customer}</span>
+                      <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.customer); }} title="Copy Name">📋 Copy</button>
+                    </div>
+                  </div>
 
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>📅 Date:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '500' }}>{order.deliveryDate || 'TBD'}</span>
+                  {order.username && (
+                    <div className="classic-field">
+                      <span className="classic-label">Username:</span>
+                      <div className="classic-value-group">
+                        <span className="classic-value username">@{order.username}</span>
+                        <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.username); }} title="Copy Username">📋 Copy</button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="classic-field">
+                    <span className="classic-label">Contact #:</span>
+                    <div className="classic-value-group">
+                      <span className="classic-value">{order.contact || 'N/A'}</span>
+                      {order.contact && (
+                        <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.contact); }} title="Copy Contact">📋 Copy</button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="classic-field">
+                    <span className="classic-label">Platform:</span>
+                    <span className={`platform-badge-pill ${order.platform?.toLowerCase() || 'messenger'}`}>
+                      {order.platform === 'Messenger' ? '💬' :
+                       order.platform === 'TikTok' ? '🎵' :
+                       order.platform === 'Instagram' ? '📸' :
+                       order.platform === 'Walk-in' ? '🚶' : '📱'} {order.platform || 'Messenger'}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="classic-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '5px' }}>
-                <strong style={{ color: '#475569' }}>Items:</strong>
-                <div style={{ paddingLeft: '15px' }}>
+              {/* Section 2: Delivery & Logistics */}
+              <div className="classic-section-card">
+                <div className="classic-section-header">
+                  <span className="classic-section-icon">📍</span>
+                  <h4>Delivery & Schedule</h4>
+                </div>
+                <div className="classic-grid-2">
+                  <div className="classic-field">
+                    <span className="classic-label">Method:</span>
+                    <span className="classic-value bold">🚚 {order.deliveryMethod || 'Not specified'}</span>
+                  </div>
+
+                  <div className="classic-field">
+                    <span className="classic-label">Delivery Date:</span>
+                    <span className="classic-value bold">📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : order.deliveryDate}</span>
+                  </div>
+
+                  <div className="classic-field full-width">
+                    <span className="classic-label">Area / Address:</span>
+                    <div className="classic-value-group">
+                      <span className="classic-value">{order.area || 'N/A'}</span>
+                      {order.area && (
+                        <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.area); }} title="Copy Address">📋 Copy</button>
+                      )}
+                    </div>
+                  </div>
+
+                  {order.landmark && (
+                    <div className="classic-field full-width">
+                      <span className="classic-label">Landmark:</span>
+                      <span className="classic-value italic">📍 {order.landmark}</span>
+                    </div>
+                  )}
+
+                  <div className="classic-field">
+                    <span className="classic-label">Delivery Time:</span>
+                    <span className="classic-value highlight-time">🕒 {order.preferredTime ? formatTime(order.preferredTime) : 'Anytime'}</span>
+                  </div>
+
+                  <div className="classic-field">
+                    <span className="classic-label">Start Prep:</span>
+                    <span className="classic-value highlight-prep">🌸 {order.preferredTime ? formatTime(getAdjustedTime(order.preferredTime, order)) : 'Anytime'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Ordered Items & Add-ons */}
+              <div className="classic-section-card">
+                <div className="classic-section-header">
+                  <span className="classic-section-icon">💐</span>
+                  <h4>Ordered Items</h4>
+                </div>
+                <div className="classic-items-list">
                   {order.items?.map((it, i) => (
-                    <div key={i} style={{ marginBottom: '15px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '500' }}>
-                        <span style={{ fontSize: '1.2rem' }}>•</span> {typeof it === 'string' ? it : it.name}
-                        <span style={{ marginLeft: 'auto', fontWeight: '700', color: 'var(--primary)', fontSize: '0.9rem' }}>₱{(parseFloat(it.price) || 0).toFixed(2)}</span>
+                    <div key={i} className="classic-item-row">
+                      <div className="classic-item-main">
+                        <span className="classic-item-bullet">•</span>
+                        <span className="classic-item-name">{typeof it === 'string' ? it : it.name}</span>
+                        <span className="classic-item-price">₱{(parseFloat(it.price) || 0).toFixed(2)}</span>
                       </div>
                       {it.message && (
-                        <div style={{ fontSize: '0.85rem', color: '#64748b', paddingLeft: '15px', fontStyle: 'italic', marginBottom: '4px' }}>
-                          💌 "{it.message}"
-                          <button 
-                            className="copy-mini-btn" 
-                            style={{ marginLeft: '8px', fontSize: '0.7rem' }}
-                            onClick={(e) => { e.stopPropagation(); handleCopy(it.message); }}
-                            title="Copy Message"
-                          >📋</button>
+                        <div className="classic-item-msg">
+                          <span>💌 "{it.message}"</span>
+                          <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(it.message); }}>📋 Copy</button>
                         </div>
                       )}
-                      {it.details && <div style={{ fontSize: '0.8rem', color: '#64748b', paddingLeft: '15px' }}>{it.details}</div>}
+                      {it.details && <div className="classic-item-details">{it.details}</div>}
                       {(it.referenceImage || (typeof it === 'object' && it.referenceImage) || bouquetImages[typeof it === 'string' ? it : it.name]) && (
-                        <div style={{ paddingLeft: '15px', marginTop: '8px' }}>
+                        <div className="classic-item-thumb">
                           <img 
                             src={(typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage)} 
                             alt="Item" 
-                            style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '12px', border: '1px solid #e2e8f0' }} 
                             onClick={() => setFullscreenImage((typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage))}
                           />
                         </div>
@@ -1056,78 +1083,103 @@ THANK YOU FOR YOUR ORDER!
                     </div>
                   ))}
                 </div>
+
+                {order.customDescription && (
+                  <div className="classic-field full-width" style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #e2e8f0' }}>
+                    <span className="classic-label">🎨 Custom Flower Details:</span>
+                    <span className="classic-value">{order.customDescription}</span>
+                  </div>
+                )}
+
+                {order.addOns && order.addOns !== 'None' && (
+                  <div className="classic-field full-width" style={{ marginTop: '8px' }}>
+                    <span className="classic-label">🎁 Add-ons:</span>
+                    <span className="classic-value bold">+{order.addOns}</span>
+                  </div>
+                )}
               </div>
 
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>🕒 Time:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '700' }}>{order.preferredTime ? formatTime(order.preferredTime) : 'Anytime'}</span>
-              </div>
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: 'var(--primary)' }}>Start Prep:</strong>
-                <span style={{ color: 'var(--primary)', fontWeight: '700' }}>{order.preferredTime ? formatTime(getAdjustedTime(order.preferredTime, order)) : 'Anytime'}</span>
+              {/* Section 4: Payment Summary */}
+              <div className="classic-section-card">
+                <div className="classic-section-header">
+                  <span className="classic-section-icon">💳</span>
+                  <h4>Payment Breakdown</h4>
+                </div>
+                <div className="classic-grid-2">
+                  <div className="classic-field">
+                    <span className="classic-label">Payment Status:</span>
+                    <span className="classic-value bold">{order.payment}</span>
+                  </div>
+                  <div className="classic-field">
+                    <span className="classic-label">Total Amount:</span>
+                    <span className="classic-value amount-total">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="classic-field">
+                    <span className="classic-label">Received:</span>
+                    <span className="classic-value amount-received">₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+                  </div>
+                  <div className="classic-field">
+                    <span className="classic-label">Balance Due:</span>
+                    <span className={`classic-value amount-balance ${order.balance > 0 ? 'due' : 'paid'}`}>
+                      ₱{(parseFloat(order.balance) || 0).toFixed(2)} {order.balance > 0 ? '⚠️' : '✅'}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Payment:</strong>
-                <span style={{ color: '#1e293b' }}>{order.payment}</span>
-              </div>
+              {/* Section 5: Screenshots & References Gallery */}
+              {((order.screenshots && order.screenshots.length > 0) || order.referenceImage) && (
+                <div className="classic-section-card">
+                  <div className="classic-section-header">
+                    <span className="classic-section-icon">📸</span>
+                    <h4>Screenshots & Reference Photos</h4>
+                  </div>
+                  {(order.screenshots && order.screenshots.length > 0) ? (
+                    <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '6px' }}>
+                      {order.screenshots.map((url, idx) => (
+                        <img
+                          key={idx}
+                          src={url}
+                          alt={`Screenshot ${idx + 1}`}
+                          onClick={(e) => { e.stopPropagation(); setFullscreenImage({ images: order.screenshots, currentIndex: idx }); }}
+                          style={{ height: '120px', width: 'auto', borderRadius: '10px', cursor: 'pointer', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                        />
+                      ))}
+                    </div>
+                  ) : order.referenceImage && (
+                    <img
+                      src={order.referenceImage}
+                      alt="Reference"
+                      onClick={(e) => { e.stopPropagation(); setFullscreenImage(order.referenceImage); }}
+                      style={{ maxHeight: '200px', width: 'auto', borderRadius: '10px', cursor: 'pointer', border: '1px solid #e2e8f0' }}
+                    />
+                  )}
+                </div>
+              )}
 
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Total:</strong>
-                <span style={{ color: '#1e293b', fontWeight: '600' }}>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
-              </div>
-
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Received:</strong>
-                <span style={{ color: '#059669', fontWeight: '600' }}>₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
-              </div>
-
-              <div className="classic-row" style={{ display: 'flex', gap: '8px' }}>
-                <strong style={{ minWidth: '90px', color: '#475569' }}>Balance:</strong>
-                <span style={{ color: order.balance > 0 ? '#ef4444' : '#059669', fontWeight: '700' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
-              </div>
-
+              {/* Section 6: Card Message (if any) */}
               {order.message && (
-                <div className="classic-row" style={{ display: 'flex', gap: '8px', marginTop: '5px', alignItems: 'center' }}>
-                  <strong style={{ minWidth: '90px', color: '#475569' }}>Message:</strong>
-                  <span style={{ color: '#1e293b', fontStyle: 'italic' }}>"{order.message}"</span>
-                  <button 
-                    className="copy-mini-btn" 
-                    onClick={(e) => { e.stopPropagation(); handleCopy(order.message); }}
-                    title="Copy Message"
-                  >📋</button>
+                <div className="classic-section-card card-message-box">
+                  <div className="classic-section-header">
+                    <span className="classic-section-icon">💌</span>
+                    <h4>Card Dedication Message</h4>
+                    <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.message); }}>📋 Copy</button>
+                  </div>
+                  <p className="classic-quote-text">"{order.message}"</p>
+                </div>
+              )}
+
+              {/* Section 7: Special Notes (if any) */}
+              {order.notes && (
+                <div className="classic-section-card order-notes-box">
+                  <div className="classic-section-header">
+                    <span className="classic-section-icon">📝</span>
+                    <h4>Special Instructions & Notes</h4>
+                  </div>
+                  <p className="classic-notes-content">{order.notes}</p>
                 </div>
               )}
             </div>
-          </div>
-        )}
-        
-        {/* Render Screenshots for Classic View if they exist */}
-        {viewPreference === 'classic' && (order.screenshots && order.screenshots.length > 0) && (
-          <div style={{ padding: '0 20px', marginBottom: '20px' }}>
-            <strong style={{ display: 'block', color: '#475569', marginBottom: '10px' }}>📸 Screenshots / References:</strong>
-            <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '10px' }}>
-              {order.screenshots.map((url, idx) => (
-                <img
-                  key={idx}
-                  src={url}
-                  alt={`Screenshot ${idx + 1}`}
-                  onClick={(e) => { e.stopPropagation(); setFullscreenImage({ images: order.screenshots, currentIndex: idx }); }}
-                  style={{ height: '120px', width: 'auto', borderRadius: '8px', cursor: 'pointer', border: '1px solid #e5e7eb', flexShrink: 0 }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {viewPreference === 'classic' && order.referenceImage && (!order.screenshots || order.screenshots.length === 0) && (
-          <div style={{ padding: '0 20px', marginBottom: '20px' }}>
-            <strong style={{ display: 'block', color: '#475569', marginBottom: '10px' }}>📸 Reference Image:</strong>
-            <img
-              src={order.referenceImage}
-              alt="Reference"
-              onClick={(e) => { e.stopPropagation(); setFullscreenImage(order.referenceImage); }}
-              style={{ maxHeight: '200px', width: 'auto', borderRadius: '8px', cursor: 'pointer', border: '1px solid #e5e7eb' }}
-            />
           </div>
         )}
 
@@ -1260,7 +1312,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2405,6 +2457,11 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         <span className="customer-name-text">{o.customer}</span>
                         {o.username && <span className="timeline-username">@{o.username}</span>}
+                        {o.isSecondary && (
+                          <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 8px', marginTop: '3px', display: 'inline-flex', alignItems: 'center', gap: '3px', width: 'fit-content' }}>
+                            🔸 Secondary Priority
+                          </span>
+                        )}
                         <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
                       </div>
                       
@@ -2781,6 +2838,11 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                               <span className="item-customer" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                                 {o.customer}
                                 {o.username && <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', background: '#f1f5f9', padding: '2px 8px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>@{o.username}</span>}
+                                {o.isSecondary && (
+                                  <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 8px' }}>
+                                    🔸 Secondary
+                                  </span>
+                                )}
                               </span>
                               {o.platform && (
                                 <span style={{
@@ -3125,6 +3187,11 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                           )}
                         </div>
                         {order.username && <span className="card-username">@{order.username}</span>}
+                        {order.isSecondary && (
+                          <span style={{ fontSize: '0.67rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 10px', marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', width: 'fit-content' }}>
+                            🔸 Secondary Priority
+                          </span>
+                        )}
                       </div>
                       {order.payment === 'Fully Paid' ? (
                         <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>✅ Fully Paid</span>
@@ -4064,8 +4131,179 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     e.preventDefault();
     if (isSubmitting) return;
 
-    // Check for time conflicts (per-bouquet: 30 min each)
-    if (formData.deliveryDate && formData.preferredTime) {
+    // ── Inner doSubmit: performs the actual save (called directly OR via confirm callback) ──
+    const doSubmit = (extraFields = {}) => {
+      // 1. Instant UI Feedback (Zero Delay)
+      setIsSubmitting(true);
+      isSubmittingRef.current = true;
+
+      // Capture data immediately
+      const { formScreenshots, ...orderData } = formData;
+
+      // Also extract file objects from items to prevent them from being saved to Firestore
+      const itemFiles = formData.items.map(it => it.referenceImageFile);
+      orderData.items = orderData.items.map(it => {
+        const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
+        if (referenceImageFile) cleanItem.referenceImage = null;
+        return cleanItem;
+      });
+
+      // Merge extra fields (e.g. isSecondary: true)
+      Object.assign(orderData, extraFields);
+
+      const isEditing = !!editingOrder;
+      const orderId = editingOrder?.id;
+
+      // 2. Local Validation & Enrichment
+      // [AI DEV NOTE]: deliveryDate can be 'TBD', preferredTime can be 'TBD' — never pass to new Date() without checking.
+      if (orderData.deliveryDate && orderData.deliveryDate !== 'TBD' && orderData.preferredTime && orderData.preferredTime !== 'TBD') {
+        orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
+      } else {
+        orderData.dueTimestamp = null;
+      }
+
+      // 3. Update UI state to "Saved" instantly
+      setSubmitted(true);
+      setFormData(createDefaultForm());
+      if (isEditing) setEditingOrder(null);
+      setIsSubmitting(false);
+      isSubmittingRef.current = false;
+
+      // 4. Redirect immediately
+      setTimeout(() => {
+        setSubmitted(false);
+        setActiveTab('dashboard');
+      }, 200);
+
+      // 5. Fire off the actual saving in the background (Non-blocking)
+      setTimeout(async () => {
+        try {
+          const savePromise = isEditing
+            ? onUpdate(orderId, orderData).then(() => orderId)
+            : onAdd(orderData);
+
+          const docId = await savePromise;
+          if (!docId) return;
+
+          // Background Image Upload Logic (Parallelized to prevent long "Finalizing" waits)
+          const uploadQueue = [];
+
+          // Add screenshots to queue if they are NEW files
+          const existingScreenshots = [];
+          (formScreenshots || []).forEach((shot, index) => {
+            if (shot.file) {
+              uploadQueue.push({ file: shot.file, type: 'screenshot', index });
+            } else if (shot.url) {
+              existingScreenshots.push(shot.url); // Preserve already uploaded ones
+            }
+          });
+
+          itemFiles.forEach((file, index) => {
+            if (file) uploadQueue.push({ file, type: 'item', index });
+          });
+
+          const totalUploads = uploadQueue.length;
+
+          let updates = {};
+          if (existingScreenshots.length > 0 || (isEditing && (formScreenshots || []).length === 0)) {
+             // Ensure we update firestore with the retained/deleted URLs even if there are no new uploads
+             updates.screenshots = existingScreenshots;
+          }
+
+          if (totalUploads === 0) {
+             if (Object.keys(updates).length > 0) {
+                 await onUpdate(docId, updates);
+             }
+             return;
+          }
+
+          if (isEditing) {
+            onUpdate(docId, { isUploadingImage: true });
+          }
+
+          const progressTracker = new Array(totalUploads).fill({ loaded: 0, total: 0 });
+
+          const handleProgress = (idx, loaded, total) => {
+            progressTracker[idx] = { loaded, total };
+            const overallLoaded = progressTracker.reduce((acc, curr) => acc + curr.loaded, 0);
+            const overallTotal = progressTracker.reduce((acc, curr) => acc + curr.total, 0);
+
+            if (overallTotal > 0) {
+              const percent = (overallLoaded / overallTotal) * 95; // Cap at 95% until finalized
+              setGlobalUploadProgress(percent);
+
+              const totalMB = (overallTotal / (1024 * 1024)).toFixed(1);
+              const leftBytes = overallTotal - overallLoaded;
+
+              let leftStr = '';
+              if (leftBytes > 1024 * 1024) {
+                 leftStr = `${(leftBytes / (1024 * 1024)).toFixed(1)}MB left`;
+              } else {
+                 leftStr = `${(leftBytes / 1024).toFixed(0)}KB left`;
+              }
+
+              // Format will look like: Uploading 2.0MB • 50KB left • 85%
+              setGlobalUploadLabel(`Uploading ${totalMB}MB • ${leftStr} •`);
+            }
+          };
+
+          setGlobalUploadLabel(`Preparing ${totalUploads} file${totalUploads > 1 ? 's' : ''}...`);
+          setGlobalUploadProgress(2);
+
+          const uploadPromises = uploadQueue.map((item, idx) =>
+            uploadToCloudinaryWithProgress(item.file, (loaded, total) => handleProgress(idx, loaded, total))
+              .then(url => {
+                 // Force 100% for this file when done to sync byte counters
+                 const finalTotal = progressTracker[idx]?.total || 1;
+                 handleProgress(idx, finalTotal, finalTotal);
+                 return { ...item, url };
+              })
+          );
+
+          // Wait for all uploads to complete simultaneously
+          const results = await Promise.all(uploadPromises);
+
+          const updatedItems = [...orderData.items];
+          let hasItemUploads = false;
+
+          // Start with the existing ones retained from edit
+          const finalScreenshots = [...existingScreenshots];
+
+          results.forEach(res => {
+            if (res.type === 'screenshot') {
+              finalScreenshots.push(res.url);
+            } else if (res.type === 'item') {
+              updatedItems[res.index].referenceImage = res.url;
+              hasItemUploads = true;
+            }
+          });
+
+          if (finalScreenshots.length > 0) updates.screenshots = finalScreenshots;
+          if (hasItemUploads) updates.items = updatedItems;
+
+          if (Object.keys(updates).length > 0) {
+            setGlobalUploadLabel("Saving photos to database...");
+            if (isEditing) updates.isUploadingImage = false;
+            await onUpdate(docId, updates);
+            setGlobalUploadProgress(100);
+            setGlobalUploadLabel("All photos uploaded! ✅");
+            setTimeout(() => setGlobalUploadProgress(null), 1500);
+          } else if (isEditing) {
+            onUpdate(docId, { isUploadingImage: false });
+          }
+
+        } catch (err) {
+          if (isEditing && typeof orderId !== 'undefined') {
+            onUpdate(orderId, { isUploadingImage: false });
+          }
+          setGlobalUploadProgress(null);
+          console.error("Critical background error:", err);
+        }
+      }, 500);
+    };
+
+    // ── Conflict Check (per-bouquet: 30 min each). Skip if time is TBD or unset. ──
+    if (formData.deliveryDate && formData.preferredTime && formData.preferredTime !== 'TBD') {
       const getMins = (timeStr) => {
         if (!timeStr) return -1;
         const [h, m] = timeStr.split(':').map(Number);
@@ -4076,12 +4314,12 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       const newBouquets = getBouquetCount({ items: formData.items });
       const newDuration = newBouquets * 30;
       const newEnd = newMins + newDuration;
-      
+
       // Check if two time ranges overlap: [startA, endA) vs [startB, endB)
       const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
 
       const conflict = orders.find(o => {
-        if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
+        if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
         const oMins = getMins(o.preferredTime);
         const oDuration = getOrderDuration(o);
         const oEnd = oMins + oDuration;
@@ -4093,20 +4331,20 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         let nearestMins = Math.round(newMins / 30) * 30;
         let nearestTime = '';
         let offset = 0;
-        
+
         while (offset < 1440) {
           const check = (off) => {
             const testMins = nearestMins + off;
             if (testMins < 0 || testMins >= 1440) return null;
             const testEnd = testMins + newDuration;
-            
+
             const hasConflict = orders.some(o => {
-              if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime) return false;
+              if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
               const oMins = getMins(o.preferredTime);
               const oEnd = oMins + getOrderDuration(o);
               return rangesOverlap(testMins, testEnd, oMins, oEnd);
             });
-            
+
             if (!hasConflict) {
               const h = Math.floor(testMins / 60);
               const m = testMins % 60;
@@ -4114,7 +4352,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
             }
             return null;
           };
-          
+
           if (offset === 0) {
             const exact = check(0);
             if (exact) { nearestTime = exact; break; }
@@ -4136,186 +4374,28 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         };
 
         const conflictBouquets = getBouquetCount(conflict);
+
         if (triggerConfirm) {
+          // Non-blocking: give admin the choice to add as Secondary Priority
           triggerConfirm({
-            title: '⏰ Time Slot Unavailable',
-            message: `${conflict.customer} has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nYour order has ${newBouquets} bouquet${newBouquets > 1 ? 's' : ''} (needs ${newDuration} min).\n\nNearest available time: ${format12h(nearestTime)}`,
+            title: '⚠️ Time Conflict Detected',
+            message: `${conflict.customer} already has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nThis new order needs ${newDuration} min and overlaps that slot.\n\nNearest free slot: ${format12h(nearestTime)}\n\nYou can still add it as 🔸 Secondary Priority — visible to the whole team on all order views.`,
             type: 'warning',
-            confirmText: 'Got it',
-            onConfirm: () => {}
+            confirmText: '🔸 Add as Secondary',
+            onConfirm: () => doSubmit({ isSecondary: true })
           });
         } else {
-          alert(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nNearest available time: ${format12h(nearestTime)}`);
+          // Fallback for environments without triggerConfirm
+          if (window.confirm(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)}.\n\nNearest free slot: ${format12h(nearestTime)}\n\nAdd as Secondary Priority anyway?`)) {
+            doSubmit({ isSecondary: true });
+          }
         }
-        return;
+        return; // Wait for confirm callback; doSubmit() will fire if user confirms
       }
     }
 
-    // 1. Instant UI Feedback (Zero Delay)
-    setIsSubmitting(true);
-    isSubmittingRef.current = true;
-    
-    // Capture data immediately
-    // Capture data immediately
-    const { formScreenshots, ...orderData } = formData;
-    
-    // Also extract file objects from items to prevent them from being saved to Firestore
-    const itemFiles = formData.items.map(it => it.referenceImageFile);
-    orderData.items = orderData.items.map(it => {
-      const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
-      if (referenceImageFile) cleanItem.referenceImage = null;
-      return cleanItem;
-    });
-
-    const isEditing = !!editingOrder;
-    const orderId = editingOrder?.id;
-
-    // 2. Local Validation & Enrichment
-    // [AI DEV NOTE]: deliveryDate can be 'TBD' — never pass it to new Date() without checking first.
-    if (orderData.deliveryDate && orderData.deliveryDate !== 'TBD' && orderData.preferredTime) {
-      orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
-    } else {
-      orderData.dueTimestamp = null;
-    }
-
-    // 3. Update UI state to "Saved" instantly
-    setSubmitted(true);
-    setFormData(createDefaultForm());
-    if (isEditing) setEditingOrder(null);
-    setIsSubmitting(false);
-    isSubmittingRef.current = false;
-
-    // 4. Redirect immediately
-    setTimeout(() => {
-      setSubmitted(false);
-      setActiveTab('dashboard');
-    }, 200);
-
-    // 5. Fire off the actual saving in the background (Non-blocking)
-    setTimeout(async () => {
-      try {
-        const savePromise = isEditing 
-          ? onUpdate(orderId, orderData).then(() => orderId)
-          : onAdd(orderData);
-
-        const docId = await savePromise;
-        if (!docId) return;
-
-        // Background Image Upload Logic (Parallelized to prevent long "Finalizing" waits)
-        const uploadQueue = [];
-        
-        // Add screenshots to queue if they are NEW files
-        const existingScreenshots = [];
-        (formScreenshots || []).forEach((shot, index) => {
-          if (shot.file) {
-            uploadQueue.push({ file: shot.file, type: 'screenshot', index });
-          } else if (shot.url) {
-            existingScreenshots.push(shot.url); // Preserve already uploaded ones
-          }
-        });
-
-        itemFiles.forEach((file, index) => {
-          if (file) uploadQueue.push({ file, type: 'item', index });
-        });
-
-        const totalUploads = uploadQueue.length;
-        
-        let updates = {};
-        if (existingScreenshots.length > 0 || (isEditing && (formScreenshots || []).length === 0)) {
-           // Ensure we update firestore with the retained/deleted URLs even if there are no new uploads
-           updates.screenshots = existingScreenshots;
-        }
-
-        if (totalUploads === 0) {
-           if (Object.keys(updates).length > 0) {
-               await onUpdate(docId, updates);
-           }
-           return;
-        }
-
-        if (isEditing) {
-          onUpdate(docId, { isUploadingImage: true });
-        }
-
-        const progressTracker = new Array(totalUploads).fill({ loaded: 0, total: 0 });
-        
-        const handleProgress = (idx, loaded, total) => {
-          progressTracker[idx] = { loaded, total };
-          const overallLoaded = progressTracker.reduce((acc, curr) => acc + curr.loaded, 0);
-          const overallTotal = progressTracker.reduce((acc, curr) => acc + curr.total, 0);
-          
-          if (overallTotal > 0) {
-            const percent = (overallLoaded / overallTotal) * 95; // Cap at 95% until finalized
-            setGlobalUploadProgress(percent);
-            
-            const totalMB = (overallTotal / (1024 * 1024)).toFixed(1);
-            const leftBytes = overallTotal - overallLoaded;
-            
-            let leftStr = '';
-            if (leftBytes > 1024 * 1024) {
-               leftStr = `${(leftBytes / (1024 * 1024)).toFixed(1)}MB left`;
-            } else {
-               leftStr = `${(leftBytes / 1024).toFixed(0)}KB left`;
-            }
-            
-            // Format will look like: Uploading 2.0MB • 50KB left • 85%
-            setGlobalUploadLabel(`Uploading ${totalMB}MB • ${leftStr} •`);
-          }
-        };
-
-        setGlobalUploadLabel(`Preparing ${totalUploads} file${totalUploads > 1 ? 's' : ''}...`);
-        setGlobalUploadProgress(2); 
-
-        const uploadPromises = uploadQueue.map((item, idx) => 
-          uploadToCloudinaryWithProgress(item.file, (loaded, total) => handleProgress(idx, loaded, total))
-            .then(url => {
-               // Force 100% for this file when done to sync byte counters
-               const finalTotal = progressTracker[idx]?.total || 1;
-               handleProgress(idx, finalTotal, finalTotal);
-               return { ...item, url };
-            })
-        );
-
-        // Wait for all uploads to complete simultaneously
-        const results = await Promise.all(uploadPromises);
-
-        const updatedItems = [...orderData.items];
-        let hasItemUploads = false;
-
-        // Start with the existing ones retained from edit
-        const finalScreenshots = [...existingScreenshots];
-
-        results.forEach(res => {
-          if (res.type === 'screenshot') {
-            finalScreenshots.push(res.url);
-          } else if (res.type === 'item') {
-            updatedItems[res.index].referenceImage = res.url;
-            hasItemUploads = true;
-          }
-        });
-
-        if (finalScreenshots.length > 0) updates.screenshots = finalScreenshots;
-        if (hasItemUploads) updates.items = updatedItems;
-
-        if (Object.keys(updates).length > 0) {
-          setGlobalUploadLabel("Saving photos to database...");
-          if (isEditing) updates.isUploadingImage = false;
-          await onUpdate(docId, updates);
-          setGlobalUploadProgress(100);
-          setGlobalUploadLabel("All photos uploaded! ✅");
-          setTimeout(() => setGlobalUploadProgress(null), 1500);
-        } else if (isEditing) {
-          onUpdate(docId, { isUploadingImage: false });
-        }
-
-      } catch (err) {
-        if (isEditing && typeof orderId !== 'undefined') {
-          onUpdate(orderId, { isUploadingImage: false });
-        }
-        setGlobalUploadProgress(null);
-        console.error("Critical background error:", err);
-      }
-    }, 500);
+    // No conflict — proceed normally
+    doSubmit();
   };
 
   return (
@@ -4592,15 +4672,35 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
               )}
             </div>
             <div className="input-group">
-              <label>Delivery / Shipping Time</label>
-              <input 
-                type="time" 
-                value={formData.preferredTime} 
-                onChange={e => setFormData({ ...formData, preferredTime: e.target.value })} 
-              />
-              <p className="hint" style={{ fontSize: '0.72rem', marginTop: '4px', color: 'var(--primary)', fontWeight: '600' }}>
-                ✨ Prep time will be set to 1 hour before this time in timeline.
-              </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ margin: 0 }}>Delivery / Shipping Time</label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: '600', color: formData.preferredTime === 'TBD' ? 'var(--primary)' : 'var(--text-muted)', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.preferredTime === 'TBD'}
+                    onChange={e => setFormData({ ...formData, preferredTime: e.target.checked ? 'TBD' : '' })}
+                    style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                  />
+                  ⏰ Time TBD
+                </label>
+              </div>
+              {formData.preferredTime !== 'TBD' && (
+                <>
+                  <input 
+                    type="time" 
+                    value={formData.preferredTime} 
+                    onChange={e => setFormData({ ...formData, preferredTime: e.target.value })} 
+                  />
+                  <p className="hint" style={{ fontSize: '0.72rem', marginTop: '4px', color: 'var(--primary)', fontWeight: '600' }}>
+                    ✨ Prep time will be set automatically in timeline.
+                  </p>
+                </>
+              )}
+              {formData.preferredTime === 'TBD' && (
+                <div style={{ padding: '10px 14px', background: 'rgba(255,107,139,0.06)', border: '1.5px dashed rgba(255,107,139,0.3)', borderRadius: '10px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>
+                  ⏰ Customer is still deciding on the time.
+                </div>
+              )}
             </div>
             <div className="input-group" style={{ gridColumn: '1 / -1' }}>
               <label>📝 Notes (Optional)</label>

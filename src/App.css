@@ -8033,3 +8033,376 @@ body.dark-theme .top-customer-item:hover {
     padding: 16px;
   }
 }
+
+/* ==========================================
+   🌸 CLASSIC ORDER DETAILS VIEW & COPY BTNS
+   ========================================== */
+.classic-order-view {
+  padding: 24px 20px;
+  background: var(--bg-card, #ffffff);
+  border-radius: 16px;
+}
+
+.classic-view-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-color, #1e293b);
+  margin-bottom: 20px;
+  letter-spacing: -0.02em;
+}
+
+.classic-details-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.classic-secondary-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  color: #92400e;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.classic-section-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  transition: all 0.2s ease;
+}
+
+.classic-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.classic-section-header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-color, #334155);
+}
+
+.classic-section-icon {
+  font-size: 1.1rem;
+}
+
+.classic-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 16px;
+}
+
+@media (max-width: 600px) {
+  .classic-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.classic-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.classic-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.classic-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.classic-value-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.classic-value {
+  font-size: 0.95rem;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.classic-value.bold {
+  font-weight: 700;
+}
+
+.classic-value.username {
+  color: var(--primary, #f472b6);
+  font-weight: 700;
+}
+
+.classic-value.italic {
+  font-style: italic;
+  color: #475569;
+}
+
+.classic-value.highlight-time {
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.classic-value.highlight-prep {
+  font-weight: 700;
+  color: #d97706;
+}
+
+.classic-value.amount-total {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+
+.classic-value.amount-received {
+  font-weight: 700;
+  color: #059669;
+}
+
+.classic-value.amount-balance.due {
+  font-weight: 800;
+  color: #dc2626;
+}
+
+.classic-value.amount-balance.paid {
+  font-weight: 700;
+  color: #059669;
+}
+
+/* Inline Copy Button */
+.copy-mini-btn {
+  background: rgba(255, 107, 139, 0.1);
+  border: 1px solid rgba(255, 107, 139, 0.25);
+  color: var(--primary, #f472b6);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.copy-mini-btn:hover {
+  background: var(--primary, #f472b6);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(255, 107, 139, 0.3);
+}
+
+/* Platform Badge Pill */
+.platform-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  width: fit-content;
+}
+
+.platform-badge-pill.messenger { background: #1877f2; }
+.platform-badge-pill.tiktok { background: #000000; }
+.platform-badge-pill.instagram { background: #e1306c; }
+.platform-badge-pill.walk-in { background: #22c55e; }
+.platform-badge-pill.other { background: #64748b; }
+
+/* Ordered Items List */
+.classic-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.classic-item-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.classic-item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.classic-item-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.classic-item-bullet {
+  color: var(--primary, #f472b6);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.classic-item-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+  flex: 1;
+}
+
+.classic-item-price {
+  font-weight: 700;
+  color: var(--primary, #f472b6);
+  font-size: 0.95rem;
+}
+
+.classic-item-msg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+  font-size: 0.85rem;
+  color: #64748b;
+  font-style: italic;
+}
+
+.classic-item-details {
+  padding-left: 20px;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.classic-item-thumb {
+  padding-left: 20px;
+  margin-top: 4px;
+}
+
+.classic-item-thumb img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.classic-item-thumb img:hover {
+  transform: scale(1.04);
+}
+
+/* Special Box Styling (Card Message & Notes) */
+.card-message-box {
+  background: #fdf2f8;
+  border-color: #fbcfe8;
+}
+
+.card-message-box .classic-section-header {
+  border-bottom-color: #fbcfe8;
+}
+
+.card-message-box .classic-section-header h4 {
+  color: #9d174d;
+}
+
+.classic-quote-text {
+  margin: 0;
+  font-style: italic;
+  color: #831843;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.order-notes-box {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.order-notes-box .classic-section-header {
+  border-bottom-color: #fde68a;
+}
+
+.order-notes-box .classic-section-header h4 {
+  color: #92400e;
+}
+
+.classic-notes-content {
+  margin: 0;
+  color: #78350f;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Dark Mode Overrides for Classic View */
+body.dark-theme .classic-order-view {
+  background: #111111;
+}
+
+body.dark-theme .classic-view-title {
+  color: #f8fafc;
+}
+
+body.dark-theme .classic-section-card {
+  background: #1a1a24;
+  border-color: #2e2e3e;
+}
+
+body.dark-theme .classic-section-header {
+  border-bottom-color: #2e2e3e;
+}
+
+body.dark-theme .classic-section-header h4 {
+  color: #e2e8f0;
+}
+
+body.dark-theme .classic-label {
+  color: #94a3b8;
+}
+
+body.dark-theme .classic-value {
+  color: #f1f5f9;
+}
+
+body.dark-theme .classic-item-name {
+  color: #f1f5f9;
+}
+
+body.dark-theme .classic-item-row {
+  border-bottom-color: #2e2e3e;
+}
+
+body.dark-theme .card-message-box {
+  background: #2a121e;
+  border-color: #581c37;
+}
+
+body.dark-theme .card-message-box .classic-quote-text {
+  color: #f472b6;
+}
+
+body.dark-theme .order-notes-box {
+  background: #2a1f10;
+  border-color: #543810;
+}
+
+body.dark-theme .order-notes-box .classic-notes-content {
+  color: #fbbf24;
+}

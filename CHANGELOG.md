@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.5 (Priority Queue, Time TBD & Notes Visibility)
+*   **Release Date:** August 1, 2026
+*   **Key Changes:**
+    *   **Priority Queue System:** Scheduling time conflicts are now a non-blocking warning instead of a strict blocker. Admins can choose "Add as Secondary Priority" to save overlapping orders with an `isSecondary` flag. A 🔸 Secondary badge is prominently displayed across Home timeline, Dashboard, Calendar, and Order Details views to keep the team aligned on priority order.
+    *   **Time TBD Toggle:** Added a "⏰ Time TBD" checkbox to the Order Form (mirroring Date TBD) for orders where preferred delivery time is pending. Skipping time conflict checks and displaying "⏰ TBD" clearly on all cards.
+    *   **Notes Visibility:** Order notes are now cleanly displayed in the Classic receipt view and inside the Order Details modal when accessed directly from the Home timeline.
+
+---
+
 ### 🏷️ Solyminx App v1.1.4 (Catalog Access Control)
 *   **Release Date:** July 12, 2026
 *   **Key Changes:**
