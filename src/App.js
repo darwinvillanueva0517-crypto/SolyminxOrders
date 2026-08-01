@@ -2573,109 +2573,108 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                       {urgent && (
                         <div className="urgent-badge-pulse">⚡ PREP NOW!</div>
                       )}
+
+                      {/* Status Selector Badge Anchored in Left Time Column */}
+                      <div className="status-selector-container" style={{ width: '100%', marginTop: '6px' }} onClick={e => e.stopPropagation()}>
+                        <button 
+                          className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveStatusMenu(activeStatusMenu === o.id ? null : o.id);
+                          }}
+                          style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px', width: '100%', fontSize: '0.68rem', padding: '3px 4px' }}
+                        >
+                          {o.status === 'Completed' ? '✓ Done' : o.status === 'Incoming' ? '📥 Incoming' : o.status === 'Preparing' ? '🌸 Prep' : o.status === 'Bouquet Done' ? '✨ Ready' : (o.status || 'Incoming')}
+                          <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>▼</span>
+                        </button>
+
+                        {activeStatusMenu === o.id && (
+                          <div className="status-menu-popup fade-in" style={{ width: '180px', left: 0, right: 'auto' }}>
+                            <div className="status-menu-top-row">
+                              {[
+                                { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
+                                { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
+                                { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
+                                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
+                                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                              ].map((s) => (
+                                <button 
+                                  key={s.id}
+                                  className={`status-menu-item ${s.class} ${(o.status || 'Incoming') === s.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setActiveStatusMenu(null);
+                                    if (s.id === o.status) return;
+                                    updateOrder(o.id, { status: s.id });
+                                  }}
+                                >
+                                  <span className="item-icon">{s.icon}</span>
+                                </button>
+                              ))}
+                            </div>
+                            <button 
+                              className={`status-menu-item completed ${o.status === 'Completed' ? 'active' : ''}`}
+                              onClick={() => {
+                                setActiveStatusMenu(null);
+                                if (o.status === 'Completed') return;
+                                completeOrder(o.id);
+                              }}
+                            >
+                              <span className="item-icon">✅</span>
+                              <span className="item-text">Complete</span>
+                            </button>
+                            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
+                              {[
+                                { id: 'Canceled', label: 'Canceled', icon: '❌' },
+                                { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
+                                { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
+                              ].map((s) => (
+                                <button 
+                                  key={s.id}
+                                  className={`status-menu-item-text-only ${o.status === s.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setActiveStatusMenu(null);
+                                    if (o.status === s.id) return;
+                                    updateOrder(o.id, { status: s.id });
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    width: '100%',
+                                    padding: '6px 12px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.75rem',
+                                    fontWeight: '700',
+                                    color: o.status === s.id ? 'var(--primary)' : '#64748b',
+                                    transition: 'all 0.2s',
+                                    borderRadius: '8px',
+                                    textAlign: 'left'
+                                  }}
+                                  onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
+                                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = o.status === s.id ? 'var(--primary)' : '#64748b'; }}
+                                >
+                                  <span>{s.icon}</span>
+                                  <span>{s.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="timeline-info-col">
-                      <div className="customer-name">
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span className="customer-name-text">{o.customer}</span>
-                            {isSecondary && (
-                              <span className="secondary-right-tag">🔸 SECONDARY PRIORITY</span>
-                            )}
-                          </div>
+                      <div className="customer-name" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className="customer-name-text">{o.customer}</span>
                           {o.username && <span className="timeline-username">@{o.username}</span>}
-                          <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
-                        </div>
-                        
-                        <div className="status-selector-container" style={{ width: 'auto', minWidth: '100px' }} onClick={e => e.stopPropagation()}>
-                          <button 
-                            className={`status-badge-mini ${o.status?.toLowerCase().replace(' ', '-') || 'pending'}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveStatusMenu(activeStatusMenu === o.id ? null : o.id);
-                            }}
-                            style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                          >
-                            {o.status === 'Completed' ? '✓ Completed' : o.status === 'Incoming' ? '📥 Incoming' : o.status === 'Preparing' ? '🌸 Preparing' : (o.status || 'Incoming')}
-                            <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>▼</span>
-                          </button>
-
-                          {activeStatusMenu === o.id && (
-                            <div className="status-menu-popup fade-in" style={{ width: '180px', right: 0, left: 'auto' }}>
-                              <div className="status-menu-top-row">
-                                {[
-                                  { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
-                                  { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
-                                  { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
-                                  { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
-                                  { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
-                                ].map((s) => (
-                                  <button 
-                                    key={s.id}
-                                    className={`status-menu-item ${s.class} ${(o.status || 'Incoming') === s.id ? 'active' : ''}`}
-                                    onClick={() => {
-                                      setActiveStatusMenu(null);
-                                      if (s.id === o.status) return;
-                                      updateOrder(o.id, { status: s.id });
-                                    }}
-                                  >
-                                    <span className="item-icon">{s.icon}</span>
-                                  </button>
-                                ))}
-                              </div>
-                              <button 
-                                className={`status-menu-item completed ${o.status === 'Completed' ? 'active' : ''}`}
-                                onClick={() => {
-                                  setActiveStatusMenu(null);
-                                  if (o.status === 'Completed') return;
-                                  completeOrder(o.id);
-                                }}
-                              >
-                                <span className="item-icon">✅</span>
-                                <span className="item-text">Complete</span>
-                              </button>
-                              <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderTop: '1.5px dashed rgba(244,114,182,0.15)', marginTop: '4px', paddingTop: '4px' }}>
-                                {[
-                                  { id: 'Canceled', label: 'Canceled', icon: '❌' },
-                                  { id: 'Did Not Reply', label: 'Did Not Reply', icon: '🔇' },
-                                  { id: 'Did Not Get', label: 'Did Not Get', icon: '🚫' }
-                                ].map((s) => (
-                                  <button 
-                                    key={s.id}
-                                    className={`status-menu-item-text-only ${o.status === s.id ? 'active' : ''}`}
-                                    onClick={() => {
-                                      setActiveStatusMenu(null);
-                                      if (o.status === s.id) return;
-                                      updateOrder(o.id, { status: s.id });
-                                    }}
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: '8px',
-                                      background: 'transparent',
-                                      border: 'none',
-                                      width: '100%',
-                                      padding: '6px 12px',
-                                      cursor: 'pointer',
-                                      fontSize: '0.75rem',
-                                      fontWeight: '700',
-                                      color: o.status === s.id ? 'var(--primary)' : '#64748b',
-                                      transition: 'all 0.2s',
-                                      borderRadius: '8px',
-                                      textAlign: 'left'
-                                    }}
-                                    onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = 'var(--primary)'; }}
-                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = o.status === s.id ? 'var(--primary)' : '#64748b'; }}
-                                  >
-                                    <span>{s.icon}</span>
-                                    <span>{s.label}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
+                          {isSecondary && (
+                            <span className="secondary-right-tag">🔸 Secondary</span>
                           )}
                         </div>
+                        <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
                       </div>
 
                       {/* Bouquet Items Summary & Mini Thumbnails */}
@@ -2696,13 +2695,30 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                         )}
                       </div>
 
-                      {/* Footer Details: Area, Method Badge, Balance, Delivery Payer */}
+                      {/* Footer Details: Area, Method Badge, Balance, Compact 1-Click Fee Payer Pill */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', flexWrap: 'wrap', gap: '6px' }}>
                         <div className="area-label">📍 {o.area}</div>
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                           <span className="timeline-badge-pill method">
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
+                          
+                          {/* Compact 1-Click Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient) */}
+                          {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
+                            <span 
+                              className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : o.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const next = !o.deliveryPayer ? 'Paid by Sender' : o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
+                                updateOrder(o.id, { deliveryPayer: next });
+                              }}
+                              title="Click to change Delivery Fee Payer"
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : o.deliveryPayer === 'Paid by Recipient' ? '🤝 Recipient' : '⏳ Fee Pending'}
+                            </span>
+                          )}
+
                           {o.balance > 0 ? (
                             <span className="timeline-badge-pill balance">⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}</span>
                           ) : (
@@ -2710,28 +2726,6 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                           )}
                         </div>
                       </div>
-
-                      {/* 1-Click Delivery Payer Toggle (Lalamove & incomplete orders only) */}
-                      {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
-                        <div className="delivery-payer-inline" onClick={e => e.stopPropagation()}>
-                          <span className="dp-label">Delivery Fee:</span>
-                          <div className="dp-buttons">
-                            <button
-                              className={`dp-btn ${o.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
-                              onClick={() => updateOrder(o.id, { deliveryPayer: o.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
-                            >
-                              💳 Sender
-                            </button>
-                            <button
-                              className={`dp-btn ${o.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
-                              onClick={() => updateOrder(o.id, { deliveryPayer: o.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
-                            >
-                              🤝 Recipient
-                            </button>
-                            {!o.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
-                          </div>
-                        </div>
-                      )}
 
                     </div>
                   </div>
@@ -3404,30 +3398,22 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                 })}
                   {order.addOns && order.addOns !== 'None' && <span className="detail-chip">🎁 {order.addOns}</span>}
                   {parseFloat(order.deliveryFee) > 0 && <span className="detail-chip">🚚 Fee ₱{(parseFloat(order.deliveryFee) || 0).toFixed(2)}</span>}
+                  {order.deliveryMethod === 'Lalamove' && order.status !== 'Completed' && (
+                    <span 
+                      className={`detail-chip fee-payer ${order.deliveryPayer === 'Paid by Sender' ? 'sender' : order.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = !order.deliveryPayer ? 'Paid by Sender' : order.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
+                        updateOrder(order.id, { deliveryPayer: next });
+                      }}
+                      style={{ cursor: 'pointer' }}
+                      title="Click to change Delivery Fee Payer"
+                    >
+                      {order.deliveryPayer === 'Paid by Sender' ? '💳 Fee: Sender' : order.deliveryPayer === 'Paid by Recipient' ? '🤝 Fee: Recipient' : '🛵 Fee: Pending'}
+                    </span>
+                  )}
                   <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
                 </div>
-
-                {/* 1-Click Delivery Payer Toggle on Dashboard Card (Lalamove & incomplete orders only) */}
-                {order.deliveryMethod === 'Lalamove' && order.status !== 'Completed' && (
-                  <div className="delivery-payer-inline card-level" onClick={e => e.stopPropagation()}>
-                    <span className="dp-label">🛵 Delivery Fee:</span>
-                    <div className="dp-buttons">
-                      <button
-                        className={`dp-btn ${order.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
-                        onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
-                      >
-                        💳 Sender
-                      </button>
-                      <button
-                        className={`dp-btn ${order.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
-                        onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
-                      >
-                        🤝 Recipient
-                      </button>
-                      {!order.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
-                    </div>
-                  </div>
-                )}
                 {order.message && (
                   <div className="card-letter-section">
                     <span className="letter-label">💌 Letter:</span>
