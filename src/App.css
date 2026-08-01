@@ -8419,52 +8419,90 @@ body.dark-theme .order-notes-box .classic-notes-content {
   margin-bottom: 20px;
 }
 
-.timeline-status-pills {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 6px;
+.timeline-header-container {
+  margin-bottom: 16px;
 }
 
-.status-pill-chip {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 20px;
+.timeline-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
 }
 
-.status-pill-chip.incoming { background: #eff6ff; color: #1d4ed8; }
-.status-pill-chip.preparing { background: #fdf2f8; color: #be185d; }
-.status-pill-chip.ready { background: #f0fdf4; color: #15803d; }
-.status-pill-chip.completed { background: #f1f5f9; color: #475569; }
+.timeline-title-row h3 {
+  margin: 0;
+}
 
-.timeline-filter-chips {
-  display: flex;
+.timeline-segmented-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  flex-wrap: wrap;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
 }
 
-.filter-chip {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #475569;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 20px;
+.timeline-seg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
-.filter-chip:hover {
-  background: #e2e8f0;
+.timeline-seg-btn:hover {
+  color: #1e293b;
 }
 
-.filter-chip.active {
-  background: var(--primary, #f472b6);
-  color: #ffffff;
-  border-color: var(--primary, #f472b6);
-  box-shadow: 0 2px 8px rgba(244, 114, 182, 0.3);
+.seg-btn-count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+}
+
+.timeline-seg-btn.active {
+  background: #ffffff;
+  color: var(--primary, #f472b6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.timeline-seg-btn.active .seg-btn-count {
+  background: rgba(244, 114, 182, 0.15);
+  color: var(--primary, #f472b6);
+}
+
+/* Dark Mode Segmented Controls */
+body.dark-theme .timeline-segmented-grid {
+  background: #181824;
+  border-color: #2e2e3e;
+}
+
+body.dark-theme .timeline-seg-btn {
+  color: #94a3b8;
+}
+
+body.dark-theme .timeline-seg-btn.active {
+  background: #262636;
+  color: var(--primary, #f472b6);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+body.dark-theme .seg-btn-count {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Secondary Priority Card (Right Aligned Offset Layout) */

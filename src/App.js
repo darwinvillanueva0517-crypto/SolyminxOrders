@@ -2504,30 +2504,28 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
 
       {/* TIMELINE SECTION */}
       <div className="timeline-section card mt-20">
-        <div className="timeline-header-bar">
-          <div>
+        <div className="timeline-header-container">
+          <div className="timeline-title-row">
             <h3>📅 Today's Timeline</h3>
-            <div className="timeline-status-pills">
-              <span className="status-pill-chip incoming">📥 {incomingCount} Incoming</span>
-              <span className="status-pill-chip preparing">🌸 {preparingCount} Preparing</span>
-              <span className="status-pill-chip ready">✨ {readyCount} Ready</span>
-              <span className="status-pill-chip completed">✅ {completedCount} Done</span>
-            </div>
           </div>
 
-          {/* Quick Filter Chips */}
-          <div className="timeline-filter-chips">
-            <button className={`filter-chip ${timelineFilter === 'All' ? 'active' : ''}`} onClick={() => setTimelineFilter('All')}>
-              Lahat ({todaysOrders.length})
+          {/* Unified 4-Column Segmented Timeline Filter Bar */}
+          <div className="timeline-segmented-grid">
+            <button className={`timeline-seg-btn ${timelineFilter === 'All' ? 'active' : ''}`} onClick={() => setTimelineFilter('All')}>
+              <span className="seg-btn-text">📋 All</span>
+              <span className="seg-btn-count">{todaysOrders.length}</span>
             </button>
-            <button className={`filter-chip ${timelineFilter === 'Preparing' ? 'active' : ''}`} onClick={() => setTimelineFilter('Preparing')}>
-              🌸 Preparing ({incomingCount + preparingCount})
+            <button className={`timeline-seg-btn prep ${timelineFilter === 'Preparing' ? 'active' : ''}`} onClick={() => setTimelineFilter('Preparing')}>
+              <span className="seg-btn-text">🌸 To Make</span>
+              <span className="seg-btn-count">{incomingCount + preparingCount}</span>
             </button>
-            <button className={`filter-chip ${timelineFilter === 'Ready' ? 'active' : ''}`} onClick={() => setTimelineFilter('Ready')}>
-              ✨ Ready ({readyCount})
+            <button className={`timeline-seg-btn ready ${timelineFilter === 'Ready' ? 'active' : ''}`} onClick={() => setTimelineFilter('Ready')}>
+              <span className="seg-btn-text">✨ Ready</span>
+              <span className="seg-btn-count">{readyCount}</span>
             </button>
-            <button className={`filter-chip ${timelineFilter === 'Completed' ? 'active' : ''}`} onClick={() => setTimelineFilter('Completed')}>
-              ✅ Completed ({completedCount})
+            <button className={`timeline-seg-btn done ${timelineFilter === 'Completed' ? 'active' : ''}`} onClick={() => setTimelineFilter('Completed')}>
+              <span className="seg-btn-text">✅ Done</span>
+              <span className="seg-btn-count">{completedCount}</span>
             </button>
           </div>
         </div>
