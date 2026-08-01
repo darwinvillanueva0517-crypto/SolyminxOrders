@@ -2703,14 +2703,43 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
                           
-                          {/* Compact 1-Click Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient) */}
+                          {/* Compact 1-Click Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient with confirmation) */}
                           {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
                             <span 
                               className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : o.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                const next = !o.deliveryPayer ? 'Paid by Sender' : o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
-                                updateOrder(o.id, { deliveryPayer: next });
+                                const next = !o.deliveryPayer 
+                                  ? 'Paid by Sender' 
+                                  : o.deliveryPayer === 'Paid by Sender' 
+                                    ? 'Paid by Recipient' 
+                                    : '';
+
+                                if (next === 'Paid by Sender') {
+                                  triggerConfirm({
+                                    title: '💳 Delivery Fee Payer',
+                                    message: 'Confirm that Lalamove fee is paid by SENDER (Customer)?',
+                                    type: 'info',
+                                    confirmText: 'Yes, Paid by Sender',
+                                    onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Sender' })
+                                  });
+                                } else if (next === 'Paid by Recipient') {
+                                  triggerConfirm({
+                                    title: '🤝 Delivery Fee Payer',
+                                    message: 'Confirm that Lalamove fee is paid by RECIPIENT (Receiver)?',
+                                    type: 'info',
+                                    confirmText: 'Yes, Paid by Recipient',
+                                    onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Recipient' })
+                                  });
+                                } else {
+                                  triggerConfirm({
+                                    title: '⏳ Reset Fee Payer',
+                                    message: 'Reset delivery fee status back to Pending?',
+                                    type: 'warning',
+                                    confirmText: 'Reset to Pending',
+                                    onConfirm: () => updateOrder(o.id, { deliveryPayer: '' })
+                                  });
+                                }
                               }}
                               title="Click to change Delivery Fee Payer"
                               style={{ cursor: 'pointer' }}
@@ -3403,8 +3432,37 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       className={`detail-chip fee-payer ${order.deliveryPayer === 'Paid by Sender' ? 'sender' : order.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        const next = !order.deliveryPayer ? 'Paid by Sender' : order.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
-                        updateOrder(order.id, { deliveryPayer: next });
+                        const next = !order.deliveryPayer 
+                          ? 'Paid by Sender' 
+                          : order.deliveryPayer === 'Paid by Sender' 
+                            ? 'Paid by Recipient' 
+                            : '';
+
+                        if (next === 'Paid by Sender') {
+                          triggerConfirm({
+                            title: '💳 Delivery Fee Payer',
+                            message: 'Confirm that Lalamove fee is paid by SENDER (Customer)?',
+                            type: 'info',
+                            confirmText: 'Yes, Paid by Sender',
+                            onConfirm: () => updateOrder(order.id, { deliveryPayer: 'Paid by Sender' })
+                          });
+                        } else if (next === 'Paid by Recipient') {
+                          triggerConfirm({
+                            title: '🤝 Delivery Fee Payer',
+                            message: 'Confirm that Lalamove fee is paid by RECIPIENT (Receiver)?',
+                            type: 'info',
+                            confirmText: 'Yes, Paid by Recipient',
+                            onConfirm: () => updateOrder(order.id, { deliveryPayer: 'Paid by Recipient' })
+                          });
+                        } else {
+                          triggerConfirm({
+                            title: '⏳ Reset Fee Payer',
+                            message: 'Reset delivery fee status back to Pending?',
+                            type: 'warning',
+                            confirmText: 'Reset to Pending',
+                            onConfirm: () => updateOrder(order.id, { deliveryPayer: '' })
+                          });
+                        }
                       }}
                       style={{ cursor: 'pointer' }}
                       title="Click to change Delivery Fee Payer"

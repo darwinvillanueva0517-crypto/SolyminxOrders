@@ -8437,41 +8437,50 @@ body.dark-theme .order-notes-box .classic-notes-content {
 .timeline-segmented-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 3px;
   background: #f1f5f9;
-  padding: 4px;
+  padding: 3px;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .timeline-seg-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 8px 4px;
+  gap: 3px;
+  padding: 6px 2px;
   border: none;
   background: transparent;
   color: #64748b;
-  font-size: 0.78rem;
+  font-size: 0.71rem;
   font-weight: 800;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .timeline-seg-btn:hover {
   color: #1e293b;
 }
 
+.seg-btn-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .seg-btn-count {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.06);
   color: inherit;
+  flex-shrink: 0;
 }
 
 .timeline-seg-btn.active {
