@@ -1016,7 +1016,7 @@ THANK YOU FOR YOUR ORDER!
                     <span className="classic-value bold">🚚 {order.deliveryMethod || 'Not specified'}</span>
                   </div>
 
-                  {order.deliveryMethod === 'Lalamove' && (
+                  {order.deliveryMethod === 'Lalamove' && order.status !== 'Completed' && (
                     <div className="classic-field">
                       <span className="classic-label">Fee Payer:</span>
                       <div className="delivery-payer-inline classic-level" onClick={e => e.stopPropagation()}>
@@ -2713,8 +2713,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                         </div>
                       </div>
 
-                      {/* 1-Click Delivery Payer Toggle (Lalamove only) */}
-                      {o.deliveryMethod === 'Lalamove' && (
+                      {/* 1-Click Delivery Payer Toggle (Lalamove & incomplete orders only) */}
+                      {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
                         <div className="delivery-payer-inline" onClick={e => e.stopPropagation()}>
                           <span className="dp-label">Delivery Fee:</span>
                           <div className="dp-buttons">
@@ -3409,8 +3409,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                   <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
                 </div>
 
-                {/* 1-Click Delivery Payer Toggle on Dashboard Card (Lalamove only) */}
-                {order.deliveryMethod === 'Lalamove' && (
+                {/* 1-Click Delivery Payer Toggle on Dashboard Card (Lalamove & incomplete orders only) */}
+                {order.deliveryMethod === 'Lalamove' && order.status !== 'Completed' && (
                   <div className="delivery-payer-inline card-level" onClick={e => e.stopPropagation()}>
                     <span className="dp-label">🛵 Delivery Fee:</span>
                     <div className="dp-buttons">
