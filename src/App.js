@@ -4214,25 +4214,32 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
 
 
-  // Build bouquet list dynamically from the Firebase catalog so newly-added
-  // bouquets (e.g. Nami 8, Nami 9, Solace, etc.) automatically appear here.
-  // Falls back to a hardcoded list when the catalog hasn't loaded yet.
-  const fallbackBouquets = [
-    "Mallows Bouquet (1)", "Mallows Bouquet (2)", "Mallows Bouquet (3)",
-    "Mochi Bouquet (1)", "Mochi Bouquet (2)", "Mochi Bouquet (3)", "Mochi Bouquet (4)", "Mochi Bouquet (5)", "Mochi Bouquet (6)", "Mochi Bouquet (7)", "Mochi Bouquet (8)",
-    "Munchkin Bouquet (1)", "Munchkin Bouquet (2)", "Munchkin Bouquet (3)", "Munchkin Bouquet (4)", "Munchkin Bouquet (5)", "Munchkin Bouquet (6)", "Munchkin Bouquet (7)", "Munchkin Bouquet (8)", "Munchkin Bouquet (9)",
-    "Nala Bouquet", "Nala Bouquet (2)",
-    "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)", "Nami Bouquet (8)", "Nami Bouquet (9)",
-    "Soft Thumbelina Bouquet (1)", "Soft Thumbelina Bouquet (2)", "Soft Thumbelina Bouquet (3)", "Soft Thumbelina Bouquet (4)",
-    "Spring Thumbelina Bouquet (1)",
-    "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)",
-    "Polly Bouquet (1)",
-    "Solace Bouquet (1)", "Solace Bouquet (2)", "Solace Bouquet (3)", "Solace Bouquet (4)", "Solace Bouquet (5)",
-    "Matcha Bouquet (10 pcs)", "Matcha Bouquet (15 pcs)", "Matcha Bouquet (20 pcs)", "Matcha Bouquet (25 pcs)", "Matcha Bouquet (30 pcs)"
-  ];
-  const allBouquets = catalogBouquets.length > 0
-    ? catalogBouquets.map(b => b.name).filter(Boolean)
-    : fallbackBouquets;
+  const allBouquets = useMemo(() => {
+    const fallbackBouquets = [
+      "Mallows Bouquet (1)", "Mallows Bouquet (2)", "Mallows Bouquet (3)",
+      "Mochi Bouquet (1)", "Mochi Bouquet (2)", "Mochi Bouquet (3)", "Mochi Bouquet (4)", "Mochi Bouquet (5)", "Mochi Bouquet (6)", "Mochi Bouquet (7)", "Mochi Bouquet (8)",
+      "Munchkin Bouquet (1)", "Munchkin Bouquet (2)", "Munchkin Bouquet (3)", "Munchkin Bouquet (4)", "Munchkin Bouquet (5)", "Munchkin Bouquet (6)", "Munchkin Bouquet (7)", "Munchkin Bouquet (8)", "Munchkin Bouquet (9)",
+      "Nala Bouquet", "Nala Bouquet (2)",
+      "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)", "Nami Bouquet (8)", "Nami Bouquet (9)",
+      "Soft Thumbelina Bouquet (1)", "Soft Thumbelina Bouquet (2)", "Soft Thumbelina Bouquet (3)", "Soft Thumbelina Bouquet (4)",
+      "Spring Thumbelina Bouquet (1)",
+      "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)",
+      "Polly Bouquet (1)",
+      "Solace Bouquet (1)", "Solace Bouquet (2)", "Solace Bouquet (3)", "Solace Bouquet (4)", "Solace Bouquet (5)",
+      "Matcha Bouquet (10 pcs)", "Matcha Bouquet (15 pcs)", "Matcha Bouquet (20 pcs)", "Matcha Bouquet (25 pcs)", "Matcha Bouquet (30 pcs)"
+    ];
+    if (!catalogBouquets || catalogBouquets.length === 0) return fallbackBouquets;
+    const nameCounts = {};
+    return catalogBouquets.map(b => {
+      const base = b.name || '';
+      if (/\d/.test(base)) return base;
+      const key = base.replace(' Bouquet', '').toLowerCase().trim();
+      if (!nameCounts[key]) nameCounts[key] = 0;
+      nameCounts[key]++;
+      const num = b.number || nameCounts[key];
+      return `${base} ${num}`;
+    }).filter(Boolean);
+  }, [catalogBouquets]);
 
   const getSuggestions = (input) => {
     if (!input) return [];
