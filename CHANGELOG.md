@@ -6,6 +6,18 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.7 (Catalog Sync & Home UX Polish)
+*   **Release Date:** August 2, 2026
+*   **Key Changes:**
+    *   **Live Catalog Sync in Add Order:** Bouquets in the Add Order form suggestions are now dynamically fetched live from the Firebase `bouquets` collection. Any bouquet added via the Catalog tab (e.g. Nami 8, Nami 9, Solace 1-5, Mochi 7-8) automatically appears in Add Order without manual updates.
+    *   **Home Lightbox Thumbnails:** Clicking bouquet image thumbnails directly on Home timeline cards opens them in the fullscreen lightbox preview.
+    *   **Lalamove Fee Confirmation:** Added an English confirmation prompt before updating the Lalamove fee payer status on Home timeline cards.
+    *   **Bouquet Done Glow Behavior:** Orders with status 'Bouquet Done', 'Shipped', or 'Booked' no longer trigger urgent glowing on the Home timeline.
+    *   **Admin Dashboard Polish:** Added a 📋 Copy button to Admin feedback cards and fixed auto-scroll to top when navigating to Admin Dashboard.
+    *   **Timeline Filter Label:** Updated timeline filter label from 'Make' to 'To Make'.
+
+---
+
 ### 🏷️ Solyminx App v1.1.6 (Delivery Fee Payer & Primary Priority Timeline Sorting)
 *   **Release Date:** August 1, 2026
 *   **Key Changes:**

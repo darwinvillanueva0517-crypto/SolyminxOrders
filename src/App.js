@@ -13,6 +13,25 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.7 (Catalog Sync & Home UX Polish) - August 2, 2026
+ * ----------------------------------------------------------------------------
+ * - 🌸 [NEW] Live Catalog Sync in Add Order: Bouquets in the Add Order form suggestions are now dynamically fetched live from the Firebase `bouquets` collection. Any bouquet added via the Catalog tab (e.g. Nami 8, Nami 9, Solace 1-5, Mochi 7-8) automatically appears in Add Order without manual updates.
+ * - 🖼️ [NEW] Home Lightbox Thumbnails: Clicking bouquet image thumbnails directly on Home timeline cards opens them in the fullscreen lightbox preview.
+ * - 🛡️ [NEW] Lalamove Fee Confirmation: Added an English confirmation prompt before updating the Lalamove fee payer status on Home timeline cards.
+ * - 🌸 [UPDATE] Bouquet Done Glow Behavior: Orders with status 'Bouquet Done', 'Shipped', or 'Booked' no longer trigger urgent glowing on the Home timeline.
+ * - 📋 [UPDATE] Admin Dashboard Copy & Scroll: Added a 📋 Copy button to Admin feedback cards and fixed auto-scroll to top when navigating to Admin Dashboard.
+ * - 🏷️ [UPDATE] Timeline Filter Label: Updated timeline filter label from 'Make' to 'To Make'.
+ *
+ * 🚀 VERSION 1.1.6 (Catalog Sync Fix for Add Order) - August 2, 2026
+ * ----------------------------------------------------------------------------
+ * - 🐛 [FIX] Add Order Catalog Sync: The Add Order form's bouquet dropdown was using a
+ *   hardcoded static list that stopped at Nami Bouquet (7), causing newer catalog entries
+ *   (Nami 8, Nami 9, Solace 1-5, Mochi 7-8, Nala 2, etc.) to be missing from suggestions.
+ *   The bouquet list is now dynamically sourced from the live Firebase catalog, so any
+ *   bouquet added via the Catalog tab immediately appears in the Add Order dropdown.
+ * - 🐛 [FIX] Price Auto-Fill: Price auto-fill in Add Order now also checks the live catalog
+ *   prices for bouquets not in the legacy hardcoded price table.
+ *
  * 🚀 VERSION 1.1.5 (Priority Queue, Time TBD & Notes Visibility) - August 1, 2026
  * ----------------------------------------------------------------------------
  * - ✨ [NEW] Priority Queue System: Time conflicts are now a non-blocking WARNING instead of a hard blocker.
@@ -1335,7 +1354,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.6';
+const APP_VERSION = '1.1.7';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1446,6 +1465,7 @@ function App() {
   const [globalUploadProgress, setGlobalUploadProgress] = useState(null);
   const [globalUploadLabel, setGlobalUploadLabel] = useState('');
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
+  const [catalogBouquets, setCatalogBouquets] = useState([]);
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
 
   useEffect(() => {
@@ -1624,6 +1644,22 @@ function App() {
       unsubSavings();
     };
   }, [user]);
+
+  // Fetch catalog bouquets from Firebase to keep OrderForm in sync
+  useEffect(() => {
+    const q = query(collection(db, "bouquets"));
+    const unsub = onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      data.sort((a, b) => {
+        if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
+        if (a.position !== undefined) return -1;
+        if (b.position !== undefined) return 1;
+        return (a.createdAt || '') > (b.createdAt || '') ? -1 : 1;
+      });
+      setCatalogBouquets(data);
+    });
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     if (!user || !isAdmin) return;
@@ -2141,6 +2177,7 @@ function App() {
             triggerToast={triggerToast}
             setGlobalUploadProgress={setGlobalUploadProgress}
             setGlobalUploadLabel={setGlobalUploadLabel}
+            catalogBouquets={catalogBouquets}
           />
         )}
         {activeTab === 'history' && (
@@ -2385,9 +2422,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
     }
   };
 
-  // Urgent Prep helper (checks if current time is within or past start prep time for incomplete orders)
+  // Urgent Prep helper (checks if current time is within or past start prep time for incomplete/preparing orders)
   const isUrgentPrep = (o) => {
-    if (o.status === 'Completed' || o.status === 'Canceled') return false;
+    if (o.status === 'Completed' || o.status === 'Canceled' || o.status === 'Bouquet Done' || o.status === 'Shipped' || o.status === 'Booked') return false;
     if (!o.preferredTime || o.preferredTime === 'TBD') return false;
     try {
       const currentMins = now.getHours() * 60 + now.getMinutes();
@@ -2516,7 +2553,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
               <span className="seg-btn-count">{todaysOrders.length}</span>
             </button>
             <button className={`timeline-seg-btn prep ${timelineFilter === 'Preparing' ? 'active' : ''}`} onClick={() => setTimelineFilter('Preparing')}>
-              <span className="seg-btn-text">🌸 Make</span>
+              <span className="seg-btn-text">🌸 To Make</span>
               <span className="seg-btn-count">{incomingCount + preparingCount}</span>
             </button>
             <button className={`timeline-seg-btn ready ${timelineFilter === 'Ready' ? 'active' : ''}`} onClick={() => setTimelineFilter('Ready')}>
@@ -2688,7 +2725,14 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                               const catImg = bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
                               const imgSrc = refImg || catImg;
                               return imgSrc ? (
-                                <img key={i} src={imgSrc} alt={name} className="timeline-card-thumb" />
+                                <img
+                                  key={i}
+                                  src={imgSrc}
+                                  alt={name}
+                                  className="timeline-card-thumb"
+                                  style={{ cursor: 'pointer' }}
+                                  onClick={(e) => { e.stopPropagation(); setFullscreenImage(imgSrc); }}
+                                />
                               ) : null;
                             })}
                           </div>
@@ -2703,14 +2747,26 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
                           
-                          {/* Compact 1-Click Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient) */}
+                          {/* Compact Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient with confirmation) */}
                           {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
                             <span 
                               className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : o.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 const next = !o.deliveryPayer ? 'Paid by Sender' : o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
-                                updateOrder(o.id, { deliveryPayer: next });
+                                
+                                const confirmMessage = next === 'Paid by Sender' 
+                                  ? `Confirm Lalamove fee payment by Sender (${o.customer})?`
+                                  : next === 'Paid by Recipient'
+                                  ? `Confirm Lalamove fee payment by Recipient (${o.customer})?`
+                                  : `Reset Lalamove fee status to Pending for ${o.customer}?`;
+
+                                triggerConfirm({
+                                  title: 'Update Delivery Fee Payer?',
+                                  message: confirmMessage,
+                                  type: 'info',
+                                  onConfirm: () => updateOrder(o.id, { deliveryPayer: next })
+                                });
                               }}
                               title="Click to change Delivery Fee Payer"
                               style={{ cursor: 'pointer' }}
@@ -3664,7 +3720,7 @@ const uploadToCloudinaryWithProgress = (file, onProgress) => {
   });
 };
 
-function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
+function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel, catalogBouquets = [] }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   const uniqueCustomers = useMemo(() => {
@@ -4158,19 +4214,25 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
 
 
-  const allBouquets = [
-    "Mallows Bouquet (1)", "Mallows Bouquet (2)",
-    "Mochi Bouquet (1)", "Mochi Bouquet (2)", "Mochi Bouquet (3)", "Mochi Bouquet (4)", "Mochi Bouquet (5)", "Mochi Bouquet (6)",
+  // Build bouquet list dynamically from the Firebase catalog so newly-added
+  // bouquets (e.g. Nami 8, Nami 9, Solace, etc.) automatically appear here.
+  // Falls back to a hardcoded list when the catalog hasn't loaded yet.
+  const fallbackBouquets = [
+    "Mallows Bouquet (1)", "Mallows Bouquet (2)", "Mallows Bouquet (3)",
+    "Mochi Bouquet (1)", "Mochi Bouquet (2)", "Mochi Bouquet (3)", "Mochi Bouquet (4)", "Mochi Bouquet (5)", "Mochi Bouquet (6)", "Mochi Bouquet (7)", "Mochi Bouquet (8)",
     "Munchkin Bouquet (1)", "Munchkin Bouquet (2)", "Munchkin Bouquet (3)", "Munchkin Bouquet (4)", "Munchkin Bouquet (5)", "Munchkin Bouquet (6)", "Munchkin Bouquet (7)", "Munchkin Bouquet (8)", "Munchkin Bouquet (9)",
-    "Nala Bouquet",
-    "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)",
+    "Nala Bouquet", "Nala Bouquet (2)",
+    "Nami Bouquet (1)", "Nami Bouquet (2)", "Nami Bouquet (3)", "Nami Bouquet (4)", "Nami Bouquet (5)", "Nami Bouquet (6)", "Nami Bouquet (7)", "Nami Bouquet (8)", "Nami Bouquet (9)",
     "Soft Thumbelina Bouquet (1)", "Soft Thumbelina Bouquet (2)", "Soft Thumbelina Bouquet (3)", "Soft Thumbelina Bouquet (4)",
     "Spring Thumbelina Bouquet (1)",
     "Veto (1)", "Veto (2)", "Veto (3)", "Veto (4)",
     "Polly Bouquet (1)",
-    "Mallows Bouquet (3)",
+    "Solace Bouquet (1)", "Solace Bouquet (2)", "Solace Bouquet (3)", "Solace Bouquet (4)", "Solace Bouquet (5)",
     "Matcha Bouquet (10 pcs)", "Matcha Bouquet (15 pcs)", "Matcha Bouquet (20 pcs)", "Matcha Bouquet (25 pcs)", "Matcha Bouquet (30 pcs)"
   ];
+  const allBouquets = catalogBouquets.length > 0
+    ? catalogBouquets.map(b => b.name).filter(Boolean)
+    : fallbackBouquets;
 
   const getSuggestions = (input) => {
     if (!input) return [];
@@ -4207,9 +4269,16 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     
     let updatedItem = { ...newItems[idx], [field]: value };
     
-    // Auto-fill price if name matches and price is empty or was previously auto-filled
-    if (field === 'name' && bouquetPrices[value]) {
-       updatedItem.price = bouquetPrices[value].toString();
+    // Auto-fill price if name matches — check hardcoded prices first, then live catalog
+    if (field === 'name') {
+      if (bouquetPrices[value]) {
+        updatedItem.price = bouquetPrices[value].toString();
+      } else {
+        const catalogMatch = catalogBouquets.find(b => b.name === value);
+        if (catalogMatch && catalogMatch.price) {
+          updatedItem.price = parseFloat(catalogMatch.price).toString();
+        }
+      }
     }
     
     newItems[idx] = updatedItem;
@@ -5656,13 +5725,18 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
 
 // --- Admin Section ---
-function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
+function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [isPendingExpanded, setIsPendingExpanded] = useState(true);
   const [isResolvedExpanded, setIsResolvedExpanded] = useState(false);
 
   const updateFeedbackStatus = async (id, status) => {
     await updateDoc(doc(db, "feedback", id), { status });
+  };
+
+  const handleCopyFeedback = (text) => {
+    safeCopyToClipboard(text);
+    if (triggerToast) triggerToast('Feedback text copied! 📋');
   };
 
   const filteredFeedback = useMemo(() => {
@@ -5682,9 +5756,19 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
 
   return (
     <div className="fade-in admin-container-premium">
-      <div className="admin-header-premium">
-        <h2 style={{ fontSize: '1.8rem', fontWeight: '900', marginBottom: '8px', color: 'var(--text)' }}>🛠️ Admin Dashboard</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Manage system feedback and feature requests.</p>
+      <div className="admin-header-premium" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h2 style={{ fontSize: '1.6rem', fontWeight: '900', marginBottom: '4px', color: 'var(--text)' }}>🛠️ Admin Dashboard</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>System feedback & feature requests overview</p>
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <span style={{ background: 'rgba(251, 191, 36, 0.15)', color: '#b45309', padding: '6px 12px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: '700' }}>
+            ⏳ {pendingFeedback.length} Pending
+          </span>
+          <span style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#065f46', padding: '6px 12px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: '700' }}>
+            ✓ {resolvedFeedback.length} Resolved
+          </span>
+        </div>
       </div>
 
       <div className="search-bar-wrapper" style={{ marginBottom: '24px' }}>
@@ -5756,6 +5840,7 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
                   <div className="card-footer-premium">
                     <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                     <div className="action-group-premium">
+                      <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
                       <button className="resolve-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'resolved')}>Resolve</button>
                       <button className="trash-btn-premium" onClick={() => {
                         triggerConfirm({
@@ -5826,6 +5911,7 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm }) {
                   <div className="card-footer-premium">
                     <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                     <div className="action-group-premium">
+                      <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
                       <button className="undo-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'pending')}>Undo</button>
                       <button className="trash-btn-premium" onClick={() => {
                         triggerConfirm({
@@ -6374,13 +6460,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [showAppInfoModal, setShowAppInfoModal] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    const scrollContainers = document.querySelectorAll(
-      '.subview-scroll-premium, .settings-container-premium, .admin-container-premium'
-    );
-    scrollContainers.forEach(container => {
-      container.scrollTop = 0;
-    });
+    // Delay so the DOM has painted the new sub-view before we scroll it
+    const t = setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      const scrollContainers = document.querySelectorAll(
+        '.subview-scroll-premium, .settings-container-premium, .admin-container-premium'
+      );
+      scrollContainers.forEach(container => {
+        container.scrollTop = 0;
+      });
+    }, 30);
+    return () => clearTimeout(t);
   }, [activeSubView]);
 
   const handleFeedbackTextChange = (e) => {
@@ -6484,7 +6574,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>Admin Dashboard</h2>
         </div>
         <div className="subview-scroll-premium" style={{ paddingTop: '20px' }}>
-          <AdminSection feedback={adminFeedback} deleteFeedback={deleteFeedback} triggerConfirm={triggerConfirm} />
+          <AdminSection feedback={adminFeedback} deleteFeedback={deleteFeedback} triggerConfirm={triggerConfirm} triggerToast={triggerToast} />
         </div>
       </div>
     );
@@ -6674,14 +6764,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Admin Security Update)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Catalog Sync & Home UX Polish)</span>
             </div>
             
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Admin Catalog Security:</strong> Restricted Catalog editing and viewing access exclusively to the admin account.</li>
+                <li><strong>Catalog Sync for Add Order:</strong> Live Firebase catalog sync ensures new items (Nami 8, 9, etc.) instantly appear in Add Order suggestions.</li>
+                <li><strong>Home Lightbox & Fee Confirmation:</strong> Image thumbnails in Home view open fullscreen, Lalamove fee toggles have confirmation prompts, and 'Bouquet Done' items stop glowing.</li>
+                <li><strong>Admin Dashboard Polish:</strong> Added copy text button to feedback cards and fixed scroll-to-top position.</li>
               </ul>
             </div>
 
