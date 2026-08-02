@@ -2334,6 +2334,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
   const [timelineFilter, setTimelineFilter] = useState('All');
 
+  const [activeFeePayerMenu, setActiveFeePayerMenu] = useState(null);
+
   useEffect(() => {
     if (selectedOrder) {
       const latest = orders.find(o => o.id === selectedOrder.id);
@@ -2344,12 +2346,15 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   }, [orders, selectedOrder]);
 
   useEffect(() => {
-    const handleGlobalClick = () => setActiveStatusMenu(null);
-    if (activeStatusMenu) {
+    const handleGlobalClick = () => {
+      setActiveStatusMenu(null);
+      setActiveFeePayerMenu(null);
+    };
+    if (activeStatusMenu || activeFeePayerMenu) {
       window.addEventListener('click', handleGlobalClick);
     }
     return () => window.removeEventListener('click', handleGlobalClick);
-  }, [activeStatusMenu]);
+  }, [activeStatusMenu, activeFeePayerMenu]);
 
   const pendingOrders = orders.filter(o => o.status === 'Incoming' || o.status === 'Pending Orders' || o.status === 'Preparing');
   const now = new Date();
@@ -2747,65 +2752,75 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
                           
-                          {/* Lalamove Fee Payer Selection (Sender / Recipient direct buttons when pending, or active pill when set) */}
+                          {/* Single Lalamove Fee Payer Pill with 3-choice popup menu (Sender, Recipient, Pending) */}
                           {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
-                            !o.deliveryPayer ? (
-                              <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                                <span 
-                                  className="timeline-badge-pill fee-payer sender"
-                                  style={{ cursor: 'pointer', fontSize: '0.7rem' }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    triggerConfirm({
-                                      title: 'Update Delivery Fee Payer?',
-                                      message: `Confirm delivery fee payment by Sender (${o.customer})?`,
-                                      type: 'info',
-                                      onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Sender' })
-                                    });
-                                  }}
-                                  title="Set Fee Payer: Sender"
-                                >
-                                  💳 Sender
-                                </span>
-                                <span 
-                                  className="timeline-badge-pill fee-payer recipient"
-                                  style={{ cursor: 'pointer', fontSize: '0.7rem' }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    triggerConfirm({
-                                      title: 'Update Delivery Fee Payer?',
-                                      message: `Confirm delivery fee payment by Recipient (${o.customer})?`,
-                                      type: 'info',
-                                      onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Recipient' })
-                                    });
-                                  }}
-                                  title="Set Fee Payer: Recipient"
-                                >
-                                  🤝 Recipient
-                                </span>
-                              </div>
-                            ) : (
+                            <div style={{ position: 'relative', display: 'inline-block' }} onClick={e => e.stopPropagation()}>
                               <span 
-                                className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : 'recipient'}`}
+                                className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : o.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  const otherOption = o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : 'Paid by Sender';
-                                  const labelOther = o.deliveryPayer === 'Paid by Sender' ? 'Recipient' : 'Sender';
-                                  
-                                  triggerConfirm({
-                                    title: 'Update Delivery Fee Payer',
-                                    message: `Currently set to ${o.deliveryPayer === 'Paid by Sender' ? 'Sender' : 'Recipient'}. Switch to ${labelOther} or reset to Pending?`,
-                                    type: 'info',
-                                    confirmText: `Switch to ${labelOther}`,
-                                    onConfirm: () => updateOrder(o.id, { deliveryPayer: otherOption })
-                                  });
+                                  setActiveFeePayerMenu(activeFeePayerMenu === o.id ? null : o.id);
                                 }}
-                                title="Click to change Fee Payer"
+                                title="Click to choose Delivery Fee Payer"
                                 style={{ cursor: 'pointer' }}
                               >
-                                {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : '🤝 Recipient'}
+                                {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : o.deliveryPayer === 'Paid by Recipient' ? '🤝 Recipient' : '⏳ Fee Pending'}
                               </span>
-                            )
+
+                              {activeFeePayerMenu === o.id && (
+                                <div 
+                                  className="status-menu-popup fade-in" 
+                                  style={{ 
+                                    width: '170px', 
+                                    right: 0, 
+                                    left: 'auto', 
+                                    bottom: '100%', 
+                                    top: 'auto', 
+                                    marginBottom: '6px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '4px',
+                                    padding: '8px'
+                                  }}
+                                  onClick={e => e.stopPropagation()}
+                                >
+                                  <div style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--text-muted)', marginBottom: '4px', paddingLeft: '4px', textTransform: 'uppercase' }}>
+                                    Fee Payer Status
+                                  </div>
+                                  {[
+                                    { id: 'Paid by Sender', label: '💳 Sender', class: 'sender' },
+                                    { id: 'Paid by Recipient', label: '🤝 Recipient', class: 'recipient' },
+                                    { id: '', label: '⏳ Fee Pending', class: 'pending' }
+                                  ].map((opt) => (
+                                    <button
+                                      key={opt.id}
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        padding: '8px 12px',
+                                        borderRadius: '10px',
+                                        border: 'none',
+                                        background: (o.deliveryPayer || '') === opt.id ? 'rgba(255, 107, 139, 0.12)' : 'transparent',
+                                        fontWeight: (o.deliveryPayer || '') === opt.id ? '800' : '600',
+                                        fontSize: '0.8rem',
+                                        color: 'var(--text)',
+                                        cursor: 'pointer',
+                                        textAlign: 'left',
+                                        width: '100%'
+                                      }}
+                                      onClick={() => {
+                                        setActiveFeePayerMenu(null);
+                                        updateOrder(o.id, { deliveryPayer: opt.id });
+                                      }}
+                                    >
+                                      {opt.label}
+                                      {(o.deliveryPayer || '') === opt.id && <span style={{ marginLeft: 'auto', fontSize: '0.75rem' }}>✓</span>}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           )}
 
                           {o.balance > 0 ? (
