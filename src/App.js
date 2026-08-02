@@ -2747,32 +2747,65 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
                           </span>
                           
-                          {/* Compact Fee Payer Pill for Lalamove (cycles Pending -> Sender -> Recipient with confirmation) */}
+                          {/* Lalamove Fee Payer Selection (Sender / Recipient direct buttons when pending, or active pill when set) */}
                           {o.deliveryMethod === 'Lalamove' && o.status !== 'Completed' && (
-                            <span 
-                              className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : o.deliveryPayer === 'Paid by Recipient' ? 'recipient' : 'pending'}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const next = !o.deliveryPayer ? 'Paid by Sender' : o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
-                                
-                                const confirmMessage = next === 'Paid by Sender' 
-                                  ? `Confirm Lalamove fee payment by Sender (${o.customer})?`
-                                  : next === 'Paid by Recipient'
-                                  ? `Confirm Lalamove fee payment by Recipient (${o.customer})?`
-                                  : `Reset Lalamove fee status to Pending for ${o.customer}?`;
-
-                                triggerConfirm({
-                                  title: 'Update Delivery Fee Payer?',
-                                  message: confirmMessage,
-                                  type: 'info',
-                                  onConfirm: () => updateOrder(o.id, { deliveryPayer: next })
-                                });
-                              }}
-                              title="Click to change Delivery Fee Payer"
-                              style={{ cursor: 'pointer' }}
-                            >
-                              {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : o.deliveryPayer === 'Paid by Recipient' ? '🤝 Recipient' : '⏳ Fee Pending'}
-                            </span>
+                            !o.deliveryPayer ? (
+                              <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                                <span 
+                                  className="timeline-badge-pill fee-payer sender"
+                                  style={{ cursor: 'pointer', fontSize: '0.7rem' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    triggerConfirm({
+                                      title: 'Update Delivery Fee Payer?',
+                                      message: `Confirm delivery fee payment by Sender (${o.customer})?`,
+                                      type: 'info',
+                                      onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Sender' })
+                                    });
+                                  }}
+                                  title="Set Fee Payer: Sender"
+                                >
+                                  💳 Sender
+                                </span>
+                                <span 
+                                  className="timeline-badge-pill fee-payer recipient"
+                                  style={{ cursor: 'pointer', fontSize: '0.7rem' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    triggerConfirm({
+                                      title: 'Update Delivery Fee Payer?',
+                                      message: `Confirm delivery fee payment by Recipient (${o.customer})?`,
+                                      type: 'info',
+                                      onConfirm: () => updateOrder(o.id, { deliveryPayer: 'Paid by Recipient' })
+                                    });
+                                  }}
+                                  title="Set Fee Payer: Recipient"
+                                >
+                                  🤝 Recipient
+                                </span>
+                              </div>
+                            ) : (
+                              <span 
+                                className={`timeline-badge-pill fee-payer ${o.deliveryPayer === 'Paid by Sender' ? 'sender' : 'recipient'}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const otherOption = o.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : 'Paid by Sender';
+                                  const labelOther = o.deliveryPayer === 'Paid by Sender' ? 'Recipient' : 'Sender';
+                                  
+                                  triggerConfirm({
+                                    title: 'Update Delivery Fee Payer',
+                                    message: `Currently set to ${o.deliveryPayer === 'Paid by Sender' ? 'Sender' : 'Recipient'}. Switch to ${labelOther} or reset to Pending?`,
+                                    type: 'info',
+                                    confirmText: `Switch to ${labelOther}`,
+                                    onConfirm: () => updateOrder(o.id, { deliveryPayer: otherOption })
+                                  });
+                                }}
+                                title="Click to change Fee Payer"
+                                style={{ cursor: 'pointer' }}
+                              >
+                                {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : '🤝 Recipient'}
+                              </span>
+                            )
                           )}
 
                           {o.balance > 0 ? (
@@ -4237,7 +4270,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       if (!nameCounts[key]) nameCounts[key] = 0;
       nameCounts[key]++;
       const num = b.number || nameCounts[key];
-      return `${base} ${num}`;
+      return `${base} (${num})`;
     }).filter(Boolean);
   }, [catalogBouquets]);
 
@@ -4245,8 +4278,24 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     if (!input) return [];
     const exactMatch = allBouquets.find(b => b.toLowerCase() === input.toLowerCase());
     if (exactMatch) return [];
-
     return allBouquets.filter(b => b.toLowerCase().includes(input.toLowerCase())).slice(0, 10);
+  };
+
+  // Given a label like "Nami Bouquet (10)", find the actual Nth entry in the Firebase catalog
+  const getCatalogEntryForLabel = (label) => {
+    // Try exact name match first (for items that already have numbers in b.name)
+    const exactMatch = catalogBouquets.find(b => b.name === label);
+    if (exactMatch) return exactMatch;
+    // Try extracting base name + variant number e.g. "Nami Bouquet (10)" → base="Nami Bouquet", num=10
+    const match = label.match(/^(.+?)\s*\((\d+)\)$/);
+    if (!match) return catalogBouquets.find(b => b.name === label);
+    const [, baseName, numStr] = match;
+    const targetNum = parseInt(numStr);
+    let count = 0;
+    return catalogBouquets.find(b => {
+      if (b.name === baseName) { count++; return count === targetNum; }
+      return false;
+    });
   };
 
   useEffect(() => {
@@ -4281,9 +4330,10 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       if (bouquetPrices[value]) {
         updatedItem.price = bouquetPrices[value].toString();
       } else {
-        const catalogMatch = catalogBouquets.find(b => b.name === value);
+        const catalogMatch = getCatalogEntryForLabel(value);
         if (catalogMatch && catalogMatch.price) {
-          updatedItem.price = parseFloat(catalogMatch.price).toString();
+          const rawPrice = parseFloat(String(catalogMatch.price).replace(/[^\d.]/g, ''));
+          if (!isNaN(rawPrice)) updatedItem.price = rawPrice.toString();
         }
       }
     }
@@ -5055,7 +5105,13 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                             <div className="suggestions-dropdown" style={{ zIndex: 10 }}>
                               {getSuggestions(itemName).map((s, sIdx) => (
                                 <div key={sIdx} className="suggestion-item" onClick={() => handleItemChange(idx, 'name', s)}>
-                                  {s} {bouquetPrices[s] ? `- ₱${bouquetPrices[s]}` : ''}
+                                  {(() => {
+                                    const hardPrice = bouquetPrices[s];
+                                    if (hardPrice) return `${s} - ₱${hardPrice}`;
+                                    const catEntry = getCatalogEntryForLabel(s);
+                                    const catPrice = catEntry?.price ? parseFloat(String(catEntry.price).replace(/[^\d.]/g, '')) : null;
+                                    return catPrice ? `${s} - ₱${catPrice}` : s;
+                                  })()}
                                 </div>
                               ))}
                             </div>
