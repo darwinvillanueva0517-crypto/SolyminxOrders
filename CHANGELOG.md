@@ -6,6 +6,24 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.1.9 (Flow Simplification & Quick Payments)
+*   **Release Date:** August 8, 2026
+*   **Key Changes:**
+    *   **Fully Paid Button:** Added a "💸 Paid" quick-action button on Home and Dashboard order cards that have remaining balances. Clicking it marks the order balance as 0 and payment as "Fully Paid" instantly.
+    *   **Simplified Status Tracking:** Removed "Booked" and "Shipped" statuses from the app entirely to simplify the order tracking flow. Orders now use just Incoming, Preparing, Bouquet Done, and Completed.
+
+---
+
+### 🏷️ Solyminx App v1.1.8 (Calendar Availability & Not Available Marking)
+*   **Release Date:** August 8, 2026
+*   **Key Changes:**
+    *   **Calendar "Mark as Not Available":** Admins can toggle any calendar date as "Not Available" with a custom reason/note (e.g., "Paalis ako").
+    *   **Order Form Non-Blocking Warning:** When adding or editing an order on an unavailable date, a clear warning banner displays the reason. Admins can still continue with the order or change the date.
+    *   **Reschedule Modal Warning:** Picked unavailable dates in the reschedule modal display an inline warning alert.
+    *   **Visual Indicators & Banners:** Blocked calendar cells feature distinct 🚫 badges and coral styling. Today's unavailability shows as a banner across the Home and Dashboard tabs.
+
+---
+
 ### 🏷️ Solyminx App v1.1.7 (Catalog Sync & Home UX Polish)
 *   **Release Date:** August 2, 2026
 *   **Key Changes:**

@@ -1022,6 +1022,22 @@ button {
   text-overflow: ellipsis;
 }
 
+.calendar-cell.unavailable-cell {
+  background: rgba(239, 68, 68, 0.06);
+  border: 1.5px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+.calendar-cell.unavailable-cell:not(.empty):hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.calendar-full-note.unavailable-note {
+  color: #dc2626;
+  background: rgba(254, 226, 226, 0.9);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  font-weight: 700;
+}
+
 @media (max-width: 600px) {
   .calendar-grid {
     gap: 4px;
@@ -5255,6 +5271,37 @@ body.dark-theme .calendar-cell.today {
 body.dark-theme .calendar-cell.selected {
   background: var(--primary);
   color: white;
+}
+
+body.dark-theme .calendar-cell.unavailable-cell {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+body.dark-theme .calendar-full-note.unavailable-note {
+  color: #f87171;
+  background: rgba(153, 27, 27, 0.45);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+body.dark-theme .home-today-unavailable {
+  background: linear-gradient(135deg, #1f1212 0%, #2e1515 100%) !important;
+  border-left-color: #ef4444 !important;
+  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2) !important;
+}
+
+body.dark-theme .home-today-unavailable h4 {
+  color: #f87171 !important;
+}
+
+body.dark-theme .home-today-unavailable p {
+  color: #fca5a5 !important;
+}
+
+body.dark-theme .unavailable-warning-banner {
+  background: rgba(239, 68, 68, 0.15) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #f87171 !important;
 }
 
 body.dark-theme .history-sort-select,

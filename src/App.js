@@ -13,6 +13,18 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.9 (Flow Simplification & Quick Payments) - August 8, 2026
+ * ----------------------------------------------------------------------------
+ * - 💸 [NEW] Fully Paid Button: Added a quick-action button on Home and Dashboard order cards that instantly marks the order balance as 0 and payment as "Fully Paid".
+ * - 🧹 [UPDATE] Simplified Status Tracking: Removed "Booked" and "Shipped" statuses from the app entirely to simplify the order tracking flow. Orders now use just Incoming, Preparing, Bouquet Done, and Completed.
+ * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.1.8 (Calendar Availability & Not Available Marking) - August 8, 2026
+ * ----------------------------------------------------------------------------
+ * - 🚫 [NEW] Calendar "Mark as Not Available": Admins can toggle any calendar date as "Not Available" with a custom reason/note (e.g. "Paalis ako - ipapaship nalang sa tao sa bahay").
+ * - ⚠️ [NEW] Order Form Non-Blocking Warning: When adding or editing an order on an unavailable date, a clear warning banner displays the reason. Admins can still continue with the order or change the date.
+ * - 📅 [NEW] Reschedule Modal Warning: Picked unavailable dates in the reschedule modal display an inline warning alert.
+ * - 🎨 [NEW] Visual Indicators & Dark Mode: Blocked calendar cells feature distinct 🚫 badges and coral styling across light and dark themes, optimized for mobile and iOS devices.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.1.7 (Catalog Sync & Home UX Polish) - August 2, 2026
  * ----------------------------------------------------------------------------
  * - 🌸 [NEW] Live Catalog Sync in Add Order: Bouquets in the Add Order form suggestions are now dynamically fetched live from the Firebase `bouquets` collection. Any bouquet added via the Catalog tab (e.g. Nami 8, Nami 9, Solace 1-5, Mochi 7-8) automatically appears in Add Order without manual updates.
@@ -309,7 +321,7 @@ const getAdjustedTime = (timeStr, order) => {
 };
 
 // --- Reschedule Modal Component ---
-function RescheduleModal({ order, onClose, onUpdate, orders = [] }) {
+function RescheduleModal({ order, onClose, onUpdate, orders = [], unavailableDates = {} }) {
   const [newDate, setNewDate] = useState(order?.deliveryDate || '');
   const [newTime, setNewTime] = useState(order?.preferredTime === 'TBD' ? '' : (order?.preferredTime || ''));
   const [isSaving, setIsSaving] = useState(false);
@@ -442,6 +454,27 @@ function RescheduleModal({ order, onClose, onUpdate, orders = [] }) {
                   onChange={e => setNewDate(e.target.value)} 
                   className="reschedule-input"
                 />
+              </div>
+            )}
+            {newDate !== 'TBD' && unavailableDates[newDate] && (
+              <div className="unavailable-warning-banner" style={{
+                marginTop: '8px',
+                padding: '10px 14px',
+                background: 'rgba(239, 68, 68, 0.08)',
+                border: '1.5px solid rgba(239, 68, 68, 0.35)',
+                borderRadius: '12px',
+                fontSize: '0.82rem',
+                color: '#dc2626',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px'
+              }}>
+                <div style={{ fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>⚠️ Marked as Not Available on Calendar</span>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text)', opacity: 0.9 }}>
+                  Reason: <strong>{unavailableDates[newDate]}</strong>
+                </div>
               </div>
             )}
             {newDate === 'TBD' && (
@@ -1246,9 +1279,7 @@ THANK YOU FOR YOUR ORDER!
               {[
                 { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
                 { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
-                { id: 'Bouquet Done', label: 'Done', icon: '✨', class: 'ready' },
-                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
-                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                { id: 'Bouquet Done', label: 'Done', icon: '✨', class: 'ready' }
               ].map((s) => (
                 <button 
                   key={s.id}
@@ -1258,7 +1289,7 @@ THANK YOU FOR YOUR ORDER!
                     triggerConfirm({
                       title: `Update to ${s.label}?`,
                       message: `Change order status to ${s.label}?`,
-                      type: s.class === 'ready' ? 'success' : s.class === 'booked' ? 'info' : s.class === 'shipped' ? 'warning' : 'primary',
+                      type: s.class === 'ready' ? 'success' : 'primary',
                       confirmText: `Set to ${s.label}`,
                       onConfirm: () => updateOrder(order.id, { status: s.id })
                     });
@@ -1354,7 +1385,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.7';
+const APP_VERSION = '1.1.8';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1967,6 +1998,38 @@ function App() {
     }
   };
 
+  const saveUnavailableDate = async (dateStr, text, isUnavailable) => {
+    if (!user) return;
+    const reasonText = text ? text.trim() : 'Not available';
+    if (window.location.hostname === 'localhost') {
+      const updatedUnavailable = { ...(savings.unavailableDates || {}) };
+      if (!isUnavailable) {
+        delete updatedUnavailable[dateStr];
+      } else {
+        updatedUnavailable[dateStr] = reasonText;
+      }
+      const updated = { ...savings, unavailableDates: updatedUnavailable };
+      setSavings(updated);
+      localStorage.setItem('local_savings', JSON.stringify(updated));
+      return;
+    }
+    try {
+      if (!isUnavailable) {
+        await setDoc(doc(db, "settings", user.uid), {
+          unavailableDates: { [dateStr]: deleteField() }
+        }, { merge: true });
+      } else {
+        await setDoc(doc(db, "settings", user.uid), {
+          unavailableDates: { [dateStr]: reasonText }
+        }, { merge: true });
+      }
+    } catch (e) {
+      console.error("Error saving unavailable date: ", e);
+      alert("Error saving availability. Please try again.");
+    }
+  };
+
+
   if (loading) return (
     <div className="skeleton-wrapper">
       <div className="skeleton-sidebar"></div>
@@ -2144,6 +2207,7 @@ function App() {
             setReschedulingOrder={setReschedulingOrder} 
             triggerToast={triggerToast} 
             calendarNotes={savings?.notes || {}}
+            unavailableDates={savings?.unavailableDates || {}}
           />
         )}
         {activeTab === 'dashboard' && (
@@ -2161,6 +2225,7 @@ function App() {
             setReschedulingOrder={setReschedulingOrder}
             triggerToast={triggerToast}
             calendarNotes={savings?.notes || {}}
+            unavailableDates={savings?.unavailableDates || {}}
           />
         )}
         {activeTab === 'orders' && (
@@ -2178,6 +2243,7 @@ function App() {
             setGlobalUploadProgress={setGlobalUploadProgress}
             setGlobalUploadLabel={setGlobalUploadLabel}
             catalogBouquets={catalogBouquets}
+            unavailableDates={savings?.unavailableDates || {}}
           />
         )}
         {activeTab === 'history' && (
@@ -2219,7 +2285,17 @@ function App() {
           />
         )}
 
-        {activeTab === 'calendar' && <ScheduleView orders={orders} updateOrder={updateOrder} calendarNotes={savings?.notes || {}} saveCalendarNote={saveCalendarNote} triggerToast={triggerToast} />}
+        {activeTab === 'calendar' && (
+          <ScheduleView 
+            orders={orders} 
+            updateOrder={updateOrder} 
+            calendarNotes={savings?.notes || {}} 
+            unavailableDates={savings?.unavailableDates || {}}
+            saveCalendarNote={saveCalendarNote} 
+            saveUnavailableDate={saveUnavailableDate}
+            triggerToast={triggerToast} 
+          />
+        )}
         {activeTab === 'settings' && (
           <SettingsSection 
             user={user} 
@@ -2283,6 +2359,7 @@ function App() {
           onClose={() => setReschedulingOrder(null)} 
           onUpdate={updateOrder} 
           orders={orders}
+          unavailableDates={savings?.unavailableDates || {}}
         />
       )}
 
@@ -2329,7 +2406,7 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {} }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
   const [timelineFilter, setTimelineFilter] = useState('All');
@@ -2397,14 +2474,14 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   // Status Counts for Summary Header
   const incomingCount = todaysOrders.filter(o => o.status === 'Incoming' || !o.status).length;
   const preparingCount = todaysOrders.filter(o => o.status === 'Preparing').length;
-  const readyCount = todaysOrders.filter(o => o.status === 'Bouquet Done' || o.status === 'Booked' || o.status === 'Shipped').length;
+  const readyCount = todaysOrders.filter(o => o.status === 'Bouquet Done').length;
   const completedCount = todaysOrders.filter(o => o.status === 'Completed').length;
 
   // Timeline Filtering
   const filteredTimelineOrders = todaysOrders.filter(o => {
     if (timelineFilter === 'All') return true;
     if (timelineFilter === 'Preparing') return o.status === 'Preparing' || o.status === 'Incoming' || !o.status;
-    if (timelineFilter === 'Ready') return o.status === 'Bouquet Done' || o.status === 'Booked' || o.status === 'Shipped';
+    if (timelineFilter === 'Ready') return o.status === 'Bouquet Done';
     if (timelineFilter === 'Completed') return o.status === 'Completed';
     return true;
   });
@@ -2429,7 +2506,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
 
   // Urgent Prep helper (checks if current time is within or past start prep time for incomplete/preparing orders)
   const isUrgentPrep = (o) => {
-    if (o.status === 'Completed' || o.status === 'Canceled' || o.status === 'Bouquet Done' || o.status === 'Shipped' || o.status === 'Booked') return false;
+    if (o.status === 'Completed' || o.status === 'Canceled' || o.status === 'Bouquet Done') return false;
     if (!o.preferredTime || o.preferredTime === 'TBD') return false;
     try {
       const currentMins = now.getHours() * 60 + now.getMinutes();
@@ -2450,6 +2527,28 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <p className="subtitle">Here's your schedule and business overview.</p>
         </div>
       </div>
+
+      {/* Today's Unavailable Banner */}
+      {unavailableDates[todayStr] && (
+        <div className="home-today-unavailable mb-20" style={{
+          background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
+          borderLeft: '4px solid #ef4444',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          marginBottom: '20px',
+          boxShadow: '0 4px 15px rgba(239, 68, 68, 0.15)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '12px',
+          animation: 'fadeIn 0.5s ease-out'
+        }}>
+          <span style={{ fontSize: '1.5rem', marginTop: '-2px' }}>🚫</span>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: '0 0 4px 0', color: '#dc2626', fontSize: '0.8rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today Marked as Not Available</h4>
+            <p style={{ margin: 0, color: '#991b1b', fontSize: '0.95rem', fontWeight: '600', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{unavailableDates[todayStr]}</p>
+          </div>
+        </div>
+      )}
 
       {/* Today's Calendar Note Banner */}
       {calendarNotes[todayStr] && (
@@ -2636,9 +2735,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                               {[
                                 { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
                                 { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
-                                { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' },
-                                { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
-                                { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                                { id: 'Bouquet Done', label: 'Ready', icon: '✨', class: 'ready' }
                               ].map((s) => (
                                 <button 
                                   key={s.id}
@@ -2824,7 +2921,30 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                           )}
 
                           {o.balance > 0 ? (
-                            <span className="timeline-badge-pill balance">⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span className="timeline-badge-pill balance">⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}</span>
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (triggerConfirm) {
+                                    triggerConfirm({
+                                      title: 'Mark as Fully Paid?',
+                                      message: `Customer ${o.customer} has paid their remaining balance of ₱${(parseFloat(o.balance) || 0).toFixed(0)}?`,
+                                      type: 'success',
+                                      confirmText: 'Yes, Fully Paid',
+                                      onConfirm: () => updateOrder(o.id, { balance: 0, payment: 'Fully Paid', previousBalance: o.balance, previousPayment: o.payment })
+                                    });
+                                  } else {
+                                    if (window.confirm(`Mark ${o.customer}'s remaining balance as fully paid?`)) {
+                                      updateOrder(o.id, { balance: 0, payment: 'Fully Paid', previousBalance: o.balance, previousPayment: o.payment });
+                                    }
+                                  }
+                                }}
+                                style={{ background: '#22c55e', color: 'white', border: 'none', padding: '4px 8px', borderRadius: '8px', fontSize: '0.7rem', fontWeight: '700', cursor: 'pointer', boxShadow: '0 2px 5px rgba(34,197,94,0.3)', display: 'flex', alignItems: 'center', gap: '4px' }}
+                              >
+                                💸 Paid
+                              </button>
+                            </div>
                           ) : (
                             <span className="timeline-badge-pill paid">✅ Paid</span>
                           )}
@@ -2858,7 +2978,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
 }
 
 // --- Schedule View (Calendar) ---
-function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNote, triggerToast }) {
+function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDates = {}, saveCalendarNote, saveUnavailableDate, triggerToast }) {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // Fix: Use local date instead of UTC to avoid "wrong day" issues
@@ -2871,6 +2991,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
   const [showModal, setShowModal] = useState(false);
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [dayNote, setDayNote] = useState('');
+  const [isUnavailable, setIsUnavailable] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
 
   // Swipe handling
@@ -2920,7 +3041,10 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
     if (!day) return;
     setSelectedDate(dateStr);
     const existingNote = calendarNotes[dateStr];
-    setDayNote(existingNote ? existingNote : '');
+    const existingUnavailable = !!unavailableDates[dateStr];
+    const reasonText = unavailableDates[dateStr] || existingNote || '';
+    setDayNote(reasonText);
+    setIsUnavailable(existingUnavailable);
     setShowModal(true);
   };
 
@@ -2987,6 +3111,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
           const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
           const dateStr = day ? `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` : null;
           const isSelected = selectedDate === dateStr;
+          const dateUnavailableReason = dateStr ? unavailableDates[dateStr] : null;
 
           const hasMatching = filter === 'All' || dayOrders.some(o =>
             (filter === 'Incoming' && (o.status === 'Incoming' || o.status === 'Pending Orders')) ||
@@ -3000,7 +3125,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
           return (
             <div
               key={idx}
-              className={`calendar-cell ${!day ? 'empty' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${isDimmedCell ? 'dimmed-cell' : ''}`}
+              className={`calendar-cell ${!day ? 'empty' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${isDimmedCell ? 'dimmed-cell' : ''} ${dateUnavailableReason ? 'unavailable-cell' : ''}`}
               onClick={() => handleDayClick(day, dateStr)}
             >
               {day && (
@@ -3008,14 +3133,21 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', position: 'relative' }}>
                     <span className="day-number">{day}</span>
                     {isToday && <span className="today-label">TODAY</span>}
-                    {calendarNotes[dateStr] && (
+                    {dateUnavailableReason ? (
+                      <>
+                        <div className="calendar-full-note unavailable-note">
+                          🚫 {dateUnavailableReason}
+                        </div>
+                        <span className="calendar-note-icon unavailable-icon">🚫</span>
+                      </>
+                    ) : calendarNotes[dateStr] ? (
                       <>
                         <div className="calendar-full-note">
                           📝 {calendarNotes[dateStr]}
                         </div>
                         <span className="calendar-note-icon">📝</span>
                       </>
-                    )}
+                    ) : null}
                   </div>
                   {dayOrders.length > 0 && (
                     <div className="day-indicators">
@@ -3047,34 +3179,79 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
             </div>
 
             <div className="day-modal-body">
+              {/* Unavailable Toggle Box */}
+              <div 
+                className="unavailable-toggle-box"
+                style={{
+                  background: isUnavailable ? 'rgba(239, 68, 68, 0.08)' : 'rgba(0, 0, 0, 0.02)',
+                  border: '1.5px solid ' + (isUnavailable ? 'rgba(239, 68, 68, 0.35)' : 'var(--glass-border)'),
+                  borderRadius: '14px',
+                  padding: '12px 16px',
+                  marginBottom: '15px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justify: 'space-between',
+                  transition: 'all 0.25s ease'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '1.3rem' }}>🚫</span>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: '700', color: isUnavailable ? '#ef4444' : 'var(--text)' }}>
+                      Mark as Not Available
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      Warns when adding orders on this date
+                    </div>
+                  </div>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: '700', color: isUnavailable ? '#ef4444' : 'var(--text-muted)' }}>
+                  <input
+                    type="checkbox"
+                    checked={isUnavailable}
+                    onChange={e => setIsUnavailable(e.target.checked)}
+                    style={{ accentColor: '#ef4444', width: '18px', height: '18px', cursor: 'pointer' }}
+                  />
+                  {isUnavailable ? 'Blocked' : 'Available'}
+                </label>
+              </div>
+
               <div className="day-note-section mb-20" style={{ background: '#fff', borderRadius: '12px', padding: '15px', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text)' }}>📝 Day Notes</label>
+                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text)' }}>
+                    {isUnavailable ? '🚫 Not Available Reason / Note' : '📝 Day Notes'}
+                  </label>
                   <button 
                     onClick={async () => {
                       setIsSavingNote(true);
                       await saveCalendarNote(selectedDate, dayNote);
+                      if (saveUnavailableDate) {
+                        await saveUnavailableDate(selectedDate, dayNote, isUnavailable);
+                      }
                       setIsSavingNote(false);
+                      if (triggerToast) triggerToast(isUnavailable ? 'Date marked as Not Available 🚫' : 'Day note saved! 📝');
                     }}
                     style={{ 
-                      background: isSavingNote ? '#ccc' : 'var(--primary)', 
+                      background: isSavingNote ? '#ccc' : isUnavailable ? '#ef4444' : 'var(--primary)', 
                       color: 'white', 
                       border: 'none', 
-                      padding: '4px 12px', 
+                      padding: '5px 14px', 
                       borderRadius: '8px', 
                       fontSize: '0.75rem',
-                      cursor: 'pointer'
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      boxShadow: isUnavailable ? '0 2px 8px rgba(239, 68, 68, 0.25)' : 'none'
                     }}
                     disabled={isSavingNote}
                   >
-                    {isSavingNote ? 'Saving...' : 'Save Note'}
+                    {isSavingNote ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
                 <textarea
                   value={dayNote}
                   onChange={e => setDayNote(e.target.value)}
-                  placeholder="Add a reminder or note for this day..."
-                  style={{ width: '100%', minHeight: '60px', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.9rem', resize: 'vertical' }}
+                  placeholder={isUnavailable ? "e.g. Paalis ako (Cavite trip) / Ipapaship nlang sa tao sa bahay..." : "Add a reminder or note for this day..."}
+                  style={{ width: '100%', minHeight: '65px', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.9rem', resize: 'vertical' }}
                 />
               </div>
 
@@ -3309,7 +3486,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, saveCalendarNot
 }
 
 // --- Dashboard Section ---
-function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {} }) {
+function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {}, unavailableDates = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
@@ -3375,6 +3552,28 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
         </div>
         <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
       </div>
+
+      {/* Today's Unavailable Banner */}
+      {unavailableDates[todayStr] && (
+        <div className="home-today-unavailable mb-20" style={{
+          background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
+          borderLeft: '4px solid #ef4444',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          marginBottom: '20px',
+          boxShadow: '0 4px 15px rgba(239, 68, 68, 0.15)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '12px',
+          animation: 'fadeIn 0.5s ease-out'
+        }}>
+          <span style={{ fontSize: '1.5rem', marginTop: '-2px' }}>🚫</span>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: '0 0 4px 0', color: '#dc2626', fontSize: '0.8rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Today Marked as Not Available</h4>
+            <p style={{ margin: 0, color: '#991b1b', fontSize: '0.95rem', fontWeight: '600', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{unavailableDates[todayStr]}</p>
+          </div>
+        </div>
+      )}
 
       {/* Today's Calendar Note Banner */}
       {calendarNotes[todayStr] && (
@@ -3470,9 +3669,32 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       {order.payment === 'Fully Paid' ? (
                         <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>✅ Fully Paid</span>
                       ) : (
-                        <div className="payment-badges-group" style={{ margin: 0 }}>
+                        <div className="payment-badges-group" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                           <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>💰 Paid: ₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
                           <span className="payment-badge-mini balance-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>⚠️ Bal: ₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
+                          {order.balance > 0 && (
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (triggerConfirm) {
+                                  triggerConfirm({
+                                    title: 'Mark as Fully Paid?',
+                                    message: `Customer ${order.customer} has paid their remaining balance of ₱${(parseFloat(order.balance) || 0).toFixed(2)}?`,
+                                    type: 'success',
+                                    confirmText: 'Yes, Fully Paid',
+                                    onConfirm: () => updateOrder(order.id, { balance: 0, payment: 'Fully Paid', previousBalance: order.balance, previousPayment: order.payment })
+                                  });
+                                } else {
+                                  if (window.confirm(`Mark ${order.customer}'s remaining balance as fully paid?`)) {
+                                    updateOrder(order.id, { balance: 0, payment: 'Fully Paid', previousBalance: order.balance, previousPayment: order.payment });
+                                  }
+                                }
+                              }}
+                              style={{ background: '#22c55e', color: 'white', border: 'none', padding: '2px 8px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: '700', cursor: 'pointer', boxShadow: '0 2px 5px rgba(34,197,94,0.3)' }}
+                            >
+                              💸 Paid
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -3535,9 +3757,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                       }}
                     >
                       <span className="current-status-label">
-                        {order.status === 'Booked' ? '📘 Booked' : 
-                         order.status === 'Shipped' ? '🚚 Shipped' : 
-                         order.status === 'Bouquet Done' ? '✨ Bouquet Done' :
+                        {order.status === 'Bouquet Done' ? '✨ Bouquet Done' :
                          order.status === 'Completed' ? '✅ Completed' :
                          order.status === 'Preparing' ? '🌸 Preparing' :
                          '📥 Incoming'}
@@ -3551,9 +3771,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                           {[
                             { id: 'Incoming', label: 'Incoming', icon: '📥', class: 'incoming' },
                             { id: 'Preparing', label: 'Preparing', icon: '🌸', class: 'preparing' },
-                            { id: 'Bouquet Done', label: 'Bouquet Done', icon: '✨', class: 'ready' },
-                            { id: 'Booked', label: 'Booked', icon: '📘', class: 'booked' },
-                            { id: 'Shipped', label: 'Shipped', icon: '🚚', class: 'shipped' }
+                            { id: 'Bouquet Done', label: 'Bouquet Done', icon: '✨', class: 'ready' }
                           ].map((s) => (
                             <button 
                               key={s.id}
@@ -3566,7 +3784,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                                 triggerConfirm({
                                   title: `Change Status to ${s.label}?`,
                                   message: `Update order status to ${s.label}?`,
-                                  type: s.class === 'booked' ? 'info' : s.class === 'shipped' ? 'warning' : 'default',
+                                  type: 'default',
                                   confirmText: s.label,
                                   onConfirm: () => updateOrder(order.id, { status: s.id })
                                 });
@@ -3768,7 +3986,7 @@ const uploadToCloudinaryWithProgress = (file, onProgress) => {
   });
 };
 
-function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel, catalogBouquets = [] }) {
+function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel, catalogBouquets = [], unavailableDates = {} }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   const uniqueCustomers = useMemo(() => {
@@ -4628,100 +4846,119 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       }, 500);
     };
 
-    // ── Conflict Check (per-bouquet: 30 min each). Skip if time is TBD or unset. ──
-    if (formData.deliveryDate && formData.preferredTime && formData.preferredTime !== 'TBD') {
-      const getMins = (timeStr) => {
-        if (!timeStr) return -1;
-        const [h, m] = timeStr.split(':').map(Number);
-        return h * 60 + m;
-      };
-
-      const newMins = getMins(formData.preferredTime);
-      const newBouquets = getBouquetCount({ items: formData.items });
-      const newDuration = newBouquets * 30;
-      const newEnd = newMins + newDuration;
-
-      // Check if two time ranges overlap: [startA, endA) vs [startB, endB)
-      const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
-
-      const conflict = orders.find(o => {
-        if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
-        const oMins = getMins(o.preferredTime);
-        const oDuration = getOrderDuration(o);
-        const oEnd = oMins + oDuration;
-        return rangesOverlap(newMins, newEnd, oMins, oEnd);
-      });
-
-      if (conflict) {
-        // Find nearest available slot
-        let nearestMins = Math.round(newMins / 30) * 30;
-        let nearestTime = '';
-        let offset = 0;
-
-        while (offset < 1440) {
-          const check = (off) => {
-            const testMins = nearestMins + off;
-            if (testMins < 0 || testMins >= 1440) return null;
-            const testEnd = testMins + newDuration;
-
-            const hasConflict = orders.some(o => {
-              if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
-              const oMins = getMins(o.preferredTime);
-              const oEnd = oMins + getOrderDuration(o);
-              return rangesOverlap(testMins, testEnd, oMins, oEnd);
-            });
-
-            if (!hasConflict) {
-              const h = Math.floor(testMins / 60);
-              const m = testMins % 60;
-              return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-            }
-            return null;
-          };
-
-          if (offset === 0) {
-            const exact = check(0);
-            if (exact) { nearestTime = exact; break; }
-          } else {
-            const before = check(-offset);
-            if (before) { nearestTime = before; break; }
-            const after = check(offset);
-            if (after) { nearestTime = after; break; }
-          }
-          offset += 30;
-        }
-
-        const format12h = (t) => {
-          if (!t) return 'Anytime';
-          const [hrs, mins] = t.split(':').map(Number);
-          const period = hrs >= 12 ? 'PM' : 'AM';
-          const h12 = hrs % 12 || 12;
-          return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+    const checkTimeConflictAndSubmit = () => {
+      // ── Conflict Check (per-bouquet: 30 min each). Skip if time is TBD or unset. ──
+      if (formData.deliveryDate && formData.preferredTime && formData.preferredTime !== 'TBD') {
+        const getMins = (timeStr) => {
+          if (!timeStr) return -1;
+          const [h, m] = timeStr.split(':').map(Number);
+          return h * 60 + m;
         };
 
-        const conflictBouquets = getBouquetCount(conflict);
+        const newMins = getMins(formData.preferredTime);
+        const newBouquets = getBouquetCount({ items: formData.items });
+        const newDuration = newBouquets * 30;
+        const newEnd = newMins + newDuration;
 
-        if (triggerConfirm) {
-          // Non-blocking: give admin the choice to add as Secondary Priority
-          triggerConfirm({
-            title: '⚠️ Time Conflict Detected',
-            message: `${conflict.customer} already has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nThis new order needs ${newDuration} min and overlaps that slot.\n\nNearest free slot: ${format12h(nearestTime)}\n\nYou can still add it as 🔸 Secondary Priority — visible to the whole team on all order views.`,
-            type: 'warning',
-            confirmText: '🔸 Add as Secondary',
-            onConfirm: () => doSubmit({ isSecondary: true })
-          });
-        } else {
-          // Fallback for environments without triggerConfirm
-          if (window.confirm(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)}.\n\nNearest free slot: ${format12h(nearestTime)}\n\nAdd as Secondary Priority anyway?`)) {
-            doSubmit({ isSecondary: true });
+        // Check if two time ranges overlap: [startA, endA) vs [startB, endB)
+        const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
+
+        const conflict = orders.find(o => {
+          if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
+          const oMins = getMins(o.preferredTime);
+          const oDuration = getOrderDuration(o);
+          const oEnd = oMins + oDuration;
+          return rangesOverlap(newMins, newEnd, oMins, oEnd);
+        });
+
+        if (conflict) {
+          // Find nearest available slot
+          let nearestMins = Math.round(newMins / 30) * 30;
+          let nearestTime = '';
+          let offset = 0;
+
+          while (offset < 1440) {
+            const check = (off) => {
+              const testMins = nearestMins + off;
+              if (testMins < 0 || testMins >= 1440) return null;
+              const testEnd = testMins + newDuration;
+
+              const hasConflict = orders.some(o => {
+                if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
+                const oMins = getMins(o.preferredTime);
+                const oEnd = oMins + getOrderDuration(o);
+                return rangesOverlap(testMins, testEnd, oMins, oEnd);
+              });
+
+              if (!hasConflict) {
+                const h = Math.floor(testMins / 60);
+                const m = testMins % 60;
+                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+              }
+              return null;
+            };
+
+            if (offset === 0) {
+              const exact = check(0);
+              if (exact) { nearestTime = exact; break; }
+            } else {
+              const before = check(-offset);
+              if (before) { nearestTime = before; break; }
+              const after = check(offset);
+              if (after) { nearestTime = after; break; }
+            }
+            offset += 30;
           }
+
+          const format12h = (t) => {
+            if (!t) return 'Anytime';
+            const [hrs, mins] = t.split(':').map(Number);
+            const period = hrs >= 12 ? 'PM' : 'AM';
+            const h12 = hrs % 12 || 12;
+            return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+          };
+
+          const conflictBouquets = getBouquetCount(conflict);
+
+          if (triggerConfirm) {
+            // Non-blocking: give admin the choice to add as Secondary Priority
+            triggerConfirm({
+              title: '⚠️ Time Conflict Detected',
+              message: `${conflict.customer} already has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nThis new order needs ${newDuration} min and overlaps that slot.\n\nNearest free slot: ${format12h(nearestTime)}\n\nYou can still add it as 🔸 Secondary Priority — visible to the whole team on all order views.`,
+              type: 'warning',
+              confirmText: '🔸 Add as Secondary',
+              onConfirm: () => doSubmit({ isSecondary: true })
+            });
+          } else {
+            // Fallback for environments without triggerConfirm
+            if (window.confirm(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)}.\n\nNearest free slot: ${format12h(nearestTime)}\n\nAdd as Secondary Priority anyway?`)) {
+              doSubmit({ isSecondary: true });
+            }
+          }
+          return; // Wait for confirm callback; doSubmit() will fire if user confirms
         }
-        return; // Wait for confirm callback; doSubmit() will fire if user confirms
+      }
+
+      // No conflict — proceed normally
+      doSubmit();
+    };
+
+    // ── Unavailable Date Check ──
+    const dateUnavailableReason = (formData.deliveryDate && formData.deliveryDate !== 'TBD') ? unavailableDates[formData.deliveryDate] : null;
+    if (dateUnavailableReason) {
+      if (triggerConfirm) {
+        triggerConfirm({
+          title: '🚫 Date Marked as Not Available',
+          message: `Delivery date (${formData.deliveryDate}) is marked on calendar as Not Available:\n\n"${dateUnavailableReason}"\n\nDo you still want to proceed with saving this order?`,
+          type: 'warning',
+          confirmText: 'Yes, Save Order',
+          onConfirm: () => checkTimeConflictAndSubmit()
+        });
+        return;
       }
     }
 
-    // No conflict — proceed normally
-    doSubmit();
+    checkTimeConflictAndSubmit();
   };
 
   return (
@@ -5017,6 +5254,30 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
               </div>
               {formData.deliveryDate !== 'TBD' && (
                 <input required type="date" value={formData.deliveryDate} onChange={e => setFormData({ ...formData, deliveryDate: e.target.value })} />
+              )}
+              {formData.deliveryDate && formData.deliveryDate !== 'TBD' && unavailableDates[formData.deliveryDate] && (
+                <div className="unavailable-warning-banner" style={{
+                  marginTop: '8px',
+                  padding: '10px 14px',
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  border: '1.5px solid rgba(239, 68, 68, 0.35)',
+                  borderRadius: '12px',
+                  fontSize: '0.82rem',
+                  color: '#dc2626',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px'
+                }}>
+                  <div style={{ fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>⚠️ Marked as Not Available on Calendar</span>
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text)', opacity: 0.9 }}>
+                    Reason: <strong>{unavailableDates[formData.deliveryDate]}</strong>
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.3' }}>
+                    💡 You can still proceed with this order if you plan to prepare it early or ship via someone at home.
+                  </div>
+                </div>
               )}
               {formData.deliveryDate === 'TBD' && (
                 <div style={{ padding: '10px 14px', background: 'rgba(255,107,139,0.06)', border: '1.5px dashed rgba(255,107,139,0.3)', borderRadius: '10px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>
