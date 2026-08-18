@@ -1,0 +1,609 @@
+/* ==========================================================================
+   ██╗  ██╗ █████╗  ██████╗██╗  ██╗███████╗██████╗ 
+   ██║  ██║██╔══██╗██╔════╝██║ ██╔╝██╔════╝██╔══██╗
+   ███████║███████║██║     █████╔╝ █████╗  ██║  ██║
+   ██╔══██║██╔══██║██║     ██╔═██╗ ██╔══╝  ██║  ██║
+   ██║  ██║██║  ██║╚██████╗██║  ██╗███████╗██████╔╝
+   ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝╚═════╝ 
+   🌸 SOLYMINX ORDERS - HACKER / CYBER TERMINAL THEME
+   --------------------------------------------------------------------------
+   [HOW TO REVERT TO ORIGINAL THEME]:
+   1. Delete this file (`src/HackerTheme.css`).
+   2. Remove the line `import './HackerTheme.css';` in `src/App.js`.
+   Everything will instantly return 100% to the original theme!
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Fira+Code:wght@400;600;700&display=swap');
+
+/* Hacker Theme Variables Override */
+:root {
+  --primary: #00ff41 !important;
+  --primary-light: #39ff6a !important;
+  --primary-dark: #00cc33 !important;
+  --background: #050805 !important;
+  --text: #00ff41 !important;
+  --text-muted: #00bb33 !important;
+  --white: #0a110a !important;
+  --glass: rgba(5, 15, 5, 0.88) !important;
+  --glass-border: rgba(0, 255, 65, 0.25) !important;
+  --shadow: 0 0 20px rgba(0, 255, 65, 0.08), 0 8px 32px 0 rgba(0, 0, 0, 0.8) !important;
+  --radius: 6px !important;
+}
+
+/* Background, CRT Scanlines & Terminal Vibes */
+body {
+  font-family: 'Share Tech Mono', 'Fira Code', 'Courier New', monospace !important;
+  background: #050905 !important;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 255, 65, 0.015) 2px,
+    rgba(0, 255, 65, 0.015) 4px
+  ) !important;
+  color: #00ff41 !important;
+  position: relative !important;
+}
+
+body::after {
+  content: '' !important;
+  position: fixed !important;
+  top: 0; left: 0; right: 0; bottom: 0 !important;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.03) 0px,
+    rgba(0, 0, 0, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  ) !important;
+  pointer-events: none !important;
+  z-index: 9999 !important;
+  opacity: 0.35 !important;
+}
+
+/* Typography */
+body, button, input, select, textarea, .nav-button, .sidebar h1, .stat-value, .sales-table, .order-card {
+  font-family: 'Share Tech Mono', 'Fira Code', 'Courier New', monospace !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Share Tech Mono', monospace !important;
+  color: #00ff41 !important;
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.4) !important;
+}
+
+/* Sidebar & Navigation */
+.sidebar {
+  background: #080f08 !important;
+  border-right: 1px solid rgba(0, 255, 65, 0.3) !important;
+  box-shadow: 4px 0 24px rgba(0, 255, 65, 0.05) !important;
+}
+
+.sidebar h1 {
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  color: #00ff41 !important;
+  text-shadow: 0 0 12px rgba(0, 255, 65, 0.7) !important;
+  letter-spacing: 2px !important;
+}
+
+.sidebar h1::after {
+  content: ' [SYS_ROOT]';
+  font-size: 0.55em;
+  opacity: 0.7;
+  letter-spacing: 1px;
+}
+
+.nav-button {
+  color: #55bb66 !important;
+  border-radius: 4px !important;
+  border: 1px solid transparent !important;
+}
+
+.nav-button:hover {
+  background: rgba(0, 255, 65, 0.1) !important;
+  color: #00ff41 !important;
+  border-color: rgba(0, 255, 65, 0.4) !important;
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.2) !important;
+  transform: translateX(4px) !important;
+}
+
+.nav-button.active {
+  background: rgba(0, 255, 65, 0.2) !important;
+  color: #00ff41 !important;
+  border: 1px solid #00ff41 !important;
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.35), inset 0 0 8px rgba(0, 255, 65, 0.2) !important;
+  font-weight: 700 !important;
+}
+
+/* Header & Titles */
+.main-content h2, .dashboard-header h2, .home-hero h2 {
+  color: #00ff41 !important;
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.5) !important;
+  letter-spacing: 1px !important;
+}
+
+.main-content h2::after {
+  background: #00ff41 !important;
+  box-shadow: 0 0 10px #00ff41 !important;
+}
+
+.home-hero h2 .gradient-text {
+  background: none !important;
+  -webkit-text-fill-color: #00ff41 !important;
+  text-shadow: 0 0 12px rgba(0, 255, 65, 0.6) !important;
+}
+
+.subtitle {
+  color: #55cc77 !important;
+}
+
+/* Order Cards & Containers */
+.order-card, .card, .form-section, .stat-box, .savings-card, .reschedule-modal-content, .day-modal-content, .scheduled-item-card, .catalog-card, .admin-feedback-card, .history-card {
+  background: #0a110a !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+  box-shadow: 0 0 15px rgba(0, 255, 65, 0.06), 0 8px 24px rgba(0, 0, 0, 0.8) !important;
+  border-radius: 6px !important;
+  color: #d1ffd1 !important;
+}
+
+.order-card:hover, .stat-box.clickable:hover, .scheduled-item-card:hover {
+  border-color: #00ff41 !important;
+  box-shadow: 0 0 20px rgba(0, 255, 65, 0.25), 0 8px 30px rgba(0, 0, 0, 0.9) !important;
+  transform: translateY(-2px) !important;
+}
+
+.order-card.rush {
+  border-color: #ff0055 !important;
+  background: #14050a !important;
+  box-shadow: 0 0 16px rgba(255, 0, 85, 0.3) !important;
+}
+
+.order-header h3, .item-customer, .reschedule-modal-header h3, .day-modal-header h4 {
+  color: #00ff41 !important;
+  text-shadow: 0 0 6px rgba(0, 255, 65, 0.3) !important;
+}
+
+.order-area, .stat-label, .mini-label, .item-flowers, .detail-label {
+  color: #55cc77 !important;
+}
+
+/* Buttons */
+.new-order-btn, .submit-btn, .reschedule-btn.primary, .add-btn, .add-item-btn {
+  background: #00ff41 !important;
+  color: #050805 !important;
+  font-weight: 800 !important;
+  border: 1px solid #39ff6a !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 14px rgba(0, 255, 65, 0.5) !important;
+  letter-spacing: 0.5px !important;
+  transition: all 0.2s ease !important;
+}
+
+.new-order-btn:hover, .submit-btn:hover, .reschedule-btn.primary:hover, .add-btn:hover {
+  background: #39ff6a !important;
+  box-shadow: 0 0 22px rgba(0, 255, 65, 0.8) !important;
+  transform: translateY(-1px) !important;
+}
+
+.reschedule-btn.secondary, .template-btn, .sales-tab-btn, .clear-search-btn, .today-shortcut-btn {
+  background: #0f1c0f !important;
+  color: #55ff77 !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+  border-radius: 4px !important;
+}
+
+.reschedule-btn.secondary:hover, .template-btn:hover, .sales-tab-btn:hover, .today-shortcut-btn:hover {
+  background: rgba(0, 255, 65, 0.2) !important;
+  border-color: #00ff41 !important;
+  color: #ffffff !important;
+}
+
+.sales-tab-btn.active {
+  background: #00ff41 !important;
+  color: #050805 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.5) !important;
+}
+
+/* Search bar & Form Inputs */
+.search-input-container, .input-group input, .input-group select, .input-group textarea, .reschedule-input, .card-message-textarea {
+  background: #060d06 !important;
+  border: 1px solid rgba(0, 255, 65, 0.35) !important;
+  color: #00ff41 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+}
+
+.search-input-field {
+  color: #00ff41 !important;
+}
+
+.search-input-field::placeholder, .input-group input::placeholder, .input-group textarea::placeholder, .reschedule-input::placeholder {
+  color: #227733 !important;
+}
+
+.search-input-container:focus-within, .input-group input:focus, .input-group select:focus, .input-group textarea:focus, .reschedule-input:focus, .card-message-textarea:focus {
+  border-color: #00ff41 !important;
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.4), inset 0 2px 6px rgba(0, 0, 0, 0.8) !important;
+}
+
+.input-group label, .reschedule-field label, .picker-label {
+  color: #55cc77 !important;
+  letter-spacing: 0.5px;
+}
+
+.suggestions-dropdown {
+  background: #081208 !important;
+  border: 1px solid #00ff41 !important;
+  box-shadow: 0 0 20px rgba(0, 255, 65, 0.3) !important;
+  border-radius: 4px !important;
+}
+
+.suggestion-item {
+  color: #77ff88 !important;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.15) !important;
+}
+
+.suggestion-item:hover {
+  background: rgba(0, 255, 65, 0.2) !important;
+  color: #ffffff !important;
+}
+
+/* Status Selectors & Status Badges */
+.status-select {
+  background: #060d06 !important;
+  border: 1px solid rgba(0, 255, 65, 0.4) !important;
+  color: #00ff41 !important;
+  border-radius: 4px !important;
+}
+
+.status-select.pending, .tag-status.pending, .status-pill.pending {
+  background: rgba(255, 234, 0, 0.15) !important;
+  color: #ffea00 !important;
+  border: 1px solid #ffea00 !important;
+}
+
+.status-select.arranging {
+  background: rgba(0, 240, 255, 0.15) !important;
+  color: #00f0ff !important;
+  border: 1px solid #00f0ff !important;
+}
+
+.status-select.ready-for-pickup-delivery, .status-select.bouquet-done, .status-pill.bouquet-done, .status-pill.for-dispatch {
+  background: rgba(255, 0, 170, 0.15) !important;
+  color: #ff00aa !important;
+  border: 1px solid #ff00aa !important;
+}
+
+.status-select.completed, .tag-status.completed, .status-pill.completed, .status-tag-completed {
+  background: rgba(0, 255, 65, 0.2) !important;
+  color: #00ff41 !important;
+  border: 1px solid #00ff41 !important;
+}
+
+/* Chips & Tags */
+.detail-chip {
+  background: #0d1a0d !important;
+  color: #77ee88 !important;
+  border: 1px solid rgba(0, 255, 65, 0.25) !important;
+  border-radius: 4px !important;
+}
+
+.detail-chip.paid, .tag.fully-paid {
+  background: rgba(0, 255, 65, 0.2) !important;
+  color: #00ff41 !important;
+  border-color: #00ff41 !important;
+  font-weight: 700 !important;
+}
+
+.detail-chip.unpaid, .tag.downpayment {
+  background: rgba(255, 234, 0, 0.15) !important;
+  color: #ffea00 !important;
+  border-color: #ffea00 !important;
+}
+
+.detail-chip.price {
+  background: rgba(0, 240, 255, 0.15) !important;
+  color: #00f0ff !important;
+  border-color: #00f0ff !important;
+}
+
+.rush-badge {
+  background: #ff0055 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(255, 0, 85, 0.6) !important;
+  border-radius: 2px !important;
+}
+
+.delivery-date-badge {
+  background: #0a180a !important;
+  color: #00f0ff !important;
+  border: 1px solid rgba(0, 240, 255, 0.4) !important;
+  border-radius: 4px !important;
+}
+
+.card-username, .timeline-username {
+  background: #081a08 !important;
+  color: #00ff41 !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+  border-radius: 4px !important;
+}
+
+.card-letter-section {
+  background: #071007 !important;
+  border-left: 3px solid #00ff41 !important;
+  border-radius: 4px !important;
+}
+
+.letter-label {
+  color: #00ff41 !important;
+}
+
+.letter-text, .order-message {
+  color: #a3e6a3 !important;
+}
+
+/* Calendar Matrix Grid */
+.calendar-grid {
+  background: #080f08 !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+  box-shadow: 0 0 20px rgba(0, 255, 65, 0.1) !important;
+  border-radius: 8px !important;
+}
+
+.calendar-main-title {
+  color: #00ff41 !important;
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.5) !important;
+}
+
+.calendar-day-label {
+  color: #55cc77 !important;
+}
+
+.calendar-cell {
+  background: #0b140b !important;
+  border: 1px solid rgba(0, 255, 65, 0.15) !important;
+  border-radius: 4px !important;
+}
+
+.calendar-cell:not(.empty):hover {
+  background: #112211 !important;
+  border-color: #00ff41 !important;
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.3) !important;
+}
+
+.calendar-cell.today {
+  background: #0c200c !important;
+  border: 2px solid #00ff41 !important;
+  box-shadow: 0 0 14px rgba(0, 255, 65, 0.5) !important;
+}
+
+.calendar-cell.selected {
+  background: #132a13 !important;
+  border-color: #00ff41 !important;
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.6) !important;
+}
+
+.day-number {
+  color: #00ff41 !important;
+}
+
+.today-label {
+  color: #00ff41 !important;
+  text-shadow: 0 0 6px #00ff41 !important;
+}
+
+.month-nav {
+  background: #0a140a !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+  border-radius: 6px !important;
+}
+
+.month-nav h3 {
+  color: #00ff41 !important;
+}
+
+.nav-arrow {
+  background: #0f200f !important;
+  color: #00ff41 !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+}
+
+.nav-arrow:hover {
+  background: #00ff41 !important;
+  color: #050805 !important;
+  box-shadow: 0 0 12px #00ff41 !important;
+}
+
+/* Sales Table & Stats */
+.sales-table th {
+  background: #091309 !important;
+  color: #00ff41 !important;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.3) !important;
+}
+
+.sales-table td {
+  border-bottom: 1px solid rgba(0, 255, 65, 0.1) !important;
+  color: #d1ffd1 !important;
+}
+
+.sales-table tr:hover {
+  background: rgba(0, 255, 65, 0.08) !important;
+}
+
+.stat-box.featured {
+  background: #081a08 !important;
+  border: 1px solid #00ff41 !important;
+  box-shadow: 0 0 25px rgba(0, 255, 65, 0.3) !important;
+}
+
+.stat-value {
+  color: #00ff41 !important;
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.4) !important;
+}
+
+.stat-value.green { color: #00ff41 !important; }
+.stat-value.amber { color: #ffea00 !important; }
+.stat-value.blue { color: #00f0ff !important; }
+.stat-value.red { color: #ff0055 !important; }
+
+/* Modals & Dialogs */
+.reschedule-modal-overlay, .day-modal-overlay, .success-overlay, .lightbox-overlay {
+  background: rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.day-modal-header, .reschedule-modal-header {
+  background: #081208 !important;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.3) !important;
+}
+
+.close-modal-btn {
+  background: #0f200f !important;
+  color: #00ff41 !important;
+  border: 1px solid rgba(0, 255, 65, 0.3) !important;
+}
+
+.close-modal-btn:hover {
+  background: #ff0055 !important;
+  color: #ffffff !important;
+  border-color: #ff0055 !important;
+  box-shadow: 0 0 10px #ff0055 !important;
+}
+
+/* Mobile Bottom Navigation */
+@media (max-width: 768px) {
+  .sidebar {
+    background: #070e07 !important;
+    border-top: 1px solid rgba(0, 255, 65, 0.3) !important;
+    box-shadow: 0 -4px 20px rgba(0, 255, 65, 0.1) !important;
+  }
+  
+  .add-order-nav {
+    background: #00ff41 !important;
+    color: #050805 !important;
+    border: 3px solid #050805 !important;
+    box-shadow: 0 0 20px rgba(0, 255, 65, 0.7) !important;
+  }
+}
+
+/* Flower Picker Options */
+.flower-option {
+  background: #0a140a !important;
+  border: 1px solid rgba(0, 255, 65, 0.25) !important;
+}
+
+.flower-option.selected {
+  border-color: #00ff41 !important;
+  background: #102410 !important;
+  box-shadow: 0 0 14px rgba(0, 255, 65, 0.4) !important;
+}
+
+.flower-name {
+  color: #a3e6a3 !important;
+}
+
+.flower-option.selected .flower-name {
+  color: #00ff41 !important;
+  font-weight: 800 !important;
+}
+
+/* ==========================================================================
+   🧾 STRICT RECEIPT PRESERVATION (100% CLEAN & AUTHENTIC FOR CUSTOMERS)
+   ========================================================================== */
+.receipt-paper, 
+.receipt-content,
+#capture-receipt-container,
+#capture-receipt-container *,
+.receipt-modal-content .receipt-paper,
+.receipt-modal-content .receipt-paper *,
+.receipt-card-classic,
+.receipt-card-classic * {
+  background: #ffffff !important;
+  color: #111111 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  border-color: #e5e5e5 !important;
+  font-family: 'Courier New', Courier, monospace !important;
+}
+
+.receipt-paper {
+  background: #ffffff !important;
+  color: #111111 !important;
+  padding: 40px 30px !important;
+  border-radius: 0 !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+.receipt-shop-name {
+  color: #000000 !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}
+
+.receipt-shop-sub {
+  color: #555555 !important;
+}
+
+.receipt-divider {
+  border-top: 2px dashed #000000 !important;
+  background: transparent !important;
+}
+
+.receipt-section-title {
+  color: #000000 !important;
+  font-weight: 800 !important;
+  border-bottom: 1px solid #eeeeee !important;
+  background: transparent !important;
+}
+
+.receipt-row {
+  color: #1a1a1a !important;
+}
+
+.receipt-row strong {
+  color: #000000 !important;
+}
+
+.receipt-item-name {
+  color: #111111 !important;
+}
+
+.receipt-item-price {
+  color: #111111 !important;
+  font-weight: bold !important;
+}
+
+.receipt-total-row {
+  color: #111111 !important;
+}
+
+.receipt-total-row.grand-total {
+  color: #000000 !important;
+  font-weight: 900 !important;
+}
+
+.receipt-paper::after {
+  background: linear-gradient(-45deg, transparent 10px, white 10px),
+              linear-gradient(45deg, transparent 10px, white 10px) !important;
+  background-size: 20px 20px !important;
+  background-repeat: repeat-x !important;
+}
+
+/* ==========================================================================
+   🌸 NATURAL IMAGE RENDERING (ZERO FILTERS / TINTS)
+   ========================================================================== */
+img, 
+.flower-option img, 
+.catalogue-preview-img, 
+.reference-preview, 
+.lightbox-img,
+.catalog-card-image,
+.thumbnail-preview,
+.bouquet-img {
+  filter: none !important;
+  -webkit-filter: none !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
