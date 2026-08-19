@@ -159,7 +159,7 @@ import './App.css';
 // 🚨 TO REVERT TO ORIGINAL THEME: Just comment out or delete the line below & delete src/HackerTheme.css!
 import './HackerTheme.css';
 import imageCompression from 'browser-image-compression';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where, deleteField, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where, deleteField, orderBy, limit } from "firebase/firestore";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 
@@ -1501,6 +1501,87 @@ function App() {
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [catalogBouquets, setCatalogBouquets] = useState([]);
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
+  const sessionDocIdRef = useRef(null);
+
+  // --- Session Tracking ---
+  useEffect(() => {
+    if (!user) return;
+    let sessionDocId = null;
+    let ended = false;
+
+    const endSession = () => {
+      if (ended || !sessionDocId) return;
+      ended = true;
+      updateDoc(doc(db, 'sessions', sessionDocId), {
+        endedAt: new Date().toISOString()
+      }).catch(() => {});
+    };
+
+    const startSession = async () => {
+      try {
+        let ip = 'Unknown';
+        let location = 'Unknown Location';
+        let browser = 'Unknown';
+        let os = 'Unknown';
+
+        try {
+          const ipRes = await fetch('https://api.ipify.org?format=json');
+          const ipData = await ipRes.json();
+          ip = ipData.ip || 'Unknown';
+        } catch (_) {}
+
+        try {
+          const locRes = await fetch(`https://ipapi.co/${ip}/json/`);
+          const locData = await locRes.json();
+          if (locData && locData.city) {
+            const parts = [locData.city, locData.region, locData.country_name].filter(Boolean);
+            location = parts.join(', ');
+          }
+        } catch (_) {}
+
+        const ua = navigator.userAgent;
+        if (ua.includes('Edg')) browser = 'Edge';
+        else if (ua.includes('Chrome') && !ua.includes('Chromium')) browser = 'Chrome';
+        else if (ua.includes('Firefox')) browser = 'Firefox';
+        else if (ua.includes('Safari') && !ua.includes('Chrome')) browser = 'Safari';
+        else if (ua.includes('Opera') || ua.includes('OPR')) browser = 'Opera';
+
+        if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS';
+        else if (ua.includes('Android')) os = 'Android';
+        else if (ua.includes('Windows')) os = 'Windows';
+        else if (ua.includes('Mac')) os = 'macOS';
+        else if (ua.includes('Linux')) os = 'Linux';
+
+        const docRef = await addDoc(collection(db, 'sessions'), {
+          userId: user.uid,
+          userEmail: user.email,
+          startedAt: new Date().toISOString(),
+          endedAt: null,
+          ip,
+          location,
+          browser,
+          os,
+        });
+        sessionDocId = docRef.id;
+        sessionDocIdRef.current = docRef.id;
+      } catch (e) {
+        console.error('Session tracking error:', e);
+      }
+    };
+
+    startSession();
+
+    const handleUnload = () => endSession();
+    const handlePageHide = () => endSession();
+    window.addEventListener('beforeunload', handleUnload);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+      endSession();
+    };
+  }, [user]);
 
   useEffect(() => {
     const lastSeenVersion = localStorage.getItem('solyminx_last_version');
@@ -6067,10 +6148,184 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 
 
 // --- Admin Section ---
+// =============================================================================
+// 🖥️ SESSIONS LOG COMPONENT
+// Displays all sign-in sessions: IP, location, time, duration, device
+// =============================================================================
+function SessionsLog() {
+  const [sessions, setSessions] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'sessions'),
+      orderBy('startedAt', 'desc'),
+      limit(100)
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      setSessions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setIsLoading(false);
+    }, () => setIsLoading(false));
+    return () => unsub();
+  }, []);
+
+  const calcDuration = (startedAt, endedAt) => {
+    const start = new Date(startedAt);
+    const end = endedAt ? new Date(endedAt) : new Date();
+    const mins = Math.floor((end - start) / 60000);
+    if (mins < 1) return '< 1 min';
+    if (mins < 60) return `${mins} min`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+  };
+
+  const fmtTime = (iso) => {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  };
+
+  const fmtDateGroup = (iso) => {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return '[ TODAY ]';
+    if (d.toDateString() === yesterday.toDateString()) return '[ YESTERDAY ]';
+    return '[ ' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase() + ' ]';
+  };
+
+  const grouped = useMemo(() => {
+    const g = {};
+    sessions.forEach(s => {
+      const key = new Date(s.startedAt).toDateString();
+      if (!g[key]) g[key] = { label: fmtDateGroup(s.startedAt), items: [] };
+      g[key].items.push(s);
+    });
+    return Object.values(g);
+  }, [sessions]);
+
+  const getBrowserIcon = (b) => ({ Chrome: '🌐', Firefox: '🦊', Safari: '🧭', Edge: '🔷', Opera: '🔴' }[b] || '💻');
+  const getOSIcon = (o) => ({ Windows: '🪟', macOS: '🍎', iOS: '📱', Android: '🤖', Linux: '🐧' }[o] || '💻');
+
+  const activeCount = sessions.filter(s => !s.endedAt).length;
+
+  if (isLoading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⏳</div>
+        <p style={{ fontFamily: 'monospace' }}>Loading session logs...</p>
+      </div>
+    );
+  }
+
+  if (sessions.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: '3rem', marginBottom: '14px' }}>🖥️</div>
+        <p style={{ fontWeight: 700, marginBottom: '6px', fontFamily: 'monospace' }}>No sessions recorded yet.</p>
+        <p style={{ fontSize: '0.82rem', fontFamily: 'monospace', opacity: 0.7 }}>Sessions will appear here after next login.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sessions-log-container">
+      {/* Stats bar */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <span className="session-stat-pill active-pill">🟢 {activeCount} ACTIVE</span>
+        <span className="session-stat-pill total-pill">📋 {sessions.length} TOTAL SESSIONS</span>
+      </div>
+
+      {/* Terminal prompt bar */}
+      <div className="terminal-prompt-bar">
+        <span className="terminal-prompt-prefix">root@solyminx:~$</span>
+        <span className="terminal-prompt-cmd"> tail -100f /var/log/sessions.log</span>
+        <span className="terminal-cursor-blink">█</span>
+      </div>
+
+      {/* Session groups by date */}
+      {grouped.map((group, gi) => (
+        <div key={gi} style={{ marginBottom: '28px' }}>
+          {/* Date header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+            <span className="session-date-label">{group.label}</span>
+            <div style={{ flex: 1, height: '1px', background: 'rgba(0,255,65,0.18)' }} />
+            <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{group.items.length} session{group.items.length !== 1 ? 's' : ''}</span>
+          </div>
+
+          {/* Session cards */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {group.items.map((s) => {
+              const isActive = !s.endedAt;
+              return (
+                <div key={s.id} className={`session-card-item ${isActive ? 'session-active' : 'session-ended'}`}>
+                  {/* Left accent bar */}
+                  <div className={`session-accent-bar ${isActive ? 'accent-active' : 'accent-ended'}`} />
+
+                  <div style={{ flex: 1, padding: '14px 16px' }}>
+                    {/* Status row */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                      {isActive
+                        ? <span className="session-pulse-dot" />
+                        : <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ff0055', display: 'inline-block', flexShrink: 0 }} />
+                      }
+                      <span className={`session-status-label ${isActive ? 'status-active' : 'status-ended'}`}>
+                        {isActive ? '● ACTIVE SESSION' : '■ SESSION ENDED'}
+                      </span>
+                      <div style={{ flex: 1 }} />
+                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontFamily: 'monospace', opacity: 0.7 }}>
+                        #{s.id?.slice(-6).toUpperCase()}
+                      </span>
+                    </div>
+
+                    {/* IP + Location */}
+                    <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                      <span className="session-field-label">IP</span>
+                      <span className="session-ip-value">{s.ip || 'Unknown'}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontFamily: 'monospace' }}>→</span>
+                      <span style={{ fontSize: '0.82rem', color: '#d1ffd1', fontFamily: 'monospace' }}>📍 {s.location || 'Unknown Location'}</span>
+                    </div>
+
+                    {/* Time + Duration */}
+                    <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                      <span className="session-field-label">TIME</span>
+                      <span style={{ fontSize: '0.82rem', color: '#a3e6a3', fontFamily: 'monospace' }}>{fmtTime(s.startedAt)}</span>
+                      <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>→</span>
+                      <span style={{ fontSize: '0.82rem', color: isActive ? '#ffea00' : '#a3e6a3', fontFamily: 'monospace' }}>
+                        {isActive ? '⏳ Ongoing' : fmtTime(s.endedAt)}
+                      </span>
+                      <span className="session-duration-pill">⏱ {calcDuration(s.startedAt, s.endedAt)}</span>
+                    </div>
+
+                    {/* Device */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span className="session-field-label">DEVICE</span>
+                      <span style={{ fontSize: '0.8rem', color: '#77bb88', fontFamily: 'monospace' }}>
+                        {getBrowserIcon(s.browser)} {s.browser || 'Unknown'}
+                        <span style={{ margin: '0 4px', opacity: 0.5 }}>·</span>
+                        {getOSIcon(s.os)} {s.os || 'Unknown'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// =============================================================================
+// 🛠️ ADMIN SECTION COMPONENT (with Feedback + Sessions tabs)
+// =============================================================================
 function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [isPendingExpanded, setIsPendingExpanded] = useState(true);
   const [isResolvedExpanded, setIsResolvedExpanded] = useState(false);
+  const [adminTab, setAdminTab] = useState('feedback');
 
   const updateFeedbackStatus = async (id, status) => {
     await updateDoc(doc(db, "feedback", id), { status });
@@ -6113,164 +6368,189 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
         </div>
       </div>
 
-      <div className="search-bar-wrapper" style={{ marginBottom: '24px' }}>
-        <div className="search-input-container">
-          <span className="search-icon">🔍</span>
-          <input
-            type="text"
-            className="search-input-field"
-            placeholder="Search feedback by name, email, text or status..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ fontSize: '16px' }}
-          />
-          {searchTerm && (
-            <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+      {/* ── Admin Tab Switcher ─────────────────────────────────────── */}
+      <div className="admin-tab-switcher">
+        <button
+          className={`admin-tab-btn ${adminTab === 'feedback' ? 'active' : ''}`}
+          onClick={() => setAdminTab('feedback')}
+        >
+          📬 Feedback
+          {pendingFeedback.length > 0 && (
+            <span className="admin-tab-badge">{pendingFeedback.length}</span>
           )}
-        </div>
+        </button>
+        <button
+          className={`admin-tab-btn ${adminTab === 'sessions' ? 'active' : ''}`}
+          onClick={() => setAdminTab('sessions')}
+        >
+          🖥️ Sessions Log
+        </button>
       </div>
 
-      {/* Pending Section */}
-      <div className="admin-section-block-premium">
-        <div
-          className="section-title-premium pending clickable-header"
-          onClick={() => setIsPendingExpanded(!isPendingExpanded)}
-          style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="section-icon-premium">⏳</span>
-            <h3>Pending Requests</h3>
-            <span className="section-count-badge-premium pending">{pendingFeedback.length}</span>
+      {adminTab === 'feedback' ? (
+        <>
+          <div className="search-bar-wrapper" style={{ marginBottom: '24px' }}>
+            <div className="search-input-container">
+              <span className="search-icon">🔍</span>
+              <input
+                type="text"
+                className="search-input-field"
+                placeholder="Search feedback by name, email, text or status..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ fontSize: '16px' }}
+              />
+              {searchTerm && (
+                <button className="clear-search-btn" onClick={() => setSearchTerm('')}>×</button>
+              )}
+            </div>
           </div>
-          <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
-            {isPendingExpanded ? '▼' : '►'}
-          </span>
-        </div>
 
-        {isPendingExpanded && (
-          <div className="feedback-list-premium fade-in">
-            {pendingFeedback.length === 0 ? (
-              <div className="empty-state-premium">
-                <div className="empty-icon-premium">{searchTerm ? '🔍' : '🎉'}</div>
-                <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'All caught up! No pending requests.'}</p>
+          {/* Pending Section */}
+          <div className="admin-section-block-premium">
+            <div
+              className="section-title-premium pending clickable-header"
+              onClick={() => setIsPendingExpanded(!isPendingExpanded)}
+              style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="section-icon-premium">⏳</span>
+                <h3>Pending Requests</h3>
+                <span className="section-count-badge-premium pending">{pendingFeedback.length}</span>
               </div>
-            ) : (
-              pendingFeedback.map(f => (
-                <div key={f.id} className="feedback-card-premium pending">
-                  <div className="card-header-premium">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div className="avatar-circle-premium">
-                        {f.userName ? f.userName[0].toUpperCase() : '👤'}
+              <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
+                {isPendingExpanded ? '▼' : '►'}
+              </span>
+            </div>
+
+            {isPendingExpanded && (
+              <div className="feedback-list-premium fade-in">
+                {pendingFeedback.length === 0 ? (
+                  <div className="empty-state-premium">
+                    <div className="empty-icon-premium">{searchTerm ? '🔍' : '🎉'}</div>
+                    <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'All caught up! No pending requests.'}</p>
+                  </div>
+                ) : (
+                  pendingFeedback.map(f => (
+                    <div key={f.id} className="feedback-card-premium pending">
+                      <div className="card-header-premium">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div className="avatar-circle-premium">
+                            {f.userName ? f.userName[0].toUpperCase() : '👤'}
+                          </div>
+                          <div className="user-info-premium">
+                            <strong>{f.userName}</strong>
+                            <span>{f.userEmail}</span>
+                          </div>
+                        </div>
+                        <div className="status-pill-premium pending">⏳ Pending</div>
                       </div>
-                      <div className="user-info-premium">
-                        <strong>{f.userName}</strong>
-                        <span>{f.userEmail}</span>
+
+                      <div className="card-body-premium">
+                        <p className="feedback-text-premium">{f.text}</p>
+                        {f.imageUrl && (
+                          <div className="feedback-media-premium">
+                            <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="card-footer-premium">
+                        <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <div className="action-group-premium">
+                          <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
+                          <button className="resolve-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'resolved')}>Resolve</button>
+                          <button className="trash-btn-premium" onClick={() => {
+                            triggerConfirm({
+                              title: 'Delete Feedback?',
+                              message: 'This entry will be permanently removed from the system.',
+                              type: 'danger',
+                              onConfirm: () => deleteFeedback(f.id)
+                            });
+                          }}>🗑️</button>
+                        </div>
                       </div>
                     </div>
-                    <div className="status-pill-premium pending">⏳ Pending</div>
-                  </div>
-
-                  <div className="card-body-premium">
-                    <p className="feedback-text-premium">{f.text}</p>
-                    {f.imageUrl && (
-                      <div className="feedback-media-premium">
-                        <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="card-footer-premium">
-                    <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                    <div className="action-group-premium">
-                      <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
-                      <button className="resolve-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'resolved')}>Resolve</button>
-                      <button className="trash-btn-premium" onClick={() => {
-                        triggerConfirm({
-                          title: 'Delete Feedback?',
-                          message: 'This entry will be permanently removed from the system.',
-                          type: 'danger',
-                          onConfirm: () => deleteFeedback(f.id)
-                        });
-                      }}>🗑️</button>
-                    </div>
-                  </div>
-                </div>
-              ))
+                  ))
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Finished / Resolved Section */}
-      <div className="admin-section-block-premium resolved-block">
-        <div
-          className="section-title-premium resolved clickable-header"
-          onClick={() => setIsResolvedExpanded(!isResolvedExpanded)}
-          style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="section-icon-premium">✓</span>
-            <h3>Finished / Resolved</h3>
-            <span className="section-count-badge-premium resolved">{resolvedFeedback.length}</span>
-          </div>
-          <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
-            {isResolvedExpanded ? '▼' : '►'}
-          </span>
-        </div>
-
-        {isResolvedExpanded && (
-          <div className="feedback-list-premium resolved-list fade-in">
-            {resolvedFeedback.length === 0 ? (
-              <div className="empty-state-premium">
-                <div className="empty-icon-premium">{searchTerm ? '🔍' : '📭'}</div>
-                <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'No resolved requests yet.'}</p>
+          {/* Finished / Resolved Section */}
+          <div className="admin-section-block-premium resolved-block">
+            <div
+              className="section-title-premium resolved clickable-header"
+              onClick={() => setIsResolvedExpanded(!isResolvedExpanded)}
+              style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="section-icon-premium">✓</span>
+                <h3>Finished / Resolved</h3>
+                <span className="section-count-badge-premium resolved">{resolvedFeedback.length}</span>
               </div>
-            ) : (
-              resolvedFeedback.map(f => (
-                <div key={f.id} className="feedback-card-premium resolved">
-                  <div className="card-header-premium">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div className="avatar-circle-premium">
-                        {f.userName ? f.userName[0].toUpperCase() : '👤'}
+              <span className="collapse-chevron" style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>
+                {isResolvedExpanded ? '▼' : '►'}
+              </span>
+            </div>
+
+            {isResolvedExpanded && (
+              <div className="feedback-list-premium resolved-list fade-in">
+                {resolvedFeedback.length === 0 ? (
+                  <div className="empty-state-premium">
+                    <div className="empty-icon-premium">{searchTerm ? '🔍' : '📭'}</div>
+                    <p style={{ fontWeight: 600 }}>{searchTerm ? 'No matches found for your search.' : 'No resolved requests yet.'}</p>
+                  </div>
+                ) : (
+                  resolvedFeedback.map(f => (
+                    <div key={f.id} className="feedback-card-premium resolved">
+                      <div className="card-header-premium">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div className="avatar-circle-premium">
+                            {f.userName ? f.userName[0].toUpperCase() : '👤'}
+                          </div>
+                          <div className="user-info-premium">
+                            <strong>{f.userName}</strong>
+                            <span>{f.userEmail}</span>
+                          </div>
+                        </div>
+                        <div className="status-pill-premium resolved">✓ Resolved</div>
                       </div>
-                      <div className="user-info-premium">
-                        <strong>{f.userName}</strong>
-                        <span>{f.userEmail}</span>
+
+                      <div className="card-body-premium">
+                        <p className="feedback-text-premium">{f.text}</p>
+                        {f.imageUrl && (
+                          <div className="feedback-media-premium">
+                            <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="card-footer-premium">
+                        <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <div className="action-group-premium">
+                          <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
+                          <button className="undo-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'pending')}>Undo</button>
+                          <button className="trash-btn-premium" onClick={() => {
+                            triggerConfirm({
+                              title: 'Delete Feedback?',
+                              message: 'This entry will be permanently removed from the system.',
+                              type: 'danger',
+                              onConfirm: () => deleteFeedback(f.id)
+                            });
+                          }}>🗑️</button>
+                        </div>
                       </div>
                     </div>
-                    <div className="status-pill-premium resolved">✓ Resolved</div>
-                  </div>
-
-                  <div className="card-body-premium">
-                    <p className="feedback-text-premium">{f.text}</p>
-                    {f.imageUrl && (
-                      <div className="feedback-media-premium">
-                        <img src={f.imageUrl} alt="Feedback Media" onClick={() => window.open(f.imageUrl, '_blank')} />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="card-footer-premium">
-                    <span className="timestamp-premium">🕒 {new Date(f.createdAt).toLocaleDateString()} · {new Date(f.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                    <div className="action-group-premium">
-                      <button className="copy-mini-btn" onClick={() => handleCopyFeedback(f.text)} style={{ padding: '6px 12px', fontSize: '0.8rem' }}>📋 Copy</button>
-                      <button className="undo-btn-premium" onClick={() => updateFeedbackStatus(f.id, 'pending')}>Undo</button>
-                      <button className="trash-btn-premium" onClick={() => {
-                        triggerConfirm({
-                          title: 'Delete Feedback?',
-                          message: 'This entry will be permanently removed from the system.',
-                          type: 'danger',
-                          onConfirm: () => deleteFeedback(f.id)
-                        });
-                      }}>🗑️</button>
-                    </div>
-                  </div>
-                </div>
-              ))
+                  ))
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </>
+      ) : (
+        <SessionsLog />
+      )}
     </div>
   );
 }
