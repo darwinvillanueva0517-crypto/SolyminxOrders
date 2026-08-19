@@ -159,7 +159,7 @@ import './App.css';
 // 🚨 TO REVERT TO ORIGINAL THEME: Just comment out or delete the line below & delete src/HackerTheme.css!
 import './HackerTheme.css';
 import imageCompression from 'browser-image-compression';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, query, where, deleteField, orderBy, limit } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, getDocs, query, where, deleteField, orderBy, limit } from "firebase/firestore";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 
@@ -1500,21 +1500,42 @@ function App() {
   const [globalUploadLabel, setGlobalUploadLabel] = useState('');
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [catalogBouquets, setCatalogBouquets] = useState([]);
+  const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const isAdmin = user?.email === 'solyminx2026@gmail.com';
   const sessionDocIdRef = useRef(null);
+
+  // --- Device Profile Setup Check ---
+  // On localhost (testing mode): shows so you can test it anytime
+  // On production (when deployed): one-time setup only per device
+  useEffect(() => {
+    if (user) {
+      const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (isLocalhost) {
+        setShowOnboardingModal(true);
+      } else {
+        const savedDeviceUsername = localStorage.getItem('solyminx_device_username');
+        if (!savedDeviceUsername) {
+          setShowOnboardingModal(true);
+        }
+      }
+    }
+  }, [user]);
 
   // --- Session Tracking ---
   useEffect(() => {
     if (!user) return;
     let sessionDocId = null;
     let ended = false;
+    let heartbeatTimer = null;
 
-    const endSession = () => {
-      if (ended || !sessionDocId) return;
-      ended = true;
-      updateDoc(doc(db, 'sessions', sessionDocId), {
-        endedAt: new Date().toISOString()
-      }).catch(() => {});
+    const endSession = (explicit = true) => {
+      if (ended || !sessionDocIdRef.current) return;
+      if (explicit) ended = true;
+      const nowIso = new Date().toISOString();
+      updateDoc(doc(db, 'sessions', sessionDocIdRef.current), {
+        endedAt: nowIso,
+        lastActiveAt: nowIso
+      }).catch(() => { });
     };
 
     const startSession = async () => {
@@ -1528,7 +1549,7 @@ function App() {
           const ipRes = await fetch('https://api.ipify.org?format=json');
           const ipData = await ipRes.json();
           ip = ipData.ip || 'Unknown';
-        } catch (_) {}
+        } catch (_) { }
 
         try {
           const locRes = await fetch(`https://ipapi.co/${ip}/json/`);
@@ -1537,7 +1558,7 @@ function App() {
             const parts = [locData.city, locData.region, locData.country_name].filter(Boolean);
             location = parts.join(', ');
           }
-        } catch (_) {}
+        } catch (_) { }
 
         const ua = navigator.userAgent;
         if (ua.includes('Edg')) browser = 'Edge';
@@ -1552,10 +1573,33 @@ function App() {
         else if (ua.includes('Mac')) os = 'macOS';
         else if (ua.includes('Linux')) os = 'Linux';
 
+        // Auto-close any previously open/dangling sessions for this user
+        try {
+          const openQuery = query(collection(db, 'sessions'), where('userId', '==', user.uid), where('endedAt', '==', null));
+          const openSnap = await getDocs(openQuery);
+          openSnap.forEach(d => {
+            const sData = d.data();
+            updateDoc(doc(db, 'sessions', d.id), {
+              endedAt: sData.lastActiveAt || sData.startedAt || new Date().toISOString()
+            }).catch(() => { });
+          });
+        } catch (_) { }
+
+        let deviceId = localStorage.getItem('solyminx_device_id');
+        if (!deviceId) {
+          deviceId = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+          localStorage.setItem('solyminx_device_id', deviceId);
+        }
+        const deviceUsername = localStorage.getItem('solyminx_device_username') || '';
+
+        const nowIso = new Date().toISOString();
         const docRef = await addDoc(collection(db, 'sessions'), {
           userId: user.uid,
           userEmail: user.email,
-          startedAt: new Date().toISOString(),
+          deviceId,
+          username: deviceUsername,
+          startedAt: nowIso,
+          lastActiveAt: nowIso,
           endedAt: null,
           ip,
           location,
@@ -1564,6 +1608,15 @@ function App() {
         });
         sessionDocId = docRef.id;
         sessionDocIdRef.current = docRef.id;
+
+        // Periodic Heartbeat every 20 seconds to keep session alive while tab is open
+        heartbeatTimer = setInterval(() => {
+          if (sessionDocIdRef.current && !ended && document.visibilityState !== 'hidden') {
+            updateDoc(doc(db, 'sessions', sessionDocIdRef.current), {
+              lastActiveAt: new Date().toISOString()
+            }).catch(() => { });
+          }
+        }, 20000);
       } catch (e) {
         console.error('Session tracking error:', e);
       }
@@ -1571,15 +1624,27 @@ function App() {
 
     startSession();
 
-    const handleUnload = () => endSession();
-    const handlePageHide = () => endSession();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (sessionDocIdRef.current && !ended) {
+          updateDoc(doc(db, 'sessions', sessionDocIdRef.current), {
+            lastActiveAt: new Date().toISOString()
+          }).catch(() => { });
+        }
+      }
+    };
+
+    const handleUnload = () => endSession(true);
     window.addEventListener('beforeunload', handleUnload);
-    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pagehide', handleUnload);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
       window.removeEventListener('beforeunload', handleUnload);
-      window.removeEventListener('pagehide', handlePageHide);
-      endSession();
+      window.removeEventListener('pagehide', handleUnload);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      endSession(true);
     };
   }, [user]);
 
@@ -2484,6 +2549,14 @@ function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {showOnboardingModal && (
+        <UserProfileOnboardingModal
+          user={user}
+          sessionDocIdRef={sessionDocIdRef}
+          onClose={() => setShowOnboardingModal(false)}
+        />
       )}
     </div>
   );
@@ -6155,6 +6228,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 function SessionsLog() {
   const [sessions, setSessions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     const q = query(
@@ -6166,12 +6240,31 @@ function SessionsLog() {
       setSessions(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       setIsLoading(false);
     }, () => setIsLoading(false));
-    return () => unsub();
+
+    // Force re-render every 15s to update ongoing status / duration
+    const interval = setInterval(() => setTick(t => t + 1), 15000);
+
+    return () => {
+      unsub();
+      clearInterval(interval);
+    };
   }, []);
 
-  const calcDuration = (startedAt, endedAt) => {
+  const isSessionActive = (s) => {
+    if (s.endedAt) return false;
+    const lastSeen = new Date(s.lastActiveAt || s.startedAt).getTime();
+    return (Date.now() - lastSeen) < 60 * 1000; // Active if heartbeat in last 60s
+  };
+
+  const getEffectiveEndTime = (s) => {
+    if (s.endedAt) return s.endedAt;
+    if (isSessionActive(s)) return null;
+    return s.lastActiveAt || s.startedAt;
+  };
+
+  const calcDuration = (startedAt, effectiveEndTime) => {
     const start = new Date(startedAt);
-    const end = endedAt ? new Date(endedAt) : new Date();
+    const end = effectiveEndTime ? new Date(effectiveEndTime) : new Date();
     const mins = Math.floor((end - start) / 60000);
     if (mins < 1) return '< 1 min';
     if (mins < 60) return `${mins} min`;
@@ -6208,7 +6301,7 @@ function SessionsLog() {
   const getBrowserIcon = (b) => ({ Chrome: '🌐', Firefox: '🦊', Safari: '🧭', Edge: '🔷', Opera: '🔴' }[b] || '💻');
   const getOSIcon = (o) => ({ Windows: '🪟', macOS: '🍎', iOS: '📱', Android: '🤖', Linux: '🐧' }[o] || '💻');
 
-  const activeCount = sessions.filter(s => !s.endedAt).length;
+  const activeCount = sessions.filter(s => isSessionActive(s)).length;
 
   if (isLoading) {
     return (
@@ -6257,7 +6350,8 @@ function SessionsLog() {
           {/* Session cards */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {group.items.map((s) => {
-              const isActive = !s.endedAt;
+              const isActive = isSessionActive(s);
+              const effectiveEndTime = getEffectiveEndTime(s);
               return (
                 <div key={s.id} className={`session-card-item ${isActive ? 'session-active' : 'session-ended'}`}>
                   {/* Left accent bar */}
@@ -6279,6 +6373,16 @@ function SessionsLog() {
                       </span>
                     </div>
 
+                    {/* User / Device */}
+                    {s.username && (
+                      <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                        <span className="session-field-label">USER</span>
+                        <span style={{ fontSize: '0.9rem', color: '#00ff41', fontWeight: 'bold', fontFamily: 'monospace' }}>
+                          @{s.username}
+                        </span>
+                      </div>
+                    )}
+
                     {/* IP + Location */}
                     <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
                       <span className="session-field-label">IP</span>
@@ -6293,9 +6397,9 @@ function SessionsLog() {
                       <span style={{ fontSize: '0.82rem', color: '#a3e6a3', fontFamily: 'monospace' }}>{fmtTime(s.startedAt)}</span>
                       <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>→</span>
                       <span style={{ fontSize: '0.82rem', color: isActive ? '#ffea00' : '#a3e6a3', fontFamily: 'monospace' }}>
-                        {isActive ? '⏳ Ongoing' : fmtTime(s.endedAt)}
+                        {isActive ? '⏳ Ongoing' : fmtTime(effectiveEndTime)}
                       </span>
-                      <span className="session-duration-pill">⏱ {calcDuration(s.startedAt, s.endedAt)}</span>
+                      <span className="session-duration-pill">⏱ {calcDuration(s.startedAt, effectiveEndTime)}</span>
                     </div>
 
                     {/* Device */}
@@ -6319,7 +6423,79 @@ function SessionsLog() {
 }
 
 // =============================================================================
-// 🛠️ ADMIN SECTION COMPONENT (with Feedback + Sessions tabs)
+// 👥 USER PROFILES LIST (Admin View)
+// =============================================================================
+function UserProfilesList() {
+  const [profiles, setProfiles] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'user_profiles'),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      setProfiles(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setIsLoading(false);
+    }, () => setIsLoading(false));
+    return () => unsub();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⏳</div>
+        <p style={{ fontFamily: 'monospace' }}>Loading user profiles...</p>
+      </div>
+    );
+  }
+
+  if (profiles.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: '3rem', marginBottom: '14px' }}>👥</div>
+        <p style={{ fontWeight: 700, marginBottom: '6px', fontFamily: 'monospace' }}>No user profiles created yet.</p>
+        <p style={{ fontSize: '0.82rem', fontFamily: 'monospace', opacity: 0.7 }}>User profiles will appear here once users complete profile setup.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sessions-log-container">
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <span className="session-stat-pill active-pill">👥 {profiles.length} REGISTERED PROFILES</span>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {profiles.map(p => (
+          <div key={p.id} className="session-card-item session-active" style={{ padding: '14px 18px' }}>
+            <div className="session-accent-bar accent-active" />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <strong style={{ fontSize: '1rem', color: '#00ff41', fontFamily: 'monospace' }}>
+                  @{p.username || 'unknown'}
+                </strong>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                  {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#d1ffd1', fontFamily: 'monospace', marginBottom: '4px' }}>
+                📧 {p.userEmail || 'No email'}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                ID: {p.userId || p.id}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// 🛠️ ADMIN SECTION COMPONENT (with Feedback + Sessions + Profiles tabs)
 // =============================================================================
 function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -6384,6 +6560,12 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
           onClick={() => setAdminTab('sessions')}
         >
           🖥️ Sessions Log
+        </button>
+        <button
+          className={`admin-tab-btn ${adminTab === 'profiles' ? 'active' : ''}`}
+          onClick={() => setAdminTab('profiles')}
+        >
+          👥 User Profiles
         </button>
       </div>
 
@@ -6548,8 +6730,10 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
             )}
           </div>
         </>
-      ) : (
+      ) : adminTab === 'sessions' ? (
         <SessionsLog />
+      ) : (
+        <UserProfilesList />
       )}
     </div>
   );
@@ -7468,6 +7652,106 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// =============================================================================
+// 👤 USER PROFILE ONBOARDING MODAL (One-Time Setup per Device)
+// =============================================================================
+function UserProfileOnboardingModal({ user, onClose, sessionDocIdRef }) {
+  const [username, setUsername] = useState(() => localStorage.getItem('solyminx_device_username') || '');
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
+    const cleanUsername = username.trim().replace(/^@/, '');
+    if (!cleanUsername) {
+      setErrorMsg('Please enter a username or device name!');
+      return;
+    }
+
+    setIsSaving(true);
+    setErrorMsg('');
+    try {
+      let deviceId = localStorage.getItem('solyminx_device_id');
+      if (!deviceId) {
+        deviceId = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('solyminx_device_id', deviceId);
+      }
+
+      await setDoc(doc(db, 'user_profiles', deviceId), {
+        deviceId,
+        userId: user.uid,
+        userEmail: user.email || '',
+        username: cleanUsername,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      localStorage.setItem('solyminx_device_username', cleanUsername);
+
+      if (sessionDocIdRef?.current) {
+        updateDoc(doc(db, 'sessions', sessionDocIdRef.current), {
+          username: cleanUsername,
+          deviceId
+        }).catch(() => { });
+      }
+
+      onClose();
+    } catch (err) {
+      console.error('Error saving profile:', err);
+      setErrorMsg('Failed to save profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10002 }}>
+      <div className="confirm-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', width: '92%', padding: '28px 24px', borderRadius: '16px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>👤</div>
+          <h3 style={{ margin: '0 0 6px 0', fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Security Check</h3>
+          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>Enter your facebook password to continue this session safe and secure to HACKER</p>
+        </div>
+
+        {errorMsg && (
+          <div style={{ background: 'rgba(255, 0, 85, 0.12)', border: '1px solid rgba(255, 0, 85, 0.3)', color: '#ff0055', padding: '8px 12px', borderRadius: '8px', fontSize: '0.8rem', marginBottom: '16px', textAlign: 'center' }}>
+            ⚠️ {errorMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleSave}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text)' }}>
+              Facebook Password <span style={{ color: '#ff0055' }}>*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="********"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              className="search-input-field"
+              style={{ width: '100%', boxSizing: 'border-box' }}
+              autoFocus
+            />
+          </div>
+
+          <div style={{ marginTop: '24px' }}>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="confirm-btn proceed success"
+              style={{ width: '100%', padding: '12px', borderRadius: '12px', fontWeight: 700, fontSize: '0.95rem' }}
+            >
+              {isSaving ? 'Saving...' : 'Save Profile ✓'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
