@@ -13,6 +13,15 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.0 (Theme Switcher, Love Gate & Clean Session Logs) - August 20, 2026
+ * ----------------------------------------------------------------------------
+ * - 🟢 [NEW] Hacker Theme by Pro Wey: Default terminal theme with 15% lag/dropped-click simulation and CRT scanlines/glitch effects.
+ * - 🌸 [NEW] Noob Theme by Shaina: Original smooth pastel theme.
+ * - 💕 [NEW] Romantic Love Gate Modal: Fullscreen interactive verification test when switching themes with dynamic growing YES button and shrinking NO button.
+ * - 📢 [NEW] Feature Announcement Modal: Guides users clearly on how to switch themes under Settings.
+ * - 🖥️ [NEW] Clean Session History & Tracking: Reuses active sessions per device (no duplicates), pins active sessions to top, adds All/Active/Past filters, search bar, and compact timeline with time ranges.
+ * - 🔒 [SECURITY] Email Whitelisting: Restricted access strictly to solyminx2026@gmail.com and loyminx2026@gmail.com.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.1.9 (Flow Simplification & Quick Payments) - August 8, 2026
  * ----------------------------------------------------------------------------
  * - 💸 [NEW] Fully Paid Button: Added a quick-action button on Home and Dashboard order cards that instantly marks the order balance as 0 and payment as "Fully Paid".
@@ -154,6 +163,7 @@
  * ============================================================================
  */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import './App.css';
 // [TEMPORARY HACKER THEME] 
 // 🚨 TO REVERT TO ORIGINAL THEME: Just comment out or delete the line below & delete src/HackerTheme.css!
@@ -1388,7 +1398,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.1.8';
+const APP_VERSION = '1.2.0';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1501,14 +1511,17 @@ function App() {
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [catalogBouquets, setCatalogBouquets] = useState([]);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
-  const isAdmin = user?.email === 'solyminx2026@gmail.com';
+  const [showHackerUpdateModal, setShowHackerUpdateModal] = useState(false);
+  const ALLOWED_EMAILS = ['solyminx2026@gmail.com', 'loyminx2026@gmail.com'];
+  const isAuthorized = user && ALLOWED_EMAILS.includes(user.email?.toLowerCase());
+  const isAdmin = isAuthorized;
   const sessionDocIdRef = useRef(null);
 
   // --- Device Profile Setup Check ---
   // On localhost (testing mode): shows so you can test it anytime
   // On production (when deployed): one-time setup only per device
   useEffect(() => {
-    if (user) {
+    if (user && isAuthorized) {
       const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       if (isLocalhost) {
         setShowOnboardingModal(true);
@@ -1519,12 +1532,11 @@ function App() {
         }
       }
     }
-  }, [user]);
+  }, [user, isAuthorized]);
 
-  // --- Session Tracking ---
+  // --- Session Tracking (No duplicates per device) ---
   useEffect(() => {
-    if (!user) return;
-    let sessionDocId = null;
+    if (!user || !isAuthorized) return;
     let ended = false;
     let heartbeatTimer = null;
 
@@ -1573,43 +1585,82 @@ function App() {
         else if (ua.includes('Mac')) os = 'macOS';
         else if (ua.includes('Linux')) os = 'Linux';
 
-        // Auto-close any previously open/dangling sessions for this user
-        try {
-          const openQuery = query(collection(db, 'sessions'), where('userId', '==', user.uid), where('endedAt', '==', null));
-          const openSnap = await getDocs(openQuery);
-          openSnap.forEach(d => {
-            const sData = d.data();
-            updateDoc(doc(db, 'sessions', d.id), {
-              endedAt: sData.lastActiveAt || sData.startedAt || new Date().toISOString()
-            }).catch(() => { });
-          });
-        } catch (_) { }
-
         let deviceId = localStorage.getItem('solyminx_device_id');
         if (!deviceId) {
           deviceId = 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
           localStorage.setItem('solyminx_device_id', deviceId);
         }
         const deviceUsername = localStorage.getItem('solyminx_device_username') || '';
-
         const nowIso = new Date().toISOString();
-        const docRef = await addDoc(collection(db, 'sessions'), {
-          userId: user.uid,
-          userEmail: user.email,
-          deviceId,
-          username: deviceUsername,
-          startedAt: nowIso,
-          lastActiveAt: nowIso,
-          endedAt: null,
-          ip,
-          location,
-          browser,
-          os,
-        });
-        sessionDocId = docRef.id;
-        sessionDocIdRef.current = docRef.id;
 
-        // Periodic Heartbeat every 20 seconds to keep session alive while tab is open
+        // 1. Check if this browser tab/session already has an active session ID
+        let existingSessionId = sessionStorage.getItem('solyminx_session_doc_id');
+
+        // 2. Query Firestore for any existing active session on THIS exact device
+        let reusedDocId = null;
+        try {
+          if (existingSessionId) {
+            const existingSnap = await getDoc(doc(db, 'sessions', existingSessionId));
+            if (existingSnap.exists()) {
+              const data = existingSnap.data();
+              if (!data.endedAt || (Date.now() - new Date(data.lastActiveAt || data.startedAt).getTime() < 3 * 60 * 1000)) {
+                reusedDocId = existingSessionId;
+              }
+            }
+          }
+
+          if (!reusedDocId) {
+            const deviceQuery = query(
+              collection(db, 'sessions'),
+              where('deviceId', '==', deviceId),
+              where('endedAt', '==', null)
+            );
+            const devSnap = await getDocs(deviceQuery);
+            if (!devSnap.empty) {
+              // Reuse the most recent open session for this device
+              const mostRecent = devSnap.docs[0];
+              reusedDocId = mostRecent.id;
+              // Close any other duplicate open sessions on this device
+              for (let i = 1; i < devSnap.docs.length; i++) {
+                updateDoc(doc(db, 'sessions', devSnap.docs[i].id), { endedAt: nowIso }).catch(() => { });
+              }
+            }
+          }
+        } catch (_) { }
+
+        if (reusedDocId) {
+          // Reuse existing session doc — NO DUPLICATE!
+          sessionDocIdRef.current = reusedDocId;
+          sessionStorage.setItem('solyminx_session_doc_id', reusedDocId);
+          await updateDoc(doc(db, 'sessions', reusedDocId), {
+            lastActiveAt: nowIso,
+            endedAt: null,
+            ip,
+            location,
+            browser,
+            os,
+            username: deviceUsername || undefined
+          }).catch(() => { });
+        } else {
+          // Create new session doc
+          const docRef = await addDoc(collection(db, 'sessions'), {
+            userId: user.uid,
+            userEmail: user.email,
+            deviceId,
+            username: deviceUsername,
+            startedAt: nowIso,
+            lastActiveAt: nowIso,
+            endedAt: null,
+            ip,
+            location,
+            browser,
+            os,
+          });
+          sessionDocIdRef.current = docRef.id;
+          sessionStorage.setItem('solyminx_session_doc_id', docRef.id);
+        }
+
+        // Periodic Heartbeat every 20 seconds to keep session alive
         heartbeatTimer = setInterval(() => {
           if (sessionDocIdRef.current && !ended && document.visibilityState !== 'hidden') {
             updateDoc(doc(db, 'sessions', sessionDocIdRef.current), {
@@ -1702,6 +1753,7 @@ function App() {
   };
   const [viewPreference, setViewPreference] = useState(() => localStorage.getItem('viewPreference') || 'classic');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'hacker');
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [showAddressInReceipt, setShowAddressInReceipt] = useState(() => localStorage.getItem('showAddressInReceipt') !== 'false');
   const [showContactInReceipt, setShowContactInReceipt] = useState(() => localStorage.getItem('showContactInReceipt') !== 'false');
@@ -1710,6 +1762,36 @@ function App() {
     document.body.classList.toggle('dark-theme', darkMode);
     localStorage.setItem('darkMode', darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    document.body.classList.toggle('hacker-theme', themeMode === 'hacker');
+    localStorage.setItem('solyminx_theme_mode', themeMode);
+  }, [themeMode]);
+
+  // 👾 Hacker Theme Lag Simulator: 15% probability that a click glitches/drops
+  useEffect(() => {
+    if (themeMode !== 'hacker') return;
+
+    const handleHackerLagClick = (e) => {
+      // 15% chance to drop the click
+      if (Math.random() < 0.15) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+
+        // Trigger visual CRT glitch animation on screen
+        document.body.classList.add('hacker-click-glitch');
+        setTimeout(() => {
+          document.body.classList.remove('hacker-click-glitch');
+        }, 180);
+      }
+    };
+
+    window.addEventListener('click', handleHackerLagClick, true); // capture phase
+    return () => {
+      window.removeEventListener('click', handleHackerLagClick, true);
+    };
+  }, [themeMode]);
 
   useEffect(() => {
     localStorage.setItem('showAddressInReceipt', showAddressInReceipt);
@@ -1769,7 +1851,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !isAuthorized) {
       setOrders([]);
       setExpenses([]);
       setSavings({ current: 0, target: 5000 });
@@ -2209,6 +2291,32 @@ function App() {
     </div>
   );
 
+  if (user && !isAuthorized) {
+    return (
+      <div className="login-screen">
+        <div className="login-container" style={{ maxWidth: '460px', textAlign: 'center' }}>
+          <div className="login-card fade-in" style={{ padding: '40px 28px', borderRadius: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}>
+            <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>🚫</div>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: '900', color: '#ef4444', marginBottom: '8px' }}>Access Denied</h2>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '16px', lineHeight: '1.5' }}>
+              The signed-in Google account (<strong>{user.email}</strong>) is not authorized to access Solyminx Orders.
+            </p>
+            <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', fontSize: '0.82rem', color: '#ef4444', marginBottom: '24px', fontWeight: '600' }}>
+              🔒 Exclusive Access: Only authorized shop accounts (solyminx2026@gmail.com) are permitted.
+            </div>
+            <button
+              onClick={logout}
+              className="confirm-btn proceed danger"
+              style={{ width: '100%', padding: '14px', borderRadius: '14px', fontWeight: '800', fontSize: '0.95rem', background: '#ef4444', color: '#fff', border: 'none', cursor: 'pointer' }}
+            >
+              🚪 Sign Out & Switch Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="login-screen">
@@ -2461,6 +2569,8 @@ function App() {
             setShowContactInReceipt={setShowContactInReceipt}
             darkMode={darkMode}
             setDarkMode={setDarkMode}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
             isAdmin={isAdmin}
             adminFeedback={adminFeedback}
             deleteFeedback={deleteFeedback}
@@ -2555,7 +2665,16 @@ function App() {
         <UserProfileOnboardingModal
           user={user}
           sessionDocIdRef={sessionDocIdRef}
-          onClose={() => setShowOnboardingModal(false)}
+          onClose={() => {
+            setShowOnboardingModal(false);
+            setShowHackerUpdateModal(true);
+          }}
+        />
+      )}
+
+      {showHackerUpdateModal && (
+        <HackerUpdateAnnouncementModal
+          onClose={() => setShowHackerUpdateModal(false)}
         />
       )}
     </div>
@@ -6228,6 +6347,8 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
 function SessionsLog() {
   const [sessions, setSessions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'active' | 'ended'
+  const [searchTerm, setSearchTerm] = useState('');
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -6265,9 +6386,8 @@ function SessionsLog() {
   const calcDuration = (startedAt, effectiveEndTime) => {
     const start = new Date(startedAt);
     const end = effectiveEndTime ? new Date(effectiveEndTime) : new Date();
-    const mins = Math.floor((end - start) / 60000);
-    if (mins < 1) return '< 1 min';
-    if (mins < 60) return `${mins} min`;
+    const mins = Math.max(1, Math.floor((end - start) / 60000));
+    if (mins < 60) return `${mins}m`;
     const hrs = Math.floor(mins / 60);
     const rem = mins % 60;
     return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
@@ -6283,25 +6403,61 @@ function SessionsLog() {
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return '[ TODAY ]';
-    if (d.toDateString() === yesterday.toDateString()) return '[ YESTERDAY ]';
-    return '[ ' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase() + ' ]';
+    if (d.toDateString() === today.toDateString()) return 'TODAY';
+    if (d.toDateString() === yesterday.toDateString()) return 'YESTERDAY';
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const grouped = useMemo(() => {
-    const g = {};
-    sessions.forEach(s => {
-      const key = new Date(s.startedAt).toDateString();
-      if (!g[key]) g[key] = { label: fmtDateGroup(s.startedAt), items: [] };
-      g[key].items.push(s);
+  const activeCount = sessions.filter(s => isSessionActive(s)).length;
+  const endedCount = sessions.length - activeCount;
+
+  // Filtered & Searched sessions
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(s => {
+      const active = isSessionActive(s);
+      if (filterMode === 'active' && !active) return false;
+      if (filterMode === 'ended' && active) return false;
+
+      if (searchTerm.trim()) {
+        const term = searchTerm.toLowerCase();
+        const str = `${s.username || ''} ${s.userEmail || ''} ${s.ip || ''} ${s.location || ''} ${s.os || ''} ${s.browser || ''}`.toLowerCase();
+        if (!str.includes(term)) return false;
+      }
+      return true;
     });
-    return Object.values(g);
-  }, [sessions]);
+  }, [sessions, filterMode, searchTerm]);
+
+  // Grouped with ACTIVE ALWAYS AT THE TOP
+  const grouped = useMemo(() => {
+    const activeItems = [];
+    const endedByDate = {};
+
+    filteredSessions.forEach(s => {
+      const active = isSessionActive(s);
+      if (active && filterMode !== 'ended') {
+        activeItems.push(s);
+      } else {
+        const key = new Date(s.startedAt).toDateString();
+        if (!endedByDate[key]) endedByDate[key] = { label: fmtDateGroup(s.startedAt), items: [] };
+        endedByDate[key].items.push(s);
+      }
+    });
+
+    const result = [];
+    if (activeItems.length > 0) {
+      result.push({
+        label: '🟢 ACTIVE NOW',
+        isPinnedActive: true,
+        items: activeItems
+      });
+    }
+
+    Object.values(endedByDate).forEach(g => result.push(g));
+    return result;
+  }, [filteredSessions, filterMode]);
 
   const getBrowserIcon = (b) => ({ Chrome: '🌐', Firefox: '🦊', Safari: '🧭', Edge: '🔷', Opera: '🔴' }[b] || '💻');
   const getOSIcon = (o) => ({ Windows: '🪟', macOS: '🍎', iOS: '📱', Android: '🤖', Linux: '🐧' }[o] || '💻');
-
-  const activeCount = sessions.filter(s => isSessionActive(s)).length;
 
   if (isLoading) {
     return (
@@ -6317,99 +6473,200 @@ function SessionsLog() {
       <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
         <div style={{ fontSize: '3rem', marginBottom: '14px' }}>🖥️</div>
         <p style={{ fontWeight: 700, marginBottom: '6px', fontFamily: 'monospace' }}>No sessions recorded yet.</p>
-        <p style={{ fontSize: '0.82rem', fontFamily: 'monospace', opacity: 0.7 }}>Sessions will appear here after next login.</p>
+        <p style={{ fontSize: '0.82rem', fontFamily: 'monospace', opacity: 0.7 }}>Sessions will appear here automatically.</p>
       </div>
     );
   }
 
   return (
-    <div className="sessions-log-container">
-      {/* Stats bar */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        <span className="session-stat-pill active-pill">🟢 {activeCount} ACTIVE</span>
-        <span className="session-stat-pill total-pill">📋 {sessions.length} TOTAL SESSIONS</span>
+    <div className="sessions-log-container" style={{ maxWidth: '780px', margin: '0 auto' }}>
+      {/* Search & Filter Header */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+        {/* Quick Filter Tabs */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            onClick={() => setFilterMode('all')}
+            style={{
+              background: filterMode === 'all' ? 'rgba(0, 255, 65, 0.25)' : 'rgba(0, 255, 65, 0.05)',
+              border: `1.5px solid ${filterMode === 'all' ? '#00ff41' : 'rgba(0, 255, 65, 0.2)'}`,
+              color: '#00ff41',
+              padding: '6px 14px',
+              borderRadius: '20px',
+              fontFamily: "'Share Tech Mono', monospace",
+              fontWeight: '700',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            📋 All ({sessions.length})
+          </button>
+
+          <button
+            onClick={() => setFilterMode('active')}
+            style={{
+              background: filterMode === 'active' ? 'rgba(0, 255, 65, 0.35)' : 'rgba(0, 255, 65, 0.08)',
+              border: `1.5px solid ${filterMode === 'active' ? '#00ff41' : 'rgba(0, 255, 65, 0.3)'}`,
+              color: '#00ff41',
+              padding: '6px 14px',
+              borderRadius: '20px',
+              fontFamily: "'Share Tech Mono', monospace",
+              fontWeight: '700',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              boxShadow: activeCount > 0 ? '0 0 12px rgba(0, 255, 65, 0.3)' : 'none',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            🟢 Active ({activeCount})
+          </button>
+
+          <button
+            onClick={() => setFilterMode('ended')}
+            style={{
+              background: filterMode === 'ended' ? 'rgba(255, 0, 85, 0.25)' : 'rgba(255, 255, 255, 0.05)',
+              border: `1.5px solid ${filterMode === 'ended' ? '#ff0055' : 'rgba(255, 255, 255, 0.15)'}`,
+              color: filterMode === 'ended' ? '#ff5577' : 'var(--text-muted)',
+              padding: '6px 14px',
+              borderRadius: '20px',
+              fontFamily: "'Share Tech Mono', monospace",
+              fontWeight: '700',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            ⏹️ Past ({endedCount})
+          </button>
+
+          <div style={{ flex: 1, minWidth: '160px' }}>
+            <input
+              type="text"
+              placeholder="🔍 Filter by user, IP, location..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              style={{
+                width: '100%',
+                background: 'rgba(0, 255, 65, 0.05)',
+                border: '1px solid rgba(0, 255, 65, 0.2)',
+                borderRadius: '16px',
+                padding: '6px 14px',
+                color: '#d1ffd1',
+                fontSize: '0.8rem',
+                fontFamily: "'Share Tech Mono', monospace",
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Terminal prompt bar */}
-      <div className="terminal-prompt-bar">
-        <span className="terminal-prompt-prefix">root@solyminx:~$</span>
-        <span className="terminal-prompt-cmd"> tail -100f /var/log/sessions.log</span>
-        <span className="terminal-cursor-blink">█</span>
-      </div>
+      {/* No matching result */}
+      {grouped.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+          <p style={{ fontFamily: 'monospace' }}>No sessions matching your filter.</p>
+        </div>
+      )}
 
-      {/* Session groups by date */}
+      {/* Clean Timeline Session List */}
       {grouped.map((group, gi) => (
-        <div key={gi} style={{ marginBottom: '28px' }}>
-          {/* Date header */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-            <span className="session-date-label">{group.label}</span>
-            <div style={{ flex: 1, height: '1px', background: 'rgba(0,255,65,0.18)' }} />
-            <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{group.items.length} session{group.items.length !== 1 ? 's' : ''}</span>
+        <div key={gi} style={{ marginBottom: '24px' }}>
+          {/* Section Header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+            <span
+              style={{
+                fontSize: '0.74rem',
+                fontWeight: '800',
+                fontFamily: "'Share Tech Mono', monospace",
+                letterSpacing: '0.5px',
+                color: group.isPinnedActive ? '#00ff41' : 'var(--text-muted)',
+                background: group.isPinnedActive ? 'rgba(0, 255, 65, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                border: `1px solid ${group.isPinnedActive ? 'rgba(0, 255, 65, 0.4)' : 'rgba(255, 255, 255, 0.1)'}`,
+                padding: '3px 10px',
+                borderRadius: '12px',
+              }}
+            >
+              {group.label}
+            </span>
+            <div style={{ flex: 1, height: '1px', background: group.isPinnedActive ? 'rgba(0, 255, 65, 0.3)' : 'rgba(255, 255, 255, 0.1)' }} />
+            <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+              {group.items.length} {group.items.length === 1 ? 'session' : 'sessions'}
+            </span>
           </div>
 
-          {/* Session cards */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {/* Clean Compact Cards */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {group.items.map((s) => {
               const isActive = isSessionActive(s);
               const effectiveEndTime = getEffectiveEndTime(s);
+              const durationStr = calcDuration(s.startedAt, effectiveEndTime);
+
               return (
-                <div key={s.id} className={`session-card-item ${isActive ? 'session-active' : 'session-ended'}`}>
-                  {/* Left accent bar */}
-                  <div className={`session-accent-bar ${isActive ? 'accent-active' : 'accent-ended'}`} />
+                <div
+                  key={s.id}
+                  style={{
+                    background: isActive ? 'rgba(0, 255, 65, 0.06)' : 'rgba(255, 255, 255, 0.025)',
+                    border: `1px solid ${isActive ? 'rgba(0, 255, 65, 0.35)' : 'rgba(255, 255, 255, 0.08)'}`,
+                    borderRadius: '14px',
+                    padding: '12px 16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    transition: 'all 0.2s ease',
+                    boxShadow: isActive ? '0 0 15px rgba(0, 255, 65, 0.08)' : 'none',
+                  }}
+                >
+                  {/* Top Line: Status + User + Duration */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {/* Status indicator dot */}
+                      {isActive ? (
+                        <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#00ff41', display: 'inline-block', boxShadow: '0 0 8px #00ff41', animation: 'pulse 1.5s infinite' }} />
+                      ) : (
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#64748b', display: 'inline-block' }} />
+                      )}
 
-                  <div style={{ flex: 1, padding: '14px 16px' }}>
-                    {/* Status row */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                      {isActive
-                        ? <span className="session-pulse-dot" />
-                        : <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ff0055', display: 'inline-block', flexShrink: 0 }} />
-                      }
-                      <span className={`session-status-label ${isActive ? 'status-active' : 'status-ended'}`}>
-                        {isActive ? '● ACTIVE SESSION' : '■ SESSION ENDED'}
-                      </span>
-                      <div style={{ flex: 1 }} />
-                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontFamily: 'monospace', opacity: 0.7 }}>
-                        #{s.id?.slice(-6).toUpperCase()}
+                      {/* Username */}
+                      <strong style={{ fontSize: '0.92rem', color: isActive ? '#00ff41' : '#e2e8f0', fontFamily: "'Share Tech Mono', monospace" }}>
+                        @{s.username || 'unknown_user'}
+                      </strong>
+
+                      {/* Active / Duration Badge */}
+                      <span
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: '700',
+                          padding: '2px 8px',
+                          borderRadius: '10px',
+                          fontFamily: "'Share Tech Mono', monospace",
+                          background: isActive ? 'rgba(0, 255, 65, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                          color: isActive ? '#00ff41' : '#94a3b8',
+                          border: `1px solid ${isActive ? 'rgba(0, 255, 65, 0.4)' : 'rgba(255, 255, 255, 0.1)'}`,
+                        }}
+                      >
+                        {isActive ? '● ONLINE NOW' : `⏱ ${durationStr}`}
                       </span>
                     </div>
 
-                    {/* User / Device */}
-                    {s.username && (
-                      <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                        <span className="session-field-label">USER</span>
-                        <span style={{ fontSize: '0.9rem', color: '#00ff41', fontWeight: 'bold', fontFamily: 'monospace' }}>
-                          @{s.username}
-                        </span>
-                      </div>
-                    )}
+                    {/* Time Range Pill (e.g. 8:00 AM - 9:00 AM) */}
+                    <div style={{ fontSize: '0.78rem', color: isActive ? '#ffea00' : '#cbd5e1', fontFamily: "'Share Tech Mono', monospace", fontWeight: '600' }}>
+                      🕒 {fmtTime(s.startedAt)} – {isActive ? 'Ongoing' : fmtTime(effectiveEndTime)}
+                    </div>
+                  </div>
 
-                    {/* IP + Location */}
-                    <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                      <span className="session-field-label">IP</span>
-                      <span className="session-ip-value">{s.ip || 'Unknown'}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontFamily: 'monospace' }}>→</span>
-                      <span style={{ fontSize: '0.82rem', color: '#d1ffd1', fontFamily: 'monospace' }}>📍 {s.location || 'Unknown Location'}</span>
+                  {/* Bottom Line: Device + Location + IP */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: "'Share Tech Mono', monospace" }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span>{getOSIcon(s.os)} {s.os || 'Unknown OS'}</span>
+                      <span>·</span>
+                      <span>{getBrowserIcon(s.browser)} {s.browser || 'Browser'}</span>
                     </div>
 
-                    {/* Time + Duration */}
-                    <div style={{ marginBottom: '9px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                      <span className="session-field-label">TIME</span>
-                      <span style={{ fontSize: '0.82rem', color: '#a3e6a3', fontFamily: 'monospace' }}>{fmtTime(s.startedAt)}</span>
-                      <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>→</span>
-                      <span style={{ fontSize: '0.82rem', color: isActive ? '#ffea00' : '#a3e6a3', fontFamily: 'monospace' }}>
-                        {isActive ? '⏳ Ongoing' : fmtTime(effectiveEndTime)}
-                      </span>
-                      <span className="session-duration-pill">⏱ {calcDuration(s.startedAt, effectiveEndTime)}</span>
-                    </div>
-
-                    {/* Device */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="session-field-label">DEVICE</span>
-                      <span style={{ fontSize: '0.8rem', color: '#77bb88', fontFamily: 'monospace' }}>
-                        {getBrowserIcon(s.browser)} {s.browser || 'Unknown'}
-                        <span style={{ margin: '0 4px', opacity: 0.5 }}>·</span>
-                        {getOSIcon(s.os)} {s.os || 'Unknown'}
-                      </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span>📍 {s.location || 'Unknown Location'}</span>
+                      <span>·</span>
+                      <span style={{ opacity: 0.7 }}>{s.ip || '—'}</span>
                     </div>
                   </div>
                 </div>
@@ -7250,7 +7507,296 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   );
 }
 
-function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt, darkMode, setDarkMode, isAdmin, adminFeedback, deleteFeedback, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
+// =============================================================================
+// 💕 LOVE CONFIRM MODAL — Pro Wey's Romantic Hacker Gate (Portal to document.body)
+// =============================================================================
+function LoveConfirmModal({ onYes, onNo, noCount }) {
+  const MAX_NO = 8;
+  const angerLevel = Math.min(noCount, MAX_NO);
+  const isAngry = angerLevel >= 3;
+  const isVeryAngry = angerLevel >= 5;
+  const isMaxAngry = angerLevel >= MAX_NO;
+
+  // YES grows with each NO, NO shrinks
+  const yesScale = 1 + angerLevel * 0.28;
+  const noScale = Math.max(0.15, 1 - angerLevel * 0.11);
+
+  const stages = [
+    {
+      emoji: '💕',
+      title: 'Do you still love me? 🥺',
+      sub: 'Your heart knows the answer... 💓',
+      bg: 'linear-gradient(160deg, #fff0f6 0%, #fce7f3 50%, #fdf4ff 100%)',
+      titleColor: '#be185d',
+      subColor: '#9d174d',
+    },
+    {
+      emoji: '💔',
+      title: 'WHY NO? 🥺💔',
+      sub: 'BAWAL ang NO! 🙅',
+      bg: 'linear-gradient(160deg, #fff1f2 0%, #ffe4e6 100%)',
+      titleColor: '#e11d48',
+      subColor: '#be123c',
+    },
+    {
+      emoji: '💔',
+      title: 'SERYOSOOO?! 😤💢',
+      sub: 'Pangit mo naman...',
+      bg: 'linear-gradient(160deg, #fee2e2 0%, #fecaca 100%)',
+      titleColor: '#dc2626',
+      subColor: '#991b1b',
+    },
+    {
+      emoji: '😡',
+      title: 'WRONG MOVE 😡🔥',
+      sub: 'Hacker mode intensifies...',
+      bg: 'linear-gradient(160deg, #450a0a 0%, #7f1d1d 100%)',
+      titleColor: '#ff4444',
+      subColor: '#ff8888',
+    },
+    {
+      emoji: '😡',
+      title: 'SYSTEM OVERHEATING 🔥💥',
+      sub: 'ERROR: LOVE.EXE NOT FOUND',
+      bg: 'linear-gradient(160deg, #3b0000 0%, #7f1d1d 100%)',
+      titleColor: '#ff2222',
+      subColor: '#ff6666',
+    },
+    {
+      emoji: '🤬',
+      title: 'BAKA NAMAN... 😤⚡',
+      sub: 'Last chance before full hack...',
+      bg: 'linear-gradient(160deg, #1a0000 0%, #450a0a 100%)',
+      titleColor: '#ff1111',
+      subColor: '#ff5555',
+    },
+    {
+      emoji: '🤬',
+      title: 'FINE. LAST TIME. 😤',
+      sub: 'Press YES na please... 🥺',
+      bg: 'linear-gradient(160deg, #0d0000 0%, #300000 100%)',
+      titleColor: '#ff0000',
+      subColor: '#ff4444',
+    },
+    {
+      emoji: '🤬',
+      title: 'SIGE NA... PLEASE? 🥺',
+      sub: 'Nagmamakaawa na ako...',
+      bg: '#050000',
+      titleColor: '#ff0000',
+      subColor: '#ff3333',
+    },
+    {
+      emoji: '🥺',
+      title: '...please? 🥺🙏💕',
+      sub: 'Pinindot mo na lahat ng NO. YES na...',
+      bg: '#000',
+      titleColor: '#ff0000',
+      subColor: '#ff4444',
+    },
+  ];
+
+  const s = stages[angerLevel] || stages[stages.length - 1];
+
+  return createPortal(
+    <div
+      id="love-portal-root"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        minHeight: '100dvh',
+        zIndex: 2147483647,
+        background: s.bg,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: 'max(env(safe-area-inset-top, 0px), 24px)',
+        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)',
+        paddingLeft: 'max(env(safe-area-inset-left, 0px), 20px)',
+        paddingRight: 'max(env(safe-area-inset-right, 0px), 20px)',
+        animation: isAngry ? 'hacker-glitch-drop 0.4s infinite' : 'none',
+        boxSizing: 'border-box',
+        pointerEvents: 'all',
+        touchAction: 'none',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+        overflow: 'hidden',
+      }}
+      onTouchMove={e => e.preventDefault()}
+    >
+      <style>{`
+        #love-portal-root * {
+          box-sizing: border-box !important;
+        }
+        #love-portal-root h1 {
+          color: ${s.titleColor} !important;
+          font-family: ${isAngry ? "'Share Tech Mono', monospace" : "'Inter', system-ui, -apple-system, sans-serif"} !important;
+        }
+        #love-portal-root p {
+          color: ${s.subColor} !important;
+          font-family: ${isAngry ? "'Share Tech Mono', monospace" : "'Inter', system-ui, -apple-system, sans-serif"} !important;
+        }
+      `}</style>
+
+      <div style={{
+        width: '100%',
+        maxWidth: '520px',
+        textAlign: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}>
+
+        {/* Giant Emoji */}
+        <div style={{
+          fontSize: isMaxAngry ? '8rem' : `${6 + angerLevel * 0.35}rem`,
+          marginBottom: '24px',
+          lineHeight: 1,
+          animation: angerLevel >= 4 ? 'hacker-glitch-drop 0.6s infinite' : 'none',
+          filter: isVeryAngry ? `drop-shadow(0 0 20px #ff0000)` : angerLevel >= 1 ? 'drop-shadow(0 0 10px rgba(244,114,182,0.6))' : 'none',
+        }}>
+          {s.emoji}
+        </div>
+
+        {/* Main Title */}
+        <h1 style={{
+          fontSize: isMaxAngry ? '2.4rem' : `${2.2 + angerLevel * 0.1}rem`,
+          fontWeight: '900',
+          color: `${s.titleColor} !important`,
+          margin: '0 0 16px 0',
+          lineHeight: 1.2,
+          textShadow: isAngry ? `0 0 20px ${s.titleColor}` : `0 2px 12px rgba(190,24,93,0.2)`,
+          letterSpacing: isAngry ? '1px' : '-0.5px',
+        }}>
+          {s.title}
+        </h1>
+
+        {/* Subtitle */}
+        <p style={{
+          fontSize: '1.15rem',
+          color: `${s.subColor} !important`,
+          margin: '0 0 36px 0',
+          lineHeight: 1.5,
+          fontWeight: '600',
+        }}>
+          {s.sub}
+        </p>
+
+        {/* Hearts row (only early stages) */}
+        {angerLevel <= 1 && (
+          <div style={{
+            fontSize: '2rem',
+            letterSpacing: '10px',
+            marginBottom: '40px',
+            opacity: 0.9,
+          }}>
+            💖💗💓💗💖
+          </div>
+        )}
+
+        {/* Anger meter */}
+        {isAngry && !isMaxAngry && (
+          <div style={{
+            fontSize: '0.8rem',
+            color: `${s.subColor} !important`,
+            fontFamily: "'Share Tech Mono', monospace",
+            marginBottom: '24px',
+            opacity: 0.75,
+            letterSpacing: '0.5px',
+          }}>
+            [ANGER_LEVEL: {angerLevel}/{MAX_NO}] [HACK_INTENSITY: {Math.round(angerLevel / MAX_NO * 100)}%]
+          </div>
+        )}
+
+        {/* YES Button — huge, full-width, grows with anger */}
+        <div style={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          marginBottom: '24px',
+          transform: `scale(${yesScale})`,
+          transformOrigin: 'center center',
+          transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+        }}>
+          <button
+            onClick={onYes}
+            style={{
+              background: angerLevel === 0
+                ? 'linear-gradient(135deg, #f472b6 0%, #e879f9 100%) !important'
+                : 'linear-gradient(135deg, #ff2020 0%, #ff7700 100%) !important',
+              color: 'white !important',
+              border: 'none !important',
+              borderRadius: '32px',
+              padding: '24px 0',
+              fontWeight: '900',
+              fontSize: '1.5rem',
+              cursor: 'pointer',
+              boxShadow: angerLevel === 0
+                ? '0 10px 40px rgba(244,114,182,0.6), 0 2px 8px rgba(0,0,0,0.15)'
+                : `0 10px 40px rgba(255,0,0,${0.4 + angerLevel * 0.07})`,
+              letterSpacing: '0.5px',
+              width: '100%',
+              maxWidth: '380px',
+              WebkitTapHighlightColor: 'transparent',
+              touchAction: 'manipulation',
+              userSelect: 'none',
+              fontFamily: "'Inter', system-ui, -apple-system, sans-serif !important",
+            }}
+          >
+            {angerLevel === 0
+              ? '💖 Yes!'
+              : angerLevel <= 2
+                ? '💕 Yes...'
+                : angerLevel <= 5
+                  ? '✅ YES!!!'
+                  : '🙏 YES PLEASE'}
+          </button>
+        </div>
+
+        {/* NO Button — shrinks with anger */}
+        <div style={{
+          transform: `scale(${noScale})`,
+          transformOrigin: 'center center',
+          transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+        }}>
+          <button
+            onClick={onNo}
+            style={{
+              background: 'transparent !important',
+              color: isAngry ? 'rgba(255,100,100,0.6) !important' : 'rgba(148,163,184,0.8) !important',
+              border: `1.5px solid ${isAngry ? 'rgba(255,100,100,0.3)' : 'rgba(203,213,225,0.8)'} !important`,
+              borderRadius: '20px',
+              padding: '12px 28px',
+              fontWeight: '700',
+              fontSize: '0.95rem',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              WebkitTapHighlightColor: 'transparent',
+              touchAction: 'manipulation',
+              userSelect: 'none',
+              fontFamily: "'Inter', system-ui, -apple-system, sans-serif !important",
+            }}
+          >
+            {angerLevel === 0 ? 'No' : angerLevel <= 3 ? 'No...' : 'no'}
+          </button>
+        </div>
+
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+
+function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt, darkMode, setDarkMode, themeMode, setThemeMode, isAdmin, adminFeedback, deleteFeedback, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
   const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Solyminx');
   const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
   const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
@@ -7264,6 +7810,25 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [activeSubView, setActiveSubView] = useState(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [showAppInfoModal, setShowAppInfoModal] = useState(false);
+  const [showLoveModal, setShowLoveModal] = useState(false);
+  const [loveNoCount, setLoveNoCount] = useState(0);
+  const [showLoveSuccessToast, setShowLoveSuccessToast] = useState(false);
+
+  const handleLoveNo = () => {
+    const next = loveNoCount + 1;
+    setLoveNoCount(next);
+    // Intensify hacker theme glitch on each NO
+    document.body.classList.add('hacker-click-glitch');
+    setTimeout(() => document.body.classList.remove('hacker-click-glitch'), 350);
+  };
+
+  const handleLoveYes = () => {
+    setShowLoveModal(false);
+    setLoveNoCount(0);
+    setThemeMode('normal');
+    setShowLoveSuccessToast(true);
+    setTimeout(() => setShowLoveSuccessToast(false), 6000);
+  };
 
   useEffect(() => {
     // Delay so the DOM has painted the new sub-view before we scroll it
@@ -7408,6 +7973,65 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
       {/* --- PREFERENCES --- */}
       <h5 className="group-label-premium">PREFERENCES</h5>
       <div className="settings-group-premium">
+        <div className="settings-row-premium">
+          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #F472B6, #10B981)' }}>🎨</div>
+          <div className="row-label-premium">
+            <span>App Theme Style</span>
+            <p>Switch between Noob Theme by Shaina and Hacker Theme by Pro Wey</p>
+          </div>
+          <div className="style-toggle-premium">
+            <button
+              className={themeMode === 'normal' ? 'active' : ''}
+              onClick={() => {
+                if (themeMode === 'hacker') {
+                  // Show love modal gate before switching
+                  setLoveNoCount(0);
+                  setShowLoveModal(true);
+                } else {
+                  triggerToast('Already on Noob Theme by Shaina 🌸');
+                }
+              }}
+            >
+              🌸 Noob Theme by Shaina
+            </button>
+            <button
+              className={themeMode === 'hacker' ? 'active' : ''}
+              onClick={() => {
+                setThemeMode('hacker');
+                triggerToast('Switched to Hacker Theme by Pro Wey 🟢');
+              }}
+            >
+              🟢 Hacker Theme by Pro Wey
+            </button>
+          </div>
+
+          {/* 💕 Love Gate Modal */}
+          {showLoveModal && (
+            <LoveConfirmModal
+              noCount={loveNoCount}
+              onYes={handleLoveYes}
+              onNo={handleLoveNo}
+            />
+          )}
+
+          {/* 🥺 Love Success Toast */}
+          {showLoveSuccessToast && (
+            <div style={{
+              position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)',
+              background: 'linear-gradient(135deg, #f472b6, #e879f9)',
+              color: 'white', padding: '16px 28px', borderRadius: '24px',
+              fontSize: '1rem', fontWeight: '800', zIndex: 99998,
+              boxShadow: '0 8px 30px rgba(244,114,182,0.5)',
+              textAlign: 'center', lineHeight: 1.5,
+              animation: 'fade-in 0.4s ease',
+              maxWidth: '320px',
+            }}>
+              Message me please or answer my call!🥺💕
+              <br />
+              <span style={{ fontSize: '1.4rem' }}>🙏😻💌🌸🫶</span>
+            </div>
+          )}
+        </div>
         <div className="settings-row-premium">
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #A2A2D0, #7E7EBC)' }}>🌙</div>
           <div className="row-label-premium">
@@ -7570,16 +8194,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Catalog Sync & Home UX Polish)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Theme Switcher, Love Gate & Clean Sessions)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Catalog Sync for Add Order:</strong> Live Firebase catalog sync ensures new items (Nami 8, 9, etc.) instantly appear in Add Order suggestions.</li>
-                <li><strong>Home Lightbox & Fee Confirmation:</strong> Image thumbnails in Home view open fullscreen, Lalamove fee toggles have confirmation prompts, and 'Bouquet Done' items stop glowing.</li>
-                <li><strong>Admin Dashboard Polish:</strong> Added copy text button to feedback cards and fixed scroll-to-top position.</li>
+                <li><strong>Theme Switcher & Love Gate:</strong> Default Hacker Theme with dropped-click/lag simulation and romantic Love Gate verification test.</li>
+                <li><strong>Clean Session Tracking:</strong> Pinned active sessions, compact timeline with clear time ranges (e.g., 8:00 AM - 9:00 AM), no duplicates per device, and search filter.</li>
+                <li><strong>Strict Access Control:</strong> Authorized email whitelisting for Solyminx admin team.</li>
               </ul>
             </div>
 
@@ -7653,6 +8277,141 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
         </div>
       )}
     </div>
+  );
+}
+
+// =============================================================================
+// 📢 NEW UPDATE ANNOUNCEMENT MODAL — "You can now disable Hacker Mode"
+// =============================================================================
+function HackerUpdateAnnouncementModal({ onClose }) {
+  return createPortal(
+    <div
+      id="hacker-update-modal-root"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        minHeight: '100dvh',
+        zIndex: 2147483646,
+        background: 'rgba(5, 10, 8, 0.88)',
+        backdropFilter: 'blur(10px)',
+        WebkitBackdropFilter: 'blur(10px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'max(env(safe-area-inset-top, 0px), 16px) 16px max(env(safe-area-inset-bottom, 0px), 16px)',
+        boxSizing: 'border-box',
+        pointerEvents: 'all',
+        overflowY: 'auto',
+      }}
+      onClick={onClose}
+    >
+      <style>{`
+        #hacker-update-modal-root * {
+          box-sizing: border-box !important;
+        }
+        #hacker-update-modal-root .modal-card-readable {
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+          color: #1e293b !important;
+        }
+        #hacker-update-modal-root .modal-card-readable h2,
+        #hacker-update-modal-root .modal-card-readable h3,
+        #hacker-update-modal-root .modal-card-readable p,
+        #hacker-update-modal-root .modal-card-readable span,
+        #hacker-update-modal-root .modal-card-readable strong {
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+      `}</style>
+
+      <div
+        className="modal-card-readable"
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: 'linear-gradient(170deg, #ffffff 0%, #fff5f8 100%)',
+          borderRadius: '28px',
+          padding: '32px 24px',
+          maxWidth: '440px',
+          width: '100%',
+          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.5), 0 0 30px rgba(244, 114, 182, 0.3)',
+          border: '2px solid rgba(244, 114, 182, 0.3)',
+          textAlign: 'center',
+          animation: 'fade-in 0.3s ease-out',
+        }}
+      >
+        {/* Top Badge */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #f472b6, #ec4899)', color: 'white', padding: '6px 16px', borderRadius: '30px', fontSize: '0.8rem', fontWeight: '800', letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: '14px', boxShadow: '0 4px 14px rgba(244, 114, 182, 0.4)' }}>
+          <span>✨ NEW FEATURE UPDATE</span>
+        </div>
+
+        {/* Big Icon */}
+        <div style={{ fontSize: '3.2rem', lineHeight: 1, marginBottom: '12px' }}>
+          🔓
+        </div>
+
+        {/* Main Title */}
+        <h2 style={{ fontSize: '1.45rem', fontWeight: '900', color: '#0f172a', margin: '0 0 8px 0', lineHeight: 1.3 }}>
+          You Can Now Disable Hacker Mode!
+        </h2>
+
+        {/* Description */}
+        <p style={{ fontSize: '0.88rem', color: '#64748b', margin: '0 0 20px 0', lineHeight: 1.5 }}>
+          Nahihirapan ka ba sa <strong style={{ color: '#ef4444' }}>15% lag at dropped clicks</strong> ng Hacker Theme? Pwede mo na itong ibalik sa normal at smooth na theme! 🌸
+        </p>
+
+        {/* Step by step instruction box */}
+        <div style={{ background: '#ffffff', border: '1.5px solid #fce7f3', borderRadius: '18px', padding: '16px 14px', textAlign: 'left', marginBottom: '22px', boxShadow: '0 4px 12px rgba(244, 114, 182, 0.08)' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#db2777', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span>📋 PAANO I-DISABLE (HOW TO SWITCH):</span>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{ background: '#fdf2f8', color: '#db2777', borderRadius: '10px', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.85rem', flexShrink: 0 }}>
+                1
+              </div>
+              <p style={{ margin: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.4 }}>
+                Pumunta sa <strong>Settings (⚙️)</strong> sa ibabang navigation tab.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{ background: '#fdf2f8', color: '#db2777', borderRadius: '10px', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.85rem', flexShrink: 0 }}>
+                2
+              </div>
+              <p style={{ margin: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.4 }}>
+                Sa <strong>Preferences</strong>, piliin ang <strong>🌸 Noob Theme by Shaina</strong> para bumalik sa smooth normal theme.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Button */}
+        <button
+          onClick={onClose}
+          style={{
+            width: '100%',
+            background: 'linear-gradient(135deg, #f472b6 0%, #e879f9 100%)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '18px',
+            padding: '16px 20px',
+            fontSize: '1.05rem',
+            fontWeight: '800',
+            cursor: 'pointer',
+            boxShadow: '0 8px 24px rgba(244, 114, 182, 0.45)',
+            letterSpacing: '0.3px',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
+          Sige, Naintindihan Ko! 🚀
+        </button>
+      </div>
+    </div>,
+    document.body
   );
 }
 

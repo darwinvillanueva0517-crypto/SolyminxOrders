@@ -16,7 +16,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Fira+Code:wght@400;600;700&display=swap');
 
 /* Hacker Theme Variables Override */
-:root {
+body.hacker-theme {
   --primary: #00ff41 !important;
   --primary-light: #39ff6a !important;
   --primary-dark: #00cc33 !important;
@@ -31,7 +31,7 @@
 }
 
 /* Background, CRT Scanlines & Terminal Vibes */
-body {
+body.hacker-theme {
   font-family: 'Share Tech Mono', 'Fira Code', 'Courier New', monospace !important;
   background: #050905 !important;
   background-image: repeating-linear-gradient(
@@ -45,7 +45,7 @@ body {
   position: relative !important;
 }
 
-body::after {
+body.hacker-theme::after {
   content: '' !important;
   position: fixed !important;
   top: 0; left: 0; right: 0; bottom: 0 !important;
@@ -62,24 +62,38 @@ body::after {
 }
 
 /* Typography */
-body, button, input, select, textarea, .nav-button, .sidebar h1, .stat-value, .sales-table, .order-card {
+body.hacker-theme,
+body.hacker-theme button,
+body.hacker-theme input,
+body.hacker-theme select,
+body.hacker-theme textarea,
+body.hacker-theme .nav-button,
+body.hacker-theme .sidebar h1,
+body.hacker-theme .stat-value,
+body.hacker-theme .sales-table,
+body.hacker-theme .order-card {
   font-family: 'Share Tech Mono', 'Fira Code', 'Courier New', monospace !important;
 }
 
-h1, h2, h3, h4, h5, h6 {
+body.hacker-theme h1,
+body.hacker-theme h2,
+body.hacker-theme h3,
+body.hacker-theme h4,
+body.hacker-theme h5,
+body.hacker-theme h6 {
   font-family: 'Share Tech Mono', monospace !important;
   color: #00ff41 !important;
   text-shadow: 0 0 8px rgba(0, 255, 65, 0.4) !important;
 }
 
 /* Sidebar & Navigation */
-.sidebar {
+body.hacker-theme .sidebar {
   background: #080f08 !important;
   border-right: 1px solid rgba(0, 255, 65, 0.3) !important;
   box-shadow: 4px 0 24px rgba(0, 255, 65, 0.05) !important;
 }
 
-.sidebar h1 {
+body.hacker-theme .sidebar h1 {
   background: none !important;
   -webkit-text-fill-color: initial !important;
   color: #00ff41 !important;
@@ -87,20 +101,20 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 2px !important;
 }
 
-.sidebar h1::after {
+body.hacker-theme .sidebar h1::after {
   content: ' [SYS_ROOT]';
   font-size: 0.55em;
   opacity: 0.7;
   letter-spacing: 1px;
 }
 
-.nav-button {
+body.hacker-theme .nav-button {
   color: #55bb66 !important;
   border-radius: 4px !important;
   border: 1px solid transparent !important;
 }
 
-.nav-button:hover {
+body.hacker-theme .nav-button:hover {
   background: rgba(0, 255, 65, 0.1) !important;
   color: #00ff41 !important;
   border-color: rgba(0, 255, 65, 0.4) !important;
@@ -108,7 +122,7 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateX(4px) !important;
 }
 
-.nav-button.active {
+body.hacker-theme .nav-button.active {
   background: rgba(0, 255, 65, 0.2) !important;
   color: #00ff41 !important;
   border: 1px solid #00ff41 !important;
@@ -117,29 +131,41 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Header & Titles */
-.main-content h2, .dashboard-header h2, .home-hero h2 {
+body.hacker-theme .main-content h2,
+body.hacker-theme .dashboard-header h2,
+body.hacker-theme .home-hero h2 {
   color: #00ff41 !important;
   text-shadow: 0 0 10px rgba(0, 255, 65, 0.5) !important;
   letter-spacing: 1px !important;
 }
 
-.main-content h2::after {
+body.hacker-theme .main-content h2::after {
   background: #00ff41 !important;
   box-shadow: 0 0 10px #00ff41 !important;
 }
 
-.home-hero h2 .gradient-text {
+body.hacker-theme .home-hero h2 .gradient-text {
   background: none !important;
   -webkit-text-fill-color: #00ff41 !important;
   text-shadow: 0 0 12px rgba(0, 255, 65, 0.6) !important;
 }
 
-.subtitle {
+body.hacker-theme .subtitle {
   color: #55cc77 !important;
 }
 
 /* Order Cards & Containers */
-.order-card, .card, .form-section, .stat-box, .savings-card, .reschedule-modal-content, .day-modal-content, .scheduled-item-card, .catalog-card, .admin-feedback-card, .history-card {
+body.hacker-theme .order-card,
+body.hacker-theme .card,
+body.hacker-theme .form-section,
+body.hacker-theme .stat-box,
+body.hacker-theme .savings-card,
+body.hacker-theme .reschedule-modal-content,
+body.hacker-theme .day-modal-content,
+body.hacker-theme .scheduled-item-card,
+body.hacker-theme .catalog-card,
+body.hacker-theme .admin-feedback-card,
+body.hacker-theme .history-card {
   background: #0a110a !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   box-shadow: 0 0 15px rgba(0, 255, 65, 0.06), 0 8px 24px rgba(0, 0, 0, 0.8) !important;
@@ -147,29 +173,42 @@ h1, h2, h3, h4, h5, h6 {
   color: #d1ffd1 !important;
 }
 
-.order-card:hover, .stat-box.clickable:hover, .scheduled-item-card:hover {
+body.hacker-theme .order-card:hover,
+body.hacker-theme .stat-box.clickable:hover,
+body.hacker-theme .scheduled-item-card:hover {
   border-color: #00ff41 !important;
   box-shadow: 0 0 20px rgba(0, 255, 65, 0.25), 0 8px 30px rgba(0, 0, 0, 0.9) !important;
   transform: translateY(-2px) !important;
 }
 
-.order-card.rush {
+body.hacker-theme .order-card.rush {
   border-color: #ff0055 !important;
   background: #14050a !important;
   box-shadow: 0 0 16px rgba(255, 0, 85, 0.3) !important;
 }
 
-.order-header h3, .item-customer, .reschedule-modal-header h3, .day-modal-header h4 {
+body.hacker-theme .order-header h3,
+body.hacker-theme .item-customer,
+body.hacker-theme .reschedule-modal-header h3,
+body.hacker-theme .day-modal-header h4 {
   color: #00ff41 !important;
   text-shadow: 0 0 6px rgba(0, 255, 65, 0.3) !important;
 }
 
-.order-area, .stat-label, .mini-label, .item-flowers, .detail-label {
+body.hacker-theme .order-area,
+body.hacker-theme .stat-label,
+body.hacker-theme .mini-label,
+body.hacker-theme .item-flowers,
+body.hacker-theme .detail-label {
   color: #55cc77 !important;
 }
 
 /* Buttons */
-.new-order-btn, .submit-btn, .reschedule-btn.primary, .add-btn, .add-item-btn {
+body.hacker-theme .new-order-btn,
+body.hacker-theme .submit-btn,
+body.hacker-theme .reschedule-btn.primary,
+body.hacker-theme .add-btn,
+body.hacker-theme .add-item-btn {
   background: #00ff41 !important;
   color: #050805 !important;
   font-weight: 800 !important;
@@ -180,26 +219,36 @@ h1, h2, h3, h4, h5, h6 {
   transition: all 0.2s ease !important;
 }
 
-.new-order-btn:hover, .submit-btn:hover, .reschedule-btn.primary:hover, .add-btn:hover {
+body.hacker-theme .new-order-btn:hover,
+body.hacker-theme .submit-btn:hover,
+body.hacker-theme .reschedule-btn.primary:hover,
+body.hacker-theme .add-btn:hover {
   background: #39ff6a !important;
   box-shadow: 0 0 22px rgba(0, 255, 65, 0.8) !important;
   transform: translateY(-1px) !important;
 }
 
-.reschedule-btn.secondary, .template-btn, .sales-tab-btn, .clear-search-btn, .today-shortcut-btn {
+body.hacker-theme .reschedule-btn.secondary,
+body.hacker-theme .template-btn,
+body.hacker-theme .sales-tab-btn,
+body.hacker-theme .clear-search-btn,
+body.hacker-theme .today-shortcut-btn {
   background: #0f1c0f !important;
   color: #55ff77 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   border-radius: 4px !important;
 }
 
-.reschedule-btn.secondary:hover, .template-btn:hover, .sales-tab-btn:hover, .today-shortcut-btn:hover {
+body.hacker-theme .reschedule-btn.secondary:hover,
+body.hacker-theme .template-btn:hover,
+body.hacker-theme .sales-tab-btn:hover,
+body.hacker-theme .today-shortcut-btn:hover {
   background: rgba(0, 255, 65, 0.2) !important;
   border-color: #00ff41 !important;
   color: #ffffff !important;
 }
 
-.sales-tab-btn.active {
+body.hacker-theme .sales-tab-btn.active {
   background: #00ff41 !important;
   color: #050805 !important;
   font-weight: 800 !important;
@@ -207,7 +256,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Search bar & Form Inputs */
-.search-input-container, .input-group input, .input-group select, .input-group textarea, .reschedule-input, .card-message-textarea {
+body.hacker-theme .search-input-container,
+body.hacker-theme .input-group input,
+body.hacker-theme .input-group select,
+body.hacker-theme .input-group textarea,
+body.hacker-theme .reschedule-input,
+body.hacker-theme .card-message-textarea {
   background: #060d06 !important;
   border: 1px solid rgba(0, 255, 65, 0.35) !important;
   color: #00ff41 !important;
@@ -215,257 +269,283 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6) !important;
 }
 
-.search-input-field {
+body.hacker-theme .search-input-field {
   color: #00ff41 !important;
 }
 
-.search-input-field::placeholder, .input-group input::placeholder, .input-group textarea::placeholder, .reschedule-input::placeholder {
+body.hacker-theme .search-input-field::placeholder,
+body.hacker-theme .input-group input::placeholder,
+body.hacker-theme .input-group textarea::placeholder,
+body.hacker-theme .reschedule-input::placeholder {
   color: #227733 !important;
 }
 
-.search-input-container:focus-within, .input-group input:focus, .input-group select:focus, .input-group textarea:focus, .reschedule-input:focus, .card-message-textarea:focus {
+body.hacker-theme .search-input-container:focus-within,
+body.hacker-theme .input-group input:focus,
+body.hacker-theme .input-group select:focus,
+body.hacker-theme .input-group textarea:focus,
+body.hacker-theme .reschedule-input:focus,
+body.hacker-theme .card-message-textarea:focus {
   border-color: #00ff41 !important;
   box-shadow: 0 0 12px rgba(0, 255, 65, 0.4), inset 0 2px 6px rgba(0, 0, 0, 0.8) !important;
 }
 
-.input-group label, .reschedule-field label, .picker-label {
+body.hacker-theme .input-group label,
+body.hacker-theme .reschedule-field label,
+body.hacker-theme .picker-label {
   color: #55cc77 !important;
   letter-spacing: 0.5px;
 }
 
-.suggestions-dropdown {
+body.hacker-theme .suggestions-dropdown {
   background: #081208 !important;
   border: 1px solid #00ff41 !important;
   box-shadow: 0 0 20px rgba(0, 255, 65, 0.3) !important;
   border-radius: 4px !important;
 }
 
-.suggestion-item {
+body.hacker-theme .suggestion-item {
   color: #77ff88 !important;
   border-bottom: 1px solid rgba(0, 255, 65, 0.15) !important;
 }
 
-.suggestion-item:hover {
+body.hacker-theme .suggestion-item:hover {
   background: rgba(0, 255, 65, 0.2) !important;
   color: #ffffff !important;
 }
 
 /* Status Selectors & Status Badges */
-.status-select {
+body.hacker-theme .status-select {
   background: #060d06 !important;
   border: 1px solid rgba(0, 255, 65, 0.4) !important;
   color: #00ff41 !important;
   border-radius: 4px !important;
 }
 
-.status-select.pending, .tag-status.pending, .status-pill.pending {
+body.hacker-theme .status-select.pending,
+body.hacker-theme .tag-status.pending,
+body.hacker-theme .status-pill.pending {
   background: rgba(255, 234, 0, 0.15) !important;
   color: #ffea00 !important;
   border: 1px solid #ffea00 !important;
 }
 
-.status-select.arranging {
+body.hacker-theme .status-select.arranging {
   background: rgba(0, 240, 255, 0.15) !important;
   color: #00f0ff !important;
   border: 1px solid #00f0ff !important;
 }
 
-.status-select.ready-for-pickup-delivery, .status-select.bouquet-done, .status-pill.bouquet-done, .status-pill.for-dispatch {
+body.hacker-theme .status-select.ready-for-pickup-delivery,
+body.hacker-theme .status-select.bouquet-done,
+body.hacker-theme .status-pill.bouquet-done,
+body.hacker-theme .status-pill.for-dispatch {
   background: rgba(255, 0, 170, 0.15) !important;
   color: #ff00aa !important;
   border: 1px solid #ff00aa !important;
 }
 
-.status-select.completed, .tag-status.completed, .status-pill.completed, .status-tag-completed {
+body.hacker-theme .status-select.completed,
+body.hacker-theme .tag-status.completed,
+body.hacker-theme .status-pill.completed,
+body.hacker-theme .status-tag-completed {
   background: rgba(0, 255, 65, 0.2) !important;
   color: #00ff41 !important;
   border: 1px solid #00ff41 !important;
 }
 
 /* Chips & Tags */
-.detail-chip {
+body.hacker-theme .detail-chip {
   background: #0d1a0d !important;
   color: #77ee88 !important;
   border: 1px solid rgba(0, 255, 65, 0.25) !important;
   border-radius: 4px !important;
 }
 
-.detail-chip.paid, .tag.fully-paid {
+body.hacker-theme .detail-chip.paid,
+body.hacker-theme .tag.fully-paid {
   background: rgba(0, 255, 65, 0.2) !important;
   color: #00ff41 !important;
   border-color: #00ff41 !important;
   font-weight: 700 !important;
 }
 
-.detail-chip.unpaid, .tag.downpayment {
+body.hacker-theme .detail-chip.unpaid,
+body.hacker-theme .tag.downpayment {
   background: rgba(255, 234, 0, 0.15) !important;
   color: #ffea00 !important;
   border-color: #ffea00 !important;
 }
 
-.detail-chip.price {
+body.hacker-theme .detail-chip.price {
   background: rgba(0, 240, 255, 0.15) !important;
   color: #00f0ff !important;
   border-color: #00f0ff !important;
 }
 
-.rush-badge {
+body.hacker-theme .rush-badge {
   background: #ff0055 !important;
   color: #ffffff !important;
   box-shadow: 0 0 10px rgba(255, 0, 85, 0.6) !important;
   border-radius: 2px !important;
 }
 
-.delivery-date-badge {
+body.hacker-theme .delivery-date-badge {
   background: #0a180a !important;
   color: #00f0ff !important;
   border: 1px solid rgba(0, 240, 255, 0.4) !important;
   border-radius: 4px !important;
 }
 
-.card-username, .timeline-username {
+body.hacker-theme .card-username,
+body.hacker-theme .timeline-username {
   background: #081a08 !important;
   color: #00ff41 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   border-radius: 4px !important;
 }
 
-.card-letter-section {
+body.hacker-theme .card-letter-section {
   background: #071007 !important;
   border-left: 3px solid #00ff41 !important;
   border-radius: 4px !important;
 }
 
-.letter-label {
+body.hacker-theme .letter-label {
   color: #00ff41 !important;
 }
 
-.letter-text, .order-message {
+body.hacker-theme .letter-text,
+body.hacker-theme .order-message {
   color: #a3e6a3 !important;
 }
 
 /* Calendar Matrix Grid */
-.calendar-grid {
+body.hacker-theme .calendar-grid {
   background: #080f08 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   box-shadow: 0 0 20px rgba(0, 255, 65, 0.1) !important;
   border-radius: 8px !important;
 }
 
-.calendar-main-title {
+body.hacker-theme .calendar-main-title {
   color: #00ff41 !important;
   text-shadow: 0 0 10px rgba(0, 255, 65, 0.5) !important;
 }
 
-.calendar-day-label {
+body.hacker-theme .calendar-day-label {
   color: #55cc77 !important;
 }
 
-.calendar-cell {
+body.hacker-theme .calendar-cell {
   background: #0b140b !important;
   border: 1px solid rgba(0, 255, 65, 0.15) !important;
   border-radius: 4px !important;
 }
 
-.calendar-cell:not(.empty):hover {
+body.hacker-theme .calendar-cell:not(.empty):hover {
   background: #112211 !important;
   border-color: #00ff41 !important;
   box-shadow: 0 0 12px rgba(0, 255, 65, 0.3) !important;
 }
 
-.calendar-cell.today {
+body.hacker-theme .calendar-cell.today {
   background: #0c200c !important;
   border: 2px solid #00ff41 !important;
   box-shadow: 0 0 14px rgba(0, 255, 65, 0.5) !important;
 }
 
-.calendar-cell.selected {
+body.hacker-theme .calendar-cell.selected {
   background: #132a13 !important;
   border-color: #00ff41 !important;
   box-shadow: 0 0 16px rgba(0, 255, 65, 0.6) !important;
 }
 
-.day-number {
+body.hacker-theme .day-number {
   color: #00ff41 !important;
 }
 
-.today-label {
+body.hacker-theme .today-label {
   color: #00ff41 !important;
   text-shadow: 0 0 6px #00ff41 !important;
 }
 
-.month-nav {
+body.hacker-theme .month-nav {
   background: #0a140a !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   border-radius: 6px !important;
 }
 
-.month-nav h3 {
+body.hacker-theme .month-nav h3 {
   color: #00ff41 !important;
 }
 
-.nav-arrow {
+body.hacker-theme .nav-arrow {
   background: #0f200f !important;
   color: #00ff41 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
 }
 
-.nav-arrow:hover {
+body.hacker-theme .nav-arrow:hover {
   background: #00ff41 !important;
   color: #050805 !important;
   box-shadow: 0 0 12px #00ff41 !important;
 }
 
 /* Sales Table & Stats */
-.sales-table th {
+body.hacker-theme .sales-table th {
   background: #091309 !important;
   color: #00ff41 !important;
   border-bottom: 1px solid rgba(0, 255, 65, 0.3) !important;
 }
 
-.sales-table td {
+body.hacker-theme .sales-table td {
   border-bottom: 1px solid rgba(0, 255, 65, 0.1) !important;
   color: #d1ffd1 !important;
 }
 
-.sales-table tr:hover {
+body.hacker-theme .sales-table tr:hover {
   background: rgba(0, 255, 65, 0.08) !important;
 }
 
-.stat-box.featured {
+body.hacker-theme .stat-box.featured {
   background: #081a08 !important;
   border: 1px solid #00ff41 !important;
   box-shadow: 0 0 25px rgba(0, 255, 65, 0.3) !important;
 }
 
-.stat-value {
+body.hacker-theme .stat-value {
   color: #00ff41 !important;
   text-shadow: 0 0 8px rgba(0, 255, 65, 0.4) !important;
 }
 
-.stat-value.green { color: #00ff41 !important; }
-.stat-value.amber { color: #ffea00 !important; }
-.stat-value.blue { color: #00f0ff !important; }
-.stat-value.red { color: #ff0055 !important; }
+body.hacker-theme .stat-value.green { color: #00ff41 !important; }
+body.hacker-theme .stat-value.amber { color: #ffea00 !important; }
+body.hacker-theme .stat-value.blue { color: #00f0ff !important; }
+body.hacker-theme .stat-value.red { color: #ff0055 !important; }
 
 /* Modals & Dialogs */
-.reschedule-modal-overlay, .day-modal-overlay, .success-overlay, .lightbox-overlay {
+body.hacker-theme .reschedule-modal-overlay,
+body.hacker-theme .day-modal-overlay,
+body.hacker-theme .success-overlay,
+body.hacker-theme .lightbox-overlay {
   background: rgba(0, 0, 0, 0.85) !important;
   backdrop-filter: blur(8px) !important;
 }
 
-.day-modal-header, .reschedule-modal-header {
+body.hacker-theme .day-modal-header,
+body.hacker-theme .reschedule-modal-header {
   background: #081208 !important;
   border-bottom: 1px solid rgba(0, 255, 65, 0.3) !important;
 }
 
-.close-modal-btn {
+body.hacker-theme .close-modal-btn {
   background: #0f200f !important;
   color: #00ff41 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
 }
 
-.close-modal-btn:hover {
+body.hacker-theme .close-modal-btn:hover {
   background: #ff0055 !important;
   color: #ffffff !important;
   border-color: #ff0055 !important;
@@ -474,13 +554,13 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Mobile Bottom Navigation */
 @media (max-width: 768px) {
-  .sidebar {
+  body.hacker-theme .sidebar {
     background: #070e07 !important;
     border-top: 1px solid rgba(0, 255, 65, 0.3) !important;
     box-shadow: 0 -4px 20px rgba(0, 255, 65, 0.1) !important;
   }
   
-  .add-order-nav {
+  body.hacker-theme .add-order-nav {
     background: #00ff41 !important;
     color: #050805 !important;
     border: 3px solid #050805 !important;
@@ -489,22 +569,22 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Flower Picker Options */
-.flower-option {
+body.hacker-theme .flower-option {
   background: #0a140a !important;
   border: 1px solid rgba(0, 255, 65, 0.25) !important;
 }
 
-.flower-option.selected {
+body.hacker-theme .flower-option.selected {
   border-color: #00ff41 !important;
   background: #102410 !important;
   box-shadow: 0 0 14px rgba(0, 255, 65, 0.4) !important;
 }
 
-.flower-name {
+body.hacker-theme .flower-name {
   color: #a3e6a3 !important;
 }
 
-.flower-option.selected .flower-name {
+body.hacker-theme .flower-option.selected .flower-name {
   color: #00ff41 !important;
   font-weight: 800 !important;
 }
@@ -512,14 +592,14 @@ h1, h2, h3, h4, h5, h6 {
 /* ==========================================================================
    🧾 STRICT RECEIPT PRESERVATION (100% CLEAN & AUTHENTIC FOR CUSTOMERS)
    ========================================================================== */
-.receipt-paper, 
-.receipt-content,
-#capture-receipt-container,
-#capture-receipt-container *,
-.receipt-modal-content .receipt-paper,
-.receipt-modal-content .receipt-paper *,
-.receipt-card-classic,
-.receipt-card-classic * {
+body.hacker-theme .receipt-paper,
+body.hacker-theme .receipt-content,
+body.hacker-theme #capture-receipt-container,
+body.hacker-theme #capture-receipt-container *,
+body.hacker-theme .receipt-modal-content .receipt-paper,
+body.hacker-theme .receipt-modal-content .receipt-paper *,
+body.hacker-theme .receipt-card-classic,
+body.hacker-theme .receipt-card-classic * {
   background: #ffffff !important;
   color: #111111 !important;
   text-shadow: none !important;
@@ -528,7 +608,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Courier New', Courier, monospace !important;
 }
 
-.receipt-paper {
+body.hacker-theme .receipt-paper {
   background: #ffffff !important;
   color: #111111 !important;
   padding: 40px 30px !important;
@@ -536,55 +616,55 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
 }
 
-.receipt-shop-name {
+body.hacker-theme .receipt-shop-name {
   color: #000000 !important;
   font-weight: 900 !important;
   text-shadow: none !important;
 }
 
-.receipt-shop-sub {
+body.hacker-theme .receipt-shop-sub {
   color: #555555 !important;
 }
 
-.receipt-divider {
+body.hacker-theme .receipt-divider {
   border-top: 2px dashed #000000 !important;
   background: transparent !important;
 }
 
-.receipt-section-title {
+body.hacker-theme .receipt-section-title {
   color: #000000 !important;
   font-weight: 800 !important;
   border-bottom: 1px solid #eeeeee !important;
   background: transparent !important;
 }
 
-.receipt-row {
+body.hacker-theme .receipt-row {
   color: #1a1a1a !important;
 }
 
-.receipt-row strong {
+body.hacker-theme .receipt-row strong {
   color: #000000 !important;
 }
 
-.receipt-item-name {
+body.hacker-theme .receipt-item-name {
   color: #111111 !important;
 }
 
-.receipt-item-price {
+body.hacker-theme .receipt-item-price {
   color: #111111 !important;
   font-weight: bold !important;
 }
 
-.receipt-total-row {
+body.hacker-theme .receipt-total-row {
   color: #111111 !important;
 }
 
-.receipt-total-row.grand-total {
+body.hacker-theme .receipt-total-row.grand-total {
   color: #000000 !important;
   font-weight: 900 !important;
 }
 
-.receipt-paper::after {
+body.hacker-theme .receipt-paper::after {
   background: linear-gradient(-45deg, transparent 10px, white 10px),
               linear-gradient(45deg, transparent 10px, white 10px) !important;
   background-size: 20px 20px !important;
@@ -594,14 +674,14 @@ h1, h2, h3, h4, h5, h6 {
 /* ==========================================================================
    🌸 NATURAL IMAGE RENDERING (ZERO FILTERS / TINTS)
    ========================================================================== */
-img, 
-.flower-option img, 
-.catalogue-preview-img, 
-.reference-preview, 
-.lightbox-img,
-.catalog-card-image,
-.thumbnail-preview,
-.bouquet-img {
+body.hacker-theme img,
+body.hacker-theme .flower-option img,
+body.hacker-theme .catalogue-preview-img,
+body.hacker-theme .reference-preview,
+body.hacker-theme .lightbox-img,
+body.hacker-theme .catalog-card-image,
+body.hacker-theme .thumbnail-preview,
+body.hacker-theme .bouquet-img {
   filter: none !important;
   -webkit-filter: none !important;
   mix-blend-mode: normal !important;
@@ -611,7 +691,7 @@ img,
 /* ==========================================================================
    🖥️ ADMIN TAB SWITCHER
    ========================================================================== */
-.admin-tab-switcher {
+body.hacker-theme .admin-tab-switcher {
   display: flex !important;
   gap: 8px !important;
   margin: 20px 0 24px 0 !important;
@@ -619,7 +699,7 @@ img,
   padding-bottom: 0 !important;
 }
 
-.admin-tab-btn {
+body.hacker-theme .admin-tab-btn {
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
@@ -638,13 +718,13 @@ img,
   bottom: -1px !important;
 }
 
-.admin-tab-btn:hover {
+body.hacker-theme .admin-tab-btn:hover {
   background: rgba(0, 255, 65, 0.08) !important;
   color: #00ff41 !important;
   border-color: rgba(0, 255, 65, 0.25) !important;
 }
 
-.admin-tab-btn.active {
+body.hacker-theme .admin-tab-btn.active {
   background: #0a110a !important;
   color: #00ff41 !important;
   border-color: rgba(0, 255, 65, 0.4) !important;
@@ -653,7 +733,7 @@ img,
   box-shadow: 0 0 12px rgba(0, 255, 65, 0.15) inset !important;
 }
 
-.admin-tab-badge {
+body.hacker-theme .admin-tab-badge {
   background: #ff0055 !important;
   color: #ffffff !important;
   font-size: 0.65rem !important;
@@ -674,12 +754,12 @@ img,
 /* ==========================================================================
    🖥️ SESSIONS LOG COMPONENT
    ========================================================================== */
-.sessions-log-container {
+body.hacker-theme .sessions-log-container {
   padding: 4px 0 !important;
 }
 
 /* Stat pills */
-.session-stat-pill {
+body.hacker-theme .session-stat-pill {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
@@ -691,20 +771,20 @@ img,
   letter-spacing: 1px !important;
 }
 
-.session-stat-pill.active-pill {
+body.hacker-theme .session-stat-pill.active-pill {
   background: rgba(0, 255, 65, 0.12) !important;
   color: #00ff41 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
 }
 
-.session-stat-pill.total-pill {
+body.hacker-theme .session-stat-pill.total-pill {
   background: rgba(0, 240, 255, 0.08) !important;
   color: #00f0ff !important;
   border: 1px solid rgba(0, 240, 255, 0.25) !important;
 }
 
 /* Terminal prompt bar */
-.terminal-prompt-bar {
+body.hacker-theme .terminal-prompt-bar {
   display: flex !important;
   align-items: center !important;
   gap: 0 !important;
@@ -718,13 +798,13 @@ img,
   overflow: hidden !important;
 }
 
-.terminal-prompt-prefix {
+body.hacker-theme .terminal-prompt-prefix {
   color: #00ff41 !important;
   font-weight: 700 !important;
   margin-right: 4px !important;
 }
 
-.terminal-prompt-cmd {
+body.hacker-theme .terminal-prompt-cmd {
   color: #77ff88 !important;
   opacity: 0.85 !important;
   white-space: nowrap !important;
@@ -733,7 +813,7 @@ img,
   flex: 1 !important;
 }
 
-.terminal-cursor-blink {
+body.hacker-theme .terminal-cursor-blink {
   color: #00ff41 !important;
   margin-left: 4px !important;
   animation: cursor-blink 1s step-end infinite !important;
@@ -747,7 +827,7 @@ img,
 }
 
 /* Date group label */
-.session-date-label {
+body.hacker-theme .session-date-label {
   font-family: 'Share Tech Mono', monospace !important;
   font-size: 0.7rem !important;
   font-weight: 800 !important;
@@ -757,52 +837,52 @@ img,
 }
 
 /* Session card item */
-.session-card-item {
+body.hacker-theme .session-card-item {
   display: flex !important;
   border-radius: 6px !important;
   overflow: hidden !important;
   transition: all 0.2s ease !important;
 }
 
-.session-card-item.session-active {
+body.hacker-theme .session-card-item.session-active {
   background: #091309 !important;
   border: 1px solid rgba(0, 255, 65, 0.3) !important;
   box-shadow: 0 0 12px rgba(0, 255, 65, 0.06) !important;
 }
 
-.session-card-item.session-active:hover {
+body.hacker-theme .session-card-item.session-active:hover {
   border-color: rgba(0, 255, 65, 0.6) !important;
   box-shadow: 0 0 20px rgba(0, 255, 65, 0.15) !important;
 }
 
-.session-card-item.session-ended {
+body.hacker-theme .session-card-item.session-ended {
   background: #0d0909 !important;
   border: 1px solid rgba(255, 0, 85, 0.18) !important;
   opacity: 0.85 !important;
 }
 
-.session-card-item.session-ended:hover {
+body.hacker-theme .session-card-item.session-ended:hover {
   opacity: 1 !important;
   border-color: rgba(255, 0, 85, 0.4) !important;
 }
 
 /* Left accent bar */
-.session-accent-bar {
+body.hacker-theme .session-accent-bar {
   width: 4px !important;
   flex-shrink: 0 !important;
 }
 
-.session-accent-bar.accent-active {
+body.hacker-theme .session-accent-bar.accent-active {
   background: linear-gradient(to bottom, #00ff41, #00cc33) !important;
   box-shadow: 0 0 10px rgba(0, 255, 65, 0.6) !important;
 }
 
-.session-accent-bar.accent-ended {
+body.hacker-theme .session-accent-bar.accent-ended {
   background: linear-gradient(to bottom, #ff0055, #cc0033) !important;
 }
 
 /* Pulsing green dot for active sessions */
-.session-pulse-dot {
+body.hacker-theme .session-pulse-dot {
   display: inline-block !important;
   width: 8px !important;
   height: 8px !important;
@@ -819,24 +899,24 @@ img,
 }
 
 /* Status label */
-.session-status-label {
+body.hacker-theme .session-status-label {
   font-family: 'Share Tech Mono', monospace !important;
   font-size: 0.7rem !important;
   font-weight: 900 !important;
   letter-spacing: 2px !important;
 }
 
-.session-status-label.status-active {
+body.hacker-theme .session-status-label.status-active {
   color: #00ff41 !important;
   text-shadow: 0 0 8px rgba(0, 255, 65, 0.5) !important;
 }
 
-.session-status-label.status-ended {
+body.hacker-theme .session-status-label.status-ended {
   color: #ff0055 !important;
 }
 
 /* Field labels */
-.session-field-label {
+body.hacker-theme .session-field-label {
   font-family: 'Share Tech Mono', monospace !important;
   font-size: 0.6rem !important;
   font-weight: 900 !important;
@@ -849,7 +929,7 @@ img,
 }
 
 /* IP value */
-.session-ip-value {
+body.hacker-theme .session-ip-value {
   font-family: 'Share Tech Mono', monospace !important;
   font-size: 0.88rem !important;
   font-weight: 700 !important;
@@ -862,7 +942,7 @@ img,
 }
 
 /* Duration pill */
-.session-duration-pill {
+body.hacker-theme .session-duration-pill {
   font-family: 'Share Tech Mono', monospace !important;
   font-size: 0.72rem !important;
   font-weight: 700 !important;
@@ -873,4 +953,18 @@ img,
   border-radius: 4px !important;
   margin-left: 4px !important;
 }
+
+/* Hacker Lag / Glitch Feedback on Dropped Click */
+@keyframes hacker-glitch-drop {
+  0% { filter: none; transform: translate(0); }
+  25% { filter: hue-rotate(180deg) invert(0.15) contrast(1.6); transform: translate(-2px, 1px); }
+  50% { filter: saturate(4) brightness(1.3); transform: translate(3px, -1px); }
+  75% { filter: contrast(1.8); transform: translate(-1px, 2px); }
+  100% { filter: none; transform: translate(0); }
+}
+
+body.hacker-theme.hacker-click-glitch {
+  animation: hacker-glitch-drop 0.18s ease-in-out !important;
+}
+
 
