@@ -162,7 +162,6 @@
  * ============================================================================
  */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import './App.css';
 // [TEMPORARY HACKER THEME] 
 // 🚨 TO REVERT TO ORIGINAL THEME: Just comment out or delete the line below & delete src/HackerTheme.css!
@@ -1510,7 +1509,6 @@ function App() {
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [catalogBouquets, setCatalogBouquets] = useState([]);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
-  const [showHackerUpdateModal, setShowHackerUpdateModal] = useState(false);
   const ALLOWED_EMAILS = ['solyminx2026@gmail.com', 'loyminx2026@gmail.com'];
   const isAuthorized = user && ALLOWED_EMAILS.includes(user.email?.toLowerCase());
   const isAdmin = isAuthorized;
@@ -2666,14 +2664,7 @@ function App() {
           sessionDocIdRef={sessionDocIdRef}
           onClose={() => {
             setShowOnboardingModal(false);
-            setShowHackerUpdateModal(true);
           }}
-        />
-      )}
-
-      {showHackerUpdateModal && (
-        <HackerUpdateAnnouncementModal
-          onClose={() => setShowHackerUpdateModal(false)}
         />
       )}
     </div>
@@ -7950,140 +7941,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   );
 }
 
-// =============================================================================
-// 📢 NEW UPDATE ANNOUNCEMENT MODAL — "You can now disable Hacker Mode"
-// =============================================================================
-function HackerUpdateAnnouncementModal({ onClose }) {
-  return createPortal(
-    <div
-      id="hacker-update-modal-root"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: '100vw',
-        height: '100vh',
-        minHeight: '100dvh',
-        zIndex: 2147483646,
-        background: 'rgba(5, 10, 8, 0.88)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'max(env(safe-area-inset-top, 0px), 16px) 16px max(env(safe-area-inset-bottom, 0px), 16px)',
-        boxSizing: 'border-box',
-        pointerEvents: 'all',
-        overflowY: 'auto',
-      }}
-      onClick={onClose}
-    >
-      <style>{`
-        #hacker-update-modal-root * {
-          box-sizing: border-box !important;
-        }
-        #hacker-update-modal-root .modal-card-readable {
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-          color: #1e293b !important;
-        }
-        #hacker-update-modal-root .modal-card-readable h2,
-        #hacker-update-modal-root .modal-card-readable h3,
-        #hacker-update-modal-root .modal-card-readable p,
-        #hacker-update-modal-root .modal-card-readable span,
-        #hacker-update-modal-root .modal-card-readable strong {
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        }
-      `}</style>
 
-      <div
-        className="modal-card-readable"
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: 'linear-gradient(170deg, #ffffff 0%, #fff5f8 100%)',
-          borderRadius: '28px',
-          padding: '32px 24px',
-          maxWidth: '440px',
-          width: '100%',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.5), 0 0 30px rgba(244, 114, 182, 0.3)',
-          border: '2px solid rgba(244, 114, 182, 0.3)',
-          textAlign: 'center',
-          animation: 'fade-in 0.3s ease-out',
-        }}
-      >
-        {/* Top Badge */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #f472b6, #ec4899)', color: 'white', padding: '6px 16px', borderRadius: '30px', fontSize: '0.8rem', fontWeight: '800', letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: '14px', boxShadow: '0 4px 14px rgba(244, 114, 182, 0.4)' }}>
-          <span>✨ NEW FEATURE UPDATE</span>
-        </div>
-
-        {/* Big Icon */}
-        <div style={{ fontSize: '3.2rem', lineHeight: 1, marginBottom: '12px' }}>
-          🔓
-        </div>
-
-        {/* Main Title */}
-        <h2 style={{ fontSize: '1.45rem', fontWeight: '900', color: '#0f172a', margin: '0 0 8px 0', lineHeight: 1.3 }}>
-          You Can Now Disable Hacker Mode!
-        </h2>
-
-        {/* Description */}
-        <p style={{ fontSize: '0.88rem', color: '#64748b', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-          Nahihirapan ka ba sa <strong style={{ color: '#ef4444' }}>15% lag at dropped clicks</strong> ng Hacker Theme? Pwede mo na itong ibalik sa normal at smooth na theme! 🌸
-        </p>
-
-        {/* Step by step instruction box */}
-        <div style={{ background: '#ffffff', border: '1.5px solid #fce7f3', borderRadius: '18px', padding: '16px 14px', textAlign: 'left', marginBottom: '22px', boxShadow: '0 4px 12px rgba(244, 114, 182, 0.08)' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#db2777', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span>📋 PAANO I-DISABLE (HOW TO SWITCH):</span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-              <div style={{ background: '#fdf2f8', color: '#db2777', borderRadius: '10px', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.85rem', flexShrink: 0 }}>
-                1
-              </div>
-              <p style={{ margin: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.4 }}>
-                Pumunta sa <strong>Settings (⚙️)</strong> sa ibabang navigation tab.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-              <div style={{ background: '#fdf2f8', color: '#db2777', borderRadius: '10px', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.85rem', flexShrink: 0 }}>
-                2
-              </div>
-              <p style={{ margin: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.4 }}>
-                Sa <strong>Preferences</strong>, piliin ang <strong>🌸 Noob Theme by Shaina</strong> para bumalik sa smooth normal theme.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Button */}
-        <button
-          onClick={onClose}
-          style={{
-            width: '100%',
-            background: 'linear-gradient(135deg, #f472b6 0%, #e879f9 100%)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '18px',
-            padding: '16px 20px',
-            fontSize: '1.05rem',
-            fontWeight: '800',
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(244, 114, 182, 0.45)',
-            letterSpacing: '0.3px',
-            WebkitTapHighlightColor: 'transparent',
-          }}
-        >
-          Sige, Naintindihan Ko! 🚀
-        </button>
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 // =============================================================================
 // 👤 USER PROFILE ONBOARDING MODAL (One-Time Setup per Device)
