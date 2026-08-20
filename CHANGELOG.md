@@ -6,12 +6,10 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
-### 🏷️ Solyminx App v1.2.0 (Theme Switcher, Love Gate & Clean Session Logs)
+### 🏷️ Solyminx App v1.2.0 (Theme Switcher & Clean Session Logs)
 *   **Release Date:** August 20, 2026
 *   **Key Changes:**
-    *   **Theme Switcher (Hacker vs Noob Theme):** Added default "🟢 Hacker Theme by Pro Wey" with realistic 15% lag/dropped-click simulation and CRT glitch effects, and "🌸 Noob Theme by Shaina" (smooth original theme).
-    *   **Romantic Love Gate Modal:** Switching from Hacker to Noob theme triggers a fullscreen, iPhone-optimized romantic verification gate ("Do you still love me? 🥺") with dynamic button scaling (growing YES button and shrinking NO button) and escalating hacker feedback.
-    *   **New Feature Announcement Modal:** Clean, high-contrast onboarding announcement modal guiding users step-by-step on how to disable Hacker Mode in Settings.
+    *   **Theme Switcher (Noob vs Hacker Theme):** Default theme is set to "🌸 Noob Theme by Shaina" (smooth original pastel theme). Users can toggle to "🟢 Hacker Theme by Pro Wey" (featuring 15% lag/dropped-click simulation and CRT scanlines/glitch effects) instantly in Settings Preferences without blocking confirmation prompts.
     *   **Clean Session History & Tracking:** Prevented duplicate session entries per device by reusing active sessions. Added pinned active sessions header (`🟢 ACTIVE NOW`), filter toggles (All / Active / Past), quick search bar, and compact 2-line timeline view with clear time ranges (e.g., 8:00 AM – 9:00 AM) and total durations.
     *   **Strict Access Whitelisting:** Restricted access exclusively to `solyminx2026@gmail.com` and `loyminx2026@gmail.com`.
 

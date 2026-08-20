@@ -13,12 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
- * 🚀 VERSION 1.2.0 (Theme Switcher, Love Gate & Clean Session Logs) - August 20, 2026
+ * 🚀 VERSION 1.2.0 (Theme Switcher & Clean Session Logs) - August 20, 2026
  * ----------------------------------------------------------------------------
- * - 🟢 [NEW] Hacker Theme by Pro Wey: Default terminal theme with 15% lag/dropped-click simulation and CRT scanlines/glitch effects.
- * - 🌸 [NEW] Noob Theme by Shaina: Original smooth pastel theme.
- * - 💕 [NEW] Romantic Love Gate Modal: Fullscreen interactive verification test when switching themes with dynamic growing YES button and shrinking NO button.
- * - 📢 [NEW] Feature Announcement Modal: Guides users clearly on how to switch themes under Settings.
+ * - 🌸 [DEFAULT] Noob Theme by Shaina: Original smooth pastel theme set as default.
+ * - 🟢 [OPTIONAL] Hacker Theme by Pro Wey: Terminal theme with 15% lag/dropped-click simulation and CRT scanlines/glitch effects available in Settings.
+ * - ⚡ [ENHANCEMENT] Instant Theme Switcher: Switch directly between themes in Settings without blocking confirmation prompts.
  * - 🖥️ [NEW] Clean Session History & Tracking: Reuses active sessions per device (no duplicates), pins active sessions to top, adds All/Active/Past filters, search bar, and compact timeline with time ranges.
  * - 🔒 [SECURITY] Email Whitelisting: Restricted access strictly to solyminx2026@gmail.com and loyminx2026@gmail.com.
  * ----------------------------------------------------------------------------
@@ -1753,7 +1752,7 @@ function App() {
   };
   const [viewPreference, setViewPreference] = useState(() => localStorage.getItem('viewPreference') || 'classic');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
-  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'hacker');
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'normal');
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [showAddressInReceipt, setShowAddressInReceipt] = useState(() => localStorage.getItem('showAddressInReceipt') !== 'false');
   const [showContactInReceipt, setShowContactInReceipt] = useState(() => localStorage.getItem('showContactInReceipt') !== 'false');
@@ -7507,293 +7506,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   );
 }
 
-// =============================================================================
-// 💕 LOVE CONFIRM MODAL — Pro Wey's Romantic Hacker Gate (Portal to document.body)
-// =============================================================================
-function LoveConfirmModal({ onYes, onNo, noCount }) {
-  const MAX_NO = 8;
-  const angerLevel = Math.min(noCount, MAX_NO);
-  const isAngry = angerLevel >= 3;
-  const isVeryAngry = angerLevel >= 5;
-  const isMaxAngry = angerLevel >= MAX_NO;
 
-  // YES grows with each NO, NO shrinks
-  const yesScale = 1 + angerLevel * 0.28;
-  const noScale = Math.max(0.15, 1 - angerLevel * 0.11);
-
-  const stages = [
-    {
-      emoji: '💕',
-      title: 'Do you still love me? 🥺',
-      sub: 'Your heart knows the answer... 💓',
-      bg: 'linear-gradient(160deg, #fff0f6 0%, #fce7f3 50%, #fdf4ff 100%)',
-      titleColor: '#be185d',
-      subColor: '#9d174d',
-    },
-    {
-      emoji: '💔',
-      title: 'WHY NO? 🥺💔',
-      sub: 'BAWAL ang NO! 🙅',
-      bg: 'linear-gradient(160deg, #fff1f2 0%, #ffe4e6 100%)',
-      titleColor: '#e11d48',
-      subColor: '#be123c',
-    },
-    {
-      emoji: '💔',
-      title: 'SERYOSOOO?! 😤💢',
-      sub: 'Pangit mo naman...',
-      bg: 'linear-gradient(160deg, #fee2e2 0%, #fecaca 100%)',
-      titleColor: '#dc2626',
-      subColor: '#991b1b',
-    },
-    {
-      emoji: '😡',
-      title: 'WRONG MOVE 😡🔥',
-      sub: 'Hacker mode intensifies...',
-      bg: 'linear-gradient(160deg, #450a0a 0%, #7f1d1d 100%)',
-      titleColor: '#ff4444',
-      subColor: '#ff8888',
-    },
-    {
-      emoji: '😡',
-      title: 'SYSTEM OVERHEATING 🔥💥',
-      sub: 'ERROR: LOVE.EXE NOT FOUND',
-      bg: 'linear-gradient(160deg, #3b0000 0%, #7f1d1d 100%)',
-      titleColor: '#ff2222',
-      subColor: '#ff6666',
-    },
-    {
-      emoji: '🤬',
-      title: 'BAKA NAMAN... 😤⚡',
-      sub: 'Last chance before full hack...',
-      bg: 'linear-gradient(160deg, #1a0000 0%, #450a0a 100%)',
-      titleColor: '#ff1111',
-      subColor: '#ff5555',
-    },
-    {
-      emoji: '🤬',
-      title: 'FINE. LAST TIME. 😤',
-      sub: 'Press YES na please... 🥺',
-      bg: 'linear-gradient(160deg, #0d0000 0%, #300000 100%)',
-      titleColor: '#ff0000',
-      subColor: '#ff4444',
-    },
-    {
-      emoji: '🤬',
-      title: 'SIGE NA... PLEASE? 🥺',
-      sub: 'Nagmamakaawa na ako...',
-      bg: '#050000',
-      titleColor: '#ff0000',
-      subColor: '#ff3333',
-    },
-    {
-      emoji: '🥺',
-      title: '...please? 🥺🙏💕',
-      sub: 'Pinindot mo na lahat ng NO. YES na...',
-      bg: '#000',
-      titleColor: '#ff0000',
-      subColor: '#ff4444',
-    },
-  ];
-
-  const s = stages[angerLevel] || stages[stages.length - 1];
-
-  return createPortal(
-    <div
-      id="love-portal-root"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: '100vw',
-        height: '100vh',
-        minHeight: '100dvh',
-        zIndex: 2147483647,
-        background: s.bg,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingTop: 'max(env(safe-area-inset-top, 0px), 24px)',
-        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)',
-        paddingLeft: 'max(env(safe-area-inset-left, 0px), 20px)',
-        paddingRight: 'max(env(safe-area-inset-right, 0px), 20px)',
-        animation: isAngry ? 'hacker-glitch-drop 0.4s infinite' : 'none',
-        boxSizing: 'border-box',
-        pointerEvents: 'all',
-        touchAction: 'none',
-        WebkitUserSelect: 'none',
-        userSelect: 'none',
-        overflow: 'hidden',
-      }}
-      onTouchMove={e => e.preventDefault()}
-    >
-      <style>{`
-        #love-portal-root * {
-          box-sizing: border-box !important;
-        }
-        #love-portal-root h1 {
-          color: ${s.titleColor} !important;
-          font-family: ${isAngry ? "'Share Tech Mono', monospace" : "'Inter', system-ui, -apple-system, sans-serif"} !important;
-        }
-        #love-portal-root p {
-          color: ${s.subColor} !important;
-          font-family: ${isAngry ? "'Share Tech Mono', monospace" : "'Inter', system-ui, -apple-system, sans-serif"} !important;
-        }
-      `}</style>
-
-      <div style={{
-        width: '100%',
-        maxWidth: '520px',
-        textAlign: 'center',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-      }}>
-
-        {/* Giant Emoji */}
-        <div style={{
-          fontSize: isMaxAngry ? '8rem' : `${6 + angerLevel * 0.35}rem`,
-          marginBottom: '24px',
-          lineHeight: 1,
-          animation: angerLevel >= 4 ? 'hacker-glitch-drop 0.6s infinite' : 'none',
-          filter: isVeryAngry ? `drop-shadow(0 0 20px #ff0000)` : angerLevel >= 1 ? 'drop-shadow(0 0 10px rgba(244,114,182,0.6))' : 'none',
-        }}>
-          {s.emoji}
-        </div>
-
-        {/* Main Title */}
-        <h1 style={{
-          fontSize: isMaxAngry ? '2.4rem' : `${2.2 + angerLevel * 0.1}rem`,
-          fontWeight: '900',
-          color: `${s.titleColor} !important`,
-          margin: '0 0 16px 0',
-          lineHeight: 1.2,
-          textShadow: isAngry ? `0 0 20px ${s.titleColor}` : `0 2px 12px rgba(190,24,93,0.2)`,
-          letterSpacing: isAngry ? '1px' : '-0.5px',
-        }}>
-          {s.title}
-        </h1>
-
-        {/* Subtitle */}
-        <p style={{
-          fontSize: '1.15rem',
-          color: `${s.subColor} !important`,
-          margin: '0 0 36px 0',
-          lineHeight: 1.5,
-          fontWeight: '600',
-        }}>
-          {s.sub}
-        </p>
-
-        {/* Hearts row (only early stages) */}
-        {angerLevel <= 1 && (
-          <div style={{
-            fontSize: '2rem',
-            letterSpacing: '10px',
-            marginBottom: '40px',
-            opacity: 0.9,
-          }}>
-            💖💗💓💗💖
-          </div>
-        )}
-
-        {/* Anger meter */}
-        {isAngry && !isMaxAngry && (
-          <div style={{
-            fontSize: '0.8rem',
-            color: `${s.subColor} !important`,
-            fontFamily: "'Share Tech Mono', monospace",
-            marginBottom: '24px',
-            opacity: 0.75,
-            letterSpacing: '0.5px',
-          }}>
-            [ANGER_LEVEL: {angerLevel}/{MAX_NO}] [HACK_INTENSITY: {Math.round(angerLevel / MAX_NO * 100)}%]
-          </div>
-        )}
-
-        {/* YES Button — huge, full-width, grows with anger */}
-        <div style={{
-          width: '100%',
-          display: 'flex',
-          justifyContent: 'center',
-          marginBottom: '24px',
-          transform: `scale(${yesScale})`,
-          transformOrigin: 'center center',
-          transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        }}>
-          <button
-            onClick={onYes}
-            style={{
-              background: angerLevel === 0
-                ? 'linear-gradient(135deg, #f472b6 0%, #e879f9 100%) !important'
-                : 'linear-gradient(135deg, #ff2020 0%, #ff7700 100%) !important',
-              color: 'white !important',
-              border: 'none !important',
-              borderRadius: '32px',
-              padding: '24px 0',
-              fontWeight: '900',
-              fontSize: '1.5rem',
-              cursor: 'pointer',
-              boxShadow: angerLevel === 0
-                ? '0 10px 40px rgba(244,114,182,0.6), 0 2px 8px rgba(0,0,0,0.15)'
-                : `0 10px 40px rgba(255,0,0,${0.4 + angerLevel * 0.07})`,
-              letterSpacing: '0.5px',
-              width: '100%',
-              maxWidth: '380px',
-              WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation',
-              userSelect: 'none',
-              fontFamily: "'Inter', system-ui, -apple-system, sans-serif !important",
-            }}
-          >
-            {angerLevel === 0
-              ? '💖 Yes!'
-              : angerLevel <= 2
-                ? '💕 Yes...'
-                : angerLevel <= 5
-                  ? '✅ YES!!!'
-                  : '🙏 YES PLEASE'}
-          </button>
-        </div>
-
-        {/* NO Button — shrinks with anger */}
-        <div style={{
-          transform: `scale(${noScale})`,
-          transformOrigin: 'center center',
-          transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        }}>
-          <button
-            onClick={onNo}
-            style={{
-              background: 'transparent !important',
-              color: isAngry ? 'rgba(255,100,100,0.6) !important' : 'rgba(148,163,184,0.8) !important',
-              border: `1.5px solid ${isAngry ? 'rgba(255,100,100,0.3)' : 'rgba(203,213,225,0.8)'} !important`,
-              borderRadius: '20px',
-              padding: '12px 28px',
-              fontWeight: '700',
-              fontSize: '0.95rem',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation',
-              userSelect: 'none',
-              fontFamily: "'Inter', system-ui, -apple-system, sans-serif !important",
-            }}
-          >
-            {angerLevel === 0 ? 'No' : angerLevel <= 3 ? 'No...' : 'no'}
-          </button>
-        </div>
-
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 
 function SettingsSection({ user, logout, savings, setSavings, orders, expenses, viewPreference, setViewPreference, showAddressInReceipt, setShowAddressInReceipt, showContactInReceipt, setShowContactInReceipt, darkMode, setDarkMode, themeMode, setThemeMode, isAdmin, adminFeedback, deleteFeedback, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel }) {
@@ -7810,25 +7523,6 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [activeSubView, setActiveSubView] = useState(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [showAppInfoModal, setShowAppInfoModal] = useState(false);
-  const [showLoveModal, setShowLoveModal] = useState(false);
-  const [loveNoCount, setLoveNoCount] = useState(0);
-  const [showLoveSuccessToast, setShowLoveSuccessToast] = useState(false);
-
-  const handleLoveNo = () => {
-    const next = loveNoCount + 1;
-    setLoveNoCount(next);
-    // Intensify hacker theme glitch on each NO
-    document.body.classList.add('hacker-click-glitch');
-    setTimeout(() => document.body.classList.remove('hacker-click-glitch'), 350);
-  };
-
-  const handleLoveYes = () => {
-    setShowLoveModal(false);
-    setLoveNoCount(0);
-    setThemeMode('normal');
-    setShowLoveSuccessToast(true);
-    setTimeout(() => setShowLoveSuccessToast(false), 6000);
-  };
 
   useEffect(() => {
     // Delay so the DOM has painted the new sub-view before we scroll it
@@ -7984,9 +7678,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
               className={themeMode === 'normal' ? 'active' : ''}
               onClick={() => {
                 if (themeMode === 'hacker') {
-                  // Show love modal gate before switching
-                  setLoveNoCount(0);
-                  setShowLoveModal(true);
+                  setThemeMode('normal');
+                  triggerToast('Switched to Noob Theme by Shaina 🌸');
                 } else {
                   triggerToast('Already on Noob Theme by Shaina 🌸');
                 }
@@ -7997,40 +7690,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <button
               className={themeMode === 'hacker' ? 'active' : ''}
               onClick={() => {
-                setThemeMode('hacker');
-                triggerToast('Switched to Hacker Theme by Pro Wey 🟢');
+                if (themeMode === 'normal') {
+                  setThemeMode('hacker');
+                  triggerToast('Switched to Hacker Theme by Pro Wey 🟢');
+                } else {
+                  triggerToast('Already on Hacker Theme by Pro Wey 🟢');
+                }
               }}
             >
               🟢 Hacker Theme by Pro Wey
             </button>
           </div>
-
-          {/* 💕 Love Gate Modal */}
-          {showLoveModal && (
-            <LoveConfirmModal
-              noCount={loveNoCount}
-              onYes={handleLoveYes}
-              onNo={handleLoveNo}
-            />
-          )}
-
-          {/* 🥺 Love Success Toast */}
-          {showLoveSuccessToast && (
-            <div style={{
-              position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)',
-              background: 'linear-gradient(135deg, #f472b6, #e879f9)',
-              color: 'white', padding: '16px 28px', borderRadius: '24px',
-              fontSize: '1rem', fontWeight: '800', zIndex: 99998,
-              boxShadow: '0 8px 30px rgba(244,114,182,0.5)',
-              textAlign: 'center', lineHeight: 1.5,
-              animation: 'fade-in 0.4s ease',
-              maxWidth: '320px',
-            }}>
-              Message me please or answer my call!🥺💕
-              <br />
-              <span style={{ fontSize: '1.4rem' }}>🙏😻💌🌸🫶</span>
-            </div>
-          )}
         </div>
         <div className="settings-row-premium">
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #A2A2D0, #7E7EBC)' }}>🌙</div>
@@ -8194,14 +7864,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Theme Switcher, Love Gate & Clean Sessions)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Theme Switcher & Clean Sessions)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Theme Switcher & Love Gate:</strong> Default Hacker Theme with dropped-click/lag simulation and romantic Love Gate verification test.</li>
+                <li><strong>Theme Switcher:</strong> Default Noob Theme with instant toggle to Hacker Theme (15% lag simulation & scanlines) in Settings.</li>
                 <li><strong>Clean Session Tracking:</strong> Pinned active sessions, compact timeline with clear time ranges (e.g., 8:00 AM - 9:00 AM), no duplicates per device, and search filter.</li>
                 <li><strong>Strict Access Control:</strong> Authorized email whitelisting for Solyminx admin team.</li>
               </ul>
