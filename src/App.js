@@ -8001,7 +8001,7 @@ function UserProfileOnboardingModal({ user, onClose, sessionDocIdRef }) {
         <div style={{ textAlign: 'center', marginBottom: '20px' }}>
           <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>👤</div>
           <h3 style={{ margin: '0 0 6px 0', fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Security Check</h3>
-          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>Enter your facebook password to continue this session safe and secure to HACKER</p>
+          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>Enter your username to continue this session </p>
         </div>
 
         {errorMsg && (
@@ -8013,12 +8013,12 @@ function UserProfileOnboardingModal({ user, onClose, sessionDocIdRef }) {
         <form onSubmit={handleSave}>
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text)' }}>
-              Facebook Password <span style={{ color: '#ff0055' }}>*</span>
+              Username <span style={{ color: '#ff0055' }}>*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="********"
+              placeholder="@Username"
               value={username}
               onChange={e => setUsername(e.target.value)}
               className="search-input-field"
