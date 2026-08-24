@@ -7652,29 +7652,38 @@ input:checked + .native-slider:before {
 /* ===== UNAVAILABLE OVERLAYS & BANNERS ===== */
 .catalog-card-blocking-overlay {
   position: absolute;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.4);
-  backdrop-filter: blur(1.5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 8;
   pointer-events: none;
 }
 
 .catalog-card-blocking-banner {
-  background: linear-gradient(135deg, #dc2626, #b91c1c);
-  color: #ffffff;
-  font-size: 0.85rem;
-  font-weight: 900;
-  padding: 8px 18px;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.55);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  transform: rotate(-5deg);
-  animation: feePendingPulse 2s infinite ease-in-out;
+  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+  color: #ffffff !important;
+  font-size: 0.92rem !important;
+  font-weight: 900 !important;
+  padding: 10px 20px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 2.5px rgba(255, 255, 255, 0.95) !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  transform: rotate(-6deg);
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  white-space: nowrap !important;
 }
 
 .unavailable-modal-overlay-block {
