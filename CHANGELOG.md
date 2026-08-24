@@ -6,6 +6,21 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.1 (Payment Modal, Revert Balance & Catalog Stock Availability)
+*   **Release Date:** August 25, 2026
+*   **Key Changes:**
+    *   **Interactive Payment Modal:** Clicking any remaining balance badge (`⚠️ Bal: ₱...`) on Home and Dashboard opens a dedicated Payment Modal with two streamlined choices:
+        *   `✅ Fully Paid`: Instantly clears remaining balance to ₱0 and sets status to "Fully Paid".
+        *   `💸 Custom Amount`: Allows typing partial payments to subtract from the remaining balance with live remaining balance preview.
+    *   **Revert Fully Paid Status:** Clicking the `✅ Fully Paid` badge prompts an English confirmation dialog to safely revert to unpaid status and restore the previous balance.
+    *   **Lalamove Delivery Fee Payer English Clarity:** Updated all fee-payer badges, dropdown menus, and confirmation dialogs to 100% English (`💳 Sender Pays Lalamove`, `🤝 Recipient Pays Lalamove`, `⚠️ Lalamove: Payer Pending`).
+    *   **Catalog Stock Availability (Sold Out / Not Available):** Added stock availability management to the catalog:
+        *   Add/Edit forms now include a clean toggle (`[✅ Available]` vs `[🚫 Not Available]`).
+        *   Catalog cards and details modal feature 1-click toggles (`🚫 Mark Sold` / `✅ Mark Available`).
+        *   Out-of-stock items feature a bold, glowing red center blocking stamp overlay (`🚫 NOT AVAILABLE / CURRENTLY OUT OF STOCK`) and warning alert banners.
+
+---
+
 ### 🏷️ Solyminx App v1.2.0 (Theme Switcher & Clean Session Logs)
 *   **Release Date:** August 20, 2026
 *   **Key Changes:**

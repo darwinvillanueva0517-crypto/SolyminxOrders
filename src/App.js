@@ -13,6 +13,13 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.1 (Payment Modal, Revert Balance & Catalog Stock Availability) - August 25, 2026
+ * ----------------------------------------------------------------------------
+ * - 💳 [NEW] Interactive Payment Modal: Clicking the balance badge (⚠️ Bal: ₱...) opens a modal with 2 choices: "Fully Paid" or "Custom Amount" (partial payment deduction with live preview).
+ * - 🔄 [NEW] Revert Fully Paid Status: Clicking the ✅ Fully Paid badge prompts a confirmation dialog to safely revert to unpaid status and restore the previous remaining balance.
+ * - 🛵 [UPDATE] Lalamove Fee Payer English Clarity: Clarified all badge labels, popup menus, and confirmation dialogs to clear English (💳 Sender Pays Lalamove, 🤝 Recipient Pays Lalamove, ⚠️ Lalamove: Payer Pending).
+ * - 🚫 [NEW] Catalog Stock Availability: Added 1-click availability toggles (🚫 Mark Sold / ✅ Mark Available), Add/Edit form toggles, and bold red blocking center stamp overlays for out-of-stock bouquets.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.0 (Theme Switcher & Clean Session Logs) - August 20, 2026
  * ----------------------------------------------------------------------------
  * - 🌸 [DEFAULT] Noob Theme by Shaina: Original smooth pastel theme set as default.
@@ -1081,22 +1088,42 @@ THANK YOU FOR YOUR ORDER!
 
                   {order.deliveryMethod === 'Lalamove' && order.status !== 'Completed' && (
                     <div className="classic-field">
-                      <span className="classic-label">Fee Payer:</span>
+                      <span className="classic-label">🛵 Lalamove Payer:</span>
                       <div className="delivery-payer-inline classic-level" onClick={e => e.stopPropagation()}>
                         <div className="dp-buttons">
                           <button
                             className={`dp-btn ${order.deliveryPayer === 'Paid by Sender' ? 'active sender' : ''}`}
-                            onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender' })}
+                            onClick={() => {
+                              const next = order.deliveryPayer === 'Paid by Sender' ? '' : 'Paid by Sender';
+                              const label = next === 'Paid by Sender' ? 'Paid by Sender (Sender Pays)' : 'Pending (Unassigned)';
+                              triggerConfirm({
+                                title: '🛵 Lalamove Fee Payer',
+                                message: `Set Lalamove delivery fee payer to: ${label}?`,
+                                type: 'primary',
+                                confirmText: 'Confirm',
+                                onConfirm: () => updateOrder(order.id, { deliveryPayer: next })
+                              });
+                            }}
                           >
-                            💳 Sender
+                            💳 Sender Pays
                           </button>
                           <button
                             className={`dp-btn ${order.deliveryPayer === 'Paid by Recipient' ? 'active recipient' : ''}`}
-                            onClick={() => updateOrder(order.id, { deliveryPayer: order.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient' })}
+                            onClick={() => {
+                              const next = order.deliveryPayer === 'Paid by Recipient' ? '' : 'Paid by Recipient';
+                              const label = next === 'Paid by Recipient' ? 'Paid by Recipient (Recipient Pays)' : 'Pending (Unassigned)';
+                              triggerConfirm({
+                                title: '🛵 Lalamove Fee Payer',
+                                message: `Set Lalamove delivery fee payer to: ${label}?`,
+                                type: 'primary',
+                                confirmText: 'Confirm',
+                                onConfirm: () => updateOrder(order.id, { deliveryPayer: next })
+                              });
+                            }}
                           >
-                            🤝 Recipient
+                            🤝 Recipient Pays
                           </button>
-                          {!order.deliveryPayer && <span className="dp-pending">⏳ Pending</span>}
+                          {!order.deliveryPayer && <span className="dp-pending">⚠️ Payer Not Set</span>}
                         </div>
                       </div>
                     </div>
@@ -1396,7 +1423,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1521,7 +1548,7 @@ function App() {
     if (user && isAuthorized) {
       const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       if (isLocalhost) {
-        setShowOnboardingModal(true);
+        // setShowOnboardingModal(true); // [COMMENTED OUT] - disabled for local testing
       } else {
         const savedDeviceUsername = localStorage.getItem('solyminx_device_username');
         if (!savedDeviceUsername) {
@@ -1748,6 +1775,8 @@ function App() {
   const triggerConfirm = (config) => {
     setConfirmConfig(config);
   };
+  const [paymentModal, setPaymentModal] = useState(null);
+  const openPaymentModal = (order) => setPaymentModal(order);
   const [viewPreference, setViewPreference] = useState(() => localStorage.getItem('viewPreference') || 'classic');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'normal');
@@ -2456,6 +2485,7 @@ function App() {
             setActiveTab={setActiveTab}
             setEditingOrder={setEditingOrder}
             triggerConfirm={triggerConfirm}
+            openPaymentModal={openPaymentModal}
             viewPreference={viewPreference}
             setFullscreenImage={setFullscreenImage}
             setReschedulingOrder={setReschedulingOrder}
@@ -2474,6 +2504,7 @@ function App() {
             setActiveTab={setActiveTab}
             setEditingOrder={setEditingOrder}
             triggerConfirm={triggerConfirm}
+            openPaymentModal={openPaymentModal}
             viewPreference={viewPreference}
             setFullscreenImage={setFullscreenImage}
             setReschedulingOrder={setReschedulingOrder}
@@ -2595,6 +2626,13 @@ function App() {
         onClose={() => setConfirmConfig(null)}
       />
 
+      <PaymentModal
+        order={paymentModal}
+        onClose={() => setPaymentModal(null)}
+        updateOrder={updateOrder}
+        triggerToast={triggerToast}
+      />
+
       {/* Toast Notification */}
       {globalUploadProgress !== null && (
         <div className="global-upload-bar">
@@ -2672,7 +2710,7 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {} }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
   const [timelineFilter, setTimelineFilter] = useState('All');
@@ -3124,17 +3162,17 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                                   e.stopPropagation();
                                   setActiveFeePayerMenu(activeFeePayerMenu === o.id ? null : o.id);
                                 }}
-                                title="Click to choose Delivery Fee Payer"
+                                title="Click to choose who pays for Lalamove delivery"
                                 style={{ cursor: 'pointer' }}
                               >
-                                {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender' : o.deliveryPayer === 'Paid by Recipient' ? '🤝 Recipient' : '⏳ Fee Pending'}
+                                {o.deliveryPayer === 'Paid by Sender' ? '💳 Sender Pays Lalamove' : o.deliveryPayer === 'Paid by Recipient' ? '🤝 Recipient Pays Lalamove' : '⚠️ Lalamove: Payer Pending'}
                               </span>
 
                               {activeFeePayerMenu === o.id && (
                                 <div
                                   className="status-menu-popup fade-in"
                                   style={{
-                                    width: '170px',
+                                    width: '210px',
                                     right: 0,
                                     left: 'auto',
                                     bottom: '100%',
@@ -3148,12 +3186,12 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                                   onClick={e => e.stopPropagation()}
                                 >
                                   <div style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--text-muted)', marginBottom: '4px', paddingLeft: '4px', textTransform: 'uppercase' }}>
-                                    Fee Payer Status
+                                    🛵 Lalamove Fee Payer
                                   </div>
                                   {[
-                                    { id: 'Paid by Sender', label: '💳 Sender', class: 'sender' },
-                                    { id: 'Paid by Recipient', label: '🤝 Recipient', class: 'recipient' },
-                                    { id: '', label: '⏳ Fee Pending', class: 'pending' }
+                                    { id: 'Paid by Sender', label: '💳 Paid by Sender', class: 'sender' },
+                                    { id: 'Paid by Recipient', label: '🤝 Paid by Recipient', class: 'recipient' },
+                                    { id: '', label: '⚠️ Payer Pending (TBD)', class: 'pending' }
                                   ].map((opt) => (
                                     <button
                                       key={opt.id}
@@ -3174,7 +3212,14 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                                       }}
                                       onClick={() => {
                                         setActiveFeePayerMenu(null);
-                                        updateOrder(o.id, { deliveryPayer: opt.id });
+                                        const label = opt.id === 'Paid by Sender' ? 'Paid by Sender' : opt.id === 'Paid by Recipient' ? 'Paid by Recipient' : 'Pending (Unassigned)';
+                                        triggerConfirm({
+                                          title: '🛵 Lalamove Fee Payer',
+                                          message: `Set Lalamove delivery fee payer for ${o.customer} to: ${label}?`,
+                                          type: 'primary',
+                                          confirmText: 'Confirm',
+                                          onConfirm: () => updateOrder(o.id, { deliveryPayer: opt.id })
+                                        });
                                       }}
                                     >
                                       {opt.label}
@@ -3187,32 +3232,45 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                           )}
 
                           {o.balance > 0 ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span className="timeline-badge-pill balance">⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}</span>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (triggerConfirm) {
-                                    triggerConfirm({
-                                      title: 'Mark as Fully Paid?',
-                                      message: `Customer ${o.customer} has paid their remaining balance of ₱${(parseFloat(o.balance) || 0).toFixed(0)}?`,
-                                      type: 'success',
-                                      confirmText: 'Yes, Fully Paid',
-                                      onConfirm: () => updateOrder(o.id, { balance: 0, payment: 'Fully Paid', previousBalance: o.balance, previousPayment: o.payment })
-                                    });
-                                  } else {
-                                    if (window.confirm(`Mark ${o.customer}'s remaining balance as fully paid?`)) {
-                                      updateOrder(o.id, { balance: 0, payment: 'Fully Paid', previousBalance: o.balance, previousPayment: o.payment });
-                                    }
-                                  }
-                                }}
-                                style={{ background: '#22c55e', color: 'white', border: 'none', padding: '4px 8px', borderRadius: '8px', fontSize: '0.7rem', fontWeight: '700', cursor: 'pointer', boxShadow: '0 2px 5px rgba(34,197,94,0.3)', display: 'flex', alignItems: 'center', gap: '4px' }}
-                              >
-                                💸 Paid
-                              </button>
-                            </div>
+                            <span
+                              className="timeline-badge-pill balance"
+                              style={{ cursor: 'pointer' }}
+                              title="Click to record payment"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openPaymentModal(o);
+                              }}
+                            >
+                              ⚠️ Bal: ₱{(parseFloat(o.balance) || 0).toFixed(0)}
+                            </span>
                           ) : (
-                            <span className="timeline-badge-pill paid">✅ Paid</span>
+                            <span
+                              className="timeline-badge-pill paid"
+                              style={{ cursor: 'pointer' }}
+                              title="Click to revert / restore balance if not fully paid"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const prevBal = parseFloat(o.previousBalance) > 0
+                                  ? parseFloat(o.previousBalance)
+                                  : (parseFloat(o.total) || 0);
+                                triggerConfirm({
+                                  title: 'Revert Fully Paid Status?',
+                                  message: `Mark ${o.customer} as unpaid and restore their remaining balance of ₱${prevBal.toFixed(0)}?`,
+                                  type: 'danger',
+                                  confirmText: 'Yes, Revert Balance',
+                                  onConfirm: () => {
+                                    updateOrder(o.id, {
+                                      balance: prevBal,
+                                      payment: o.previousPayment && o.previousPayment !== 'Fully Paid' ? o.previousPayment : 'Downpayment',
+                                      previousBalance: 0
+                                    });
+                                    triggerToast(`↩️ Balance restored: ₱${prevBal.toFixed(0)} for ${o.customer}`);
+                                  }
+                                });
+                              }}
+                            >
+                              ✅ Fully Paid
+                            </span>
                           )}
                         </div>
                       </div>
@@ -3752,7 +3810,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
 }
 
 // --- Dashboard Section ---
-function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {}, unavailableDates = {} }) {
+function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {}, unavailableDates = {} }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
@@ -3933,33 +3991,48 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                             )}
                           </div>
                           {order.payment === 'Fully Paid' ? (
-                            <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>✅ Fully Paid</span>
+                            <span
+                              className="payment-badge-mini paid-mini"
+                              style={{ padding: '2px 8px', fontSize: '0.65rem', cursor: 'pointer' }}
+                              title="Click to revert / restore balance if not fully paid"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const prevBal = parseFloat(order.previousBalance) > 0
+                                  ? parseFloat(order.previousBalance)
+                                  : (parseFloat(order.total) || 0);
+                                triggerConfirm({
+                                  title: 'Revert Fully Paid Status?',
+                                  message: `Mark ${order.customer} as unpaid and restore their remaining balance of ₱${prevBal.toFixed(0)}?`,
+                                  type: 'danger',
+                                  confirmText: 'Yes, Revert Balance',
+                                  onConfirm: () => {
+                                    updateOrder(order.id, {
+                                      balance: prevBal,
+                                      payment: order.previousPayment && order.previousPayment !== 'Fully Paid' ? order.previousPayment : 'Downpayment',
+                                      previousBalance: 0
+                                    });
+                                    triggerToast(`↩️ Balance restored: ₱${prevBal.toFixed(0)} for ${order.customer}`);
+                                  }
+                                });
+                              }}
+                            >
+                              ✅ Fully Paid
+                            </span>
                           ) : (
                             <div className="payment-badges-group" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                               <span className="payment-badge-mini paid-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>💰 Paid: ₱{((parseFloat(order.total) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
-                              <span className="payment-badge-mini balance-mini" style={{ padding: '2px 8px', fontSize: '0.65rem' }}>⚠️ Bal: ₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
                               {order.balance > 0 && (
-                                <button
+                                <span
+                                  className="payment-badge-mini balance-mini"
+                                  style={{ padding: '2px 8px', fontSize: '0.65rem', cursor: 'pointer' }}
+                                  title="Click to record payment"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if (triggerConfirm) {
-                                      triggerConfirm({
-                                        title: 'Mark as Fully Paid?',
-                                        message: `Customer ${order.customer} has paid their remaining balance of ₱${(parseFloat(order.balance) || 0).toFixed(2)}?`,
-                                        type: 'success',
-                                        confirmText: 'Yes, Fully Paid',
-                                        onConfirm: () => updateOrder(order.id, { balance: 0, payment: 'Fully Paid', previousBalance: order.balance, previousPayment: order.payment })
-                                      });
-                                    } else {
-                                      if (window.confirm(`Mark ${order.customer}'s remaining balance as fully paid?`)) {
-                                        updateOrder(order.id, { balance: 0, payment: 'Fully Paid', previousBalance: order.balance, previousPayment: order.payment });
-                                      }
-                                    }
+                                    openPaymentModal(order);
                                   }}
-                                  style={{ background: '#22c55e', color: 'white', border: 'none', padding: '2px 8px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: '700', cursor: 'pointer', boxShadow: '0 2px 5px rgba(34,197,94,0.3)' }}
                                 >
-                                  💸 Paid
-                                </button>
+                                  ⚠️ Bal: ₱{(parseFloat(order.balance) || 0).toFixed(2)}
+                                </span>
                               )}
                             </div>
                           )}
@@ -3996,12 +4069,19 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                           onClick={(e) => {
                             e.stopPropagation();
                             const next = !order.deliveryPayer ? 'Paid by Sender' : order.deliveryPayer === 'Paid by Sender' ? 'Paid by Recipient' : '';
-                            updateOrder(order.id, { deliveryPayer: next });
+                            const label = next === 'Paid by Sender' ? 'Paid by Sender' : next === 'Paid by Recipient' ? 'Paid by Recipient' : 'Pending (Unassigned)';
+                            triggerConfirm({
+                              title: '🛵 Lalamove Fee Payer',
+                              message: `Set Lalamove delivery fee payer for ${order.customer} to: ${label}?`,
+                              type: 'primary',
+                              confirmText: 'Confirm',
+                              onConfirm: () => updateOrder(order.id, { deliveryPayer: next })
+                            });
                           }}
                           style={{ cursor: 'pointer' }}
-                          title="Click to change Delivery Fee Payer"
+                          title="Click to change Lalamove delivery fee payer"
                         >
-                          {order.deliveryPayer === 'Paid by Sender' ? '💳 Fee: Sender' : order.deliveryPayer === 'Paid by Recipient' ? '🤝 Fee: Recipient' : '🛵 Fee: Pending'}
+                          {order.deliveryPayer === 'Paid by Sender' ? '🛵 Lalamove: Sender' : order.deliveryPayer === 'Paid by Recipient' ? '🛵 Lalamove: Recipient' : '⚠️ Lalamove: Payer Pending'}
                         </span>
                       )}
                       <span className="detail-chip price">₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
@@ -6998,6 +7078,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [salePrice, setSalePrice] = useState('');
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
+  const [isAvailable, setIsAvailable] = useState(true);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [existingImage, setExistingImage] = useState(null);
@@ -7029,6 +7110,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setSalePrice('');
     setMainFlowers('');
     setFillers('');
+    setIsAvailable(true);
     setImageFile(null);
     setImagePreview(null);
     setExistingImage(null);
@@ -7049,10 +7131,27 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setSalePrice(b.salePrice || '');
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
+    setIsAvailable(b.isAvailable !== false);
     setExistingImage(b.image);
     setImageFile(null);
     setImagePreview(null);
     setIsEditModalOpen(true);
+  };
+
+  const handleToggleAvailability = async (bouquet, e) => {
+    if (e) e.stopPropagation();
+    const currentAvailable = bouquet.isAvailable !== false;
+    const nextAvailable = !currentAvailable;
+    try {
+      await updateDoc(doc(db, "bouquets", bouquet.id), { isAvailable: nextAvailable });
+      if (selectedCatalogBouquet && selectedCatalogBouquet.id === bouquet.id) {
+        setSelectedCatalogBouquet(prev => ({ ...prev, isAvailable: nextAvailable }));
+      }
+      triggerToast(nextAvailable ? `"${bouquet.name}" marked as Available! ✅` : `"${bouquet.name}" marked as Not Available (Sold Out)! 🚫`);
+    } catch (err) {
+      console.error(err);
+      triggerToast("Error updating availability status.");
+    }
   };
 
   const handleDelete = async (id) => {
@@ -7108,6 +7207,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         salePrice,
         mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
         fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
+        isAvailable,
         image: finalImageUrl,
       };
 
@@ -7166,7 +7266,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     <div className="fade-in settings-container-premium catalog-wide">
       <div className="settings-main-header-premium">
         <h1>Brochure Catalog</h1>
-        <p>Manage the flowers displayed in your brochure.</p>
+        <p>Manage the flowers and stock availability displayed in your brochure.</p>
       </div>
 
       {/* ===== ADD NEW FLOWER (inline, always visible) ===== */}
@@ -7190,16 +7290,53 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             <input type="text" value={salePrice} onChange={e => handlePriceInput(e.target.value, setSalePrice)} placeholder="₱400" />
           </div>
           <div className="input-group">
-            <label>Sale Price (Optional)</label>
-            <input type="text" value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="e.g. ₱400" />
-          </div>
-          <div className="input-group">
             <label>Main Flowers (comma separated)</label>
             <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
           </div>
           <div className="input-group">
             <label>Fillers (comma separated)</label>
             <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+          </div>
+          <div className="input-group">
+            <label>Stock / Availability Status</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setIsAvailable(true)}
+                style={{
+                  flex: 1,
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: isAvailable ? '2px solid #10b981' : '1.5px solid #cbd5e1',
+                  background: isAvailable ? 'linear-gradient(135deg, #dcfce7, #bbf7d0)' : 'transparent',
+                  color: isAvailable ? '#166534' : 'var(--text-muted)',
+                  fontWeight: isAvailable ? '800' : '600',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                ✅ Available
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAvailable(false)}
+                style={{
+                  flex: 1,
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: !isAvailable ? '2px solid #ef4444' : '1.5px solid #cbd5e1',
+                  background: !isAvailable ? 'linear-gradient(135deg, #fee2e2, #fecaca)' : 'transparent',
+                  color: !isAvailable ? '#991b1b' : 'var(--text-muted)',
+                  fontWeight: !isAvailable ? '800' : '600',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                🚫 Not Available
+              </button>
+            </div>
           </div>
           <div className="input-group" style={{ gridColumn: '1 / -1' }}>
             <label>Upload Image</label>
@@ -7257,6 +7394,47 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
               <div className="input-group">
                 <label>Fillers (comma separated)</label>
                 <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+              </div>
+              <div className="input-group">
+                <label>Stock / Availability Status</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsAvailable(true)}
+                    style={{
+                      flex: 1,
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      border: isAvailable ? '2px solid #10b981' : '1.5px solid #cbd5e1',
+                      background: isAvailable ? 'linear-gradient(135deg, #dcfce7, #bbf7d0)' : 'transparent',
+                      color: isAvailable ? '#166534' : 'var(--text-muted)',
+                      fontWeight: isAvailable ? '800' : '600',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    ✅ Available
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsAvailable(false)}
+                    style={{
+                      flex: 1,
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      border: !isAvailable ? '2px solid #ef4444' : '1.5px solid #cbd5e1',
+                      background: !isAvailable ? 'linear-gradient(135deg, #fee2e2, #fecaca)' : 'transparent',
+                      color: !isAvailable ? '#991b1b' : 'var(--text-muted)',
+                      fontWeight: !isAvailable ? '800' : '600',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    🚫 Not Available
+                  </button>
+                </div>
               </div>
               <div className="input-group" style={{ gridColumn: '1 / -1' }}>
                 <label>Upload Image (Leave blank to keep existing)</label>
@@ -7328,11 +7506,12 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 const normBouquetName = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
                 const bestSellerData = topBouquets.find(tb => tb.name === normBouquetName);
                 const isBestSeller = !!bestSellerData;
+                const isItemAvailable = b.isAvailable !== false;
 
                 return (
                   <div
                     key={b.id}
-                    className={`catalog-brochure-card ${editingId === b.id ? 'editing' : ''}`}
+                    className={`catalog-brochure-card ${editingId === b.id ? 'editing' : ''} ${!isItemAvailable ? 'is-not-available' : ''}`}
                     draggable
                     onDragStart={(e) => {
                       const origIndex = bouquets.findIndex(orig => orig.id === b.id);
@@ -7361,12 +7540,20 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       {isBestSeller && (
                         <div className="catalog-brochure-badge-bestseller">🔥 Best Seller ({bestSellerData.count})</div>
                       )}
+                      {!isItemAvailable && (
+                        <div className="catalog-card-blocking-overlay">
+                          <div className="catalog-card-blocking-banner">
+                            🚫 NOT AVAILABLE
+                          </div>
+                        </div>
+                      )}
                       <img
                         src={b.image}
                         alt={b.name}
+                        style={{ filter: !isItemAvailable ? 'grayscale(45%) brightness(0.72)' : 'none' }}
                         onError={e => { e.target.style.background = '#f8f0f3'; e.target.src = ''; }}
                       />
-                      <div className="catalog-brochure-badge-price">
+                      <div className="catalog-brochure-badge-price" style={{ background: !isItemAvailable ? '#64748b' : undefined }}>
                         {b.salePrice ? (
                           <>
                             <span style={{ textDecoration: 'line-through', fontSize: '0.8rem', color: '#a0a0a0', marginRight: '6px' }}>{b.price}</span>
@@ -7381,7 +7568,22 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                     {/* Card Body */}
                     <div className="catalog-brochure-card-body">
                       <div>
-                        <h4 className="catalog-brochure-name">{b.name} {b._computedNumber}</h4>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                          <h4 className="catalog-brochure-name">{b.name} {b._computedNumber}</h4>
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: '800',
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              background: isItemAvailable ? '#dcfce7' : '#fee2e2',
+                              color: isItemAvailable ? '#166534' : '#991b1b',
+                              border: isItemAvailable ? '1px solid #86efac' : '1px solid #fca5a5'
+                            }}
+                          >
+                            {isItemAvailable ? 'Available' : 'Sold Out'}
+                          </span>
+                        </div>
                         <div className="catalog-brochure-divider" />
                       </div>
 
@@ -7416,6 +7618,13 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       {/* Action buttons */}
                       <div className="catalog-brochure-actions" onClick={e => e.stopPropagation()}>
                         <button
+                          className={`availability-toggle-btn ${!isItemAvailable ? 'is-sold' : 'is-avail'}`}
+                          onClick={(e) => handleToggleAvailability(b, e)}
+                          title={isItemAvailable ? "Click to mark as Not Available" : "Click to mark as Available"}
+                        >
+                          {isItemAvailable ? '🚫 Mark Sold' : '✅ Mark Available'}
+                        </button>
+                        <button
                           className={`edit-btn ${editingId === b.id ? 'active' : ''}`}
                           onClick={() => handleEdit(b)}
                         >
@@ -7448,15 +7657,71 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             style={{ background: '#fff', borderRadius: '24px', width: '100%', maxWidth: '680px', maxHeight: '90vh', overflow: 'auto', boxShadow: '0 30px 80px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column' }}
           >
             {/* Modal image */}
-            <div style={{ position: 'relative' }}>
-              <img src={selectedCatalogBouquet.image} alt={selectedCatalogBouquet.name} style={{ width: '100%', height: '280px', objectFit: 'cover', borderRadius: '24px 24px 0 0', display: 'block' }} />
-              <button onClick={() => setSelectedCatalogBouquet(null)} style={{ position: 'absolute', top: '14px', right: '14px', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '50%', width: '34px', height: '34px', fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
-              <div style={{ position: 'absolute', bottom: '14px', right: '14px', background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))', color: '#fff', borderRadius: '20px', padding: '6px 16px', fontWeight: '700', fontSize: '1rem', boxShadow: '0 2px 10px rgba(255,107,139,0.4)' }}>{selectedCatalogBouquet.price}</div>
+            <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '24px 24px 0 0' }}>
+              <img
+                src={selectedCatalogBouquet.image}
+                alt={selectedCatalogBouquet.name}
+                style={{
+                  width: '100%',
+                  height: '300px',
+                  objectFit: 'cover',
+                  display: 'block',
+                  filter: selectedCatalogBouquet.isAvailable === false ? 'grayscale(50%) brightness(0.7)' : 'none',
+                  transition: 'filter 0.3s ease'
+                }}
+              />
+              <button onClick={() => setSelectedCatalogBouquet(null)} style={{ position: 'absolute', top: '14px', right: '14px', background: 'rgba(0,0,0,0.65)', color: '#fff', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>✕</button>
+              
+              {/* Bold Blocking Center Overlay */}
+              {selectedCatalogBouquet.isAvailable === false && (
+                <div className="unavailable-modal-overlay-block">
+                  <div className="unavailable-stamp-badge">
+                    <span className="stamp-icon">🚫</span>
+                    <div className="stamp-text">
+                      <div className="stamp-main">NOT AVAILABLE</div>
+                      <div className="stamp-sub">CURRENTLY OUT OF STOCK</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div style={{ position: 'absolute', bottom: '14px', right: '14px', background: selectedCatalogBouquet.isAvailable === false ? '#64748b' : 'linear-gradient(135deg, var(--primary), var(--primary-dark))', color: '#fff', borderRadius: '20px', padding: '6px 16px', fontWeight: '700', fontSize: '1rem', boxShadow: '0 2px 10px rgba(0,0,0,0.3)', zIndex: 5 }}>
+                {selectedCatalogBouquet.price}
+              </div>
             </div>
             {/* Modal body */}
             <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              
+              {/* Prominent Out of Stock Warning Banner */}
+              {selectedCatalogBouquet.isAvailable === false && (
+                <div className="unavailable-warning-alert">
+                  <span style={{ fontSize: '1.3rem' }}>⚠️</span>
+                  <div>
+                    <div style={{ fontWeight: '800', fontSize: '0.92rem', color: '#991b1b' }}>Currently Out of Stock</div>
+                    <div style={{ fontSize: '0.78rem', color: '#b91c1c', marginTop: '2px' }}>This flower arrangement is marked as not available in your brochure catalog.</div>
+                  </div>
+                </div>
+              )}
+
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0, background: 'rgba(192, 84, 106, 0.08)', borderRadius: '20px', padding: '6px 16px', display: 'inline-block' }}>{selectedCatalogBouquet.name} {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}</h2>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0, background: 'rgba(192, 84, 106, 0.08)', borderRadius: '20px', padding: '6px 16px', display: 'inline-block' }}>
+                    {selectedCatalogBouquet.name} {selectedCatalogBouquet._computedNumber || selectedCatalogBouquet.number}
+                  </h2>
+                  <span
+                    style={{
+                      fontSize: '0.8rem',
+                      fontWeight: '800',
+                      padding: '4px 12px',
+                      borderRadius: '12px',
+                      background: selectedCatalogBouquet.isAvailable !== false ? 'linear-gradient(135deg, #dcfce7, #bbf7d0)' : 'linear-gradient(135deg, #fee2e2, #fecaca)',
+                      color: selectedCatalogBouquet.isAvailable !== false ? '#166534' : '#991b1b',
+                      border: selectedCatalogBouquet.isAvailable !== false ? '1.5px solid #86efac' : '1.5px solid #f87171'
+                    }}
+                  >
+                    {selectedCatalogBouquet.isAvailable !== false ? '✅ Available' : '🚫 Not Available (Sold Out)'}
+                  </span>
+                </div>
                 <div style={{ height: '3px', width: '40px', background: 'linear-gradient(90deg, var(--primary), var(--primary-light))', borderRadius: '4px', marginTop: '8px' }} />
               </div>
               {selectedCatalogBouquet.mainFlowers?.length > 0 && (
@@ -7475,19 +7740,45 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                   </div>
                 </div>
               )}
-              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+              
+              {/* Modal Actions: Toggle Availability + Edit + Delete */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
                 <button
-                  onClick={() => { setSelectedCatalogBouquet(null); handleEdit(selectedCatalogBouquet); }}
-                  style={{ flex: 1, padding: '12px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
+                  onClick={(e) => handleToggleAvailability(selectedCatalogBouquet, e)}
+                  style={{
+                    width: '100%',
+                    padding: '13px',
+                    background: selectedCatalogBouquet.isAvailable === false ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #fee2e2, #fecaca)',
+                    color: selectedCatalogBouquet.isAvailable === false ? '#ffffff' : '#991b1b',
+                    border: selectedCatalogBouquet.isAvailable === false ? 'none' : '1.5px solid #f87171',
+                    borderRadius: '12px',
+                    fontWeight: '800',
+                    fontSize: '0.95rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    boxShadow: selectedCatalogBouquet.isAvailable === false ? '0 4px 12px rgba(16,185,129,0.3)' : 'none',
+                    transition: 'all 0.2s ease'
+                  }}
                 >
-                  ✏️ Edit This Flower
+                  {selectedCatalogBouquet.isAvailable === false ? '✅ Mark as Available' : '🚫 Mark as Not Available / Sold Out'}
                 </button>
-                <button
-                  onClick={() => { handleDelete(selectedCatalogBouquet.id); setSelectedCatalogBouquet(null); }}
-                  style={{ flex: 1, padding: '12px', background: '#fff5f5', color: '#ef4444', border: '1.5px solid #fecaca', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
-                >
-                  🗑 Delete
-                </button>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    onClick={() => { setSelectedCatalogBouquet(null); handleEdit(selectedCatalogBouquet); }}
+                    style={{ flex: 1, padding: '12px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
+                  >
+                    ✏️ Edit This Flower
+                  </button>
+                  <button
+                    onClick={() => { handleDelete(selectedCatalogBouquet.id); setSelectedCatalogBouquet(null); }}
+                    style={{ flex: 1, padding: '12px', background: '#fff5f5', color: '#ef4444', border: '1.5px solid #fecaca', borderRadius: '12px', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}
+                  >
+                    🗑 Delete
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -8038,6 +8329,113 @@ function UserProfileOnboardingModal({ user, onClose, sessionDocIdRef }) {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+}
+
+function PaymentModal({ order, onClose, updateOrder, triggerToast }) {
+  const [mode, setMode] = useState(null); // null | 'custom'
+  const [customAmount, setCustomAmount] = useState('');
+  const balance = parseFloat(order?.balance) || 0;
+
+  if (!order) return null;
+
+  const handleFullyPaid = () => {
+    updateOrder(order.id, {
+      balance: 0,
+      payment: 'Fully Paid',
+      previousBalance: order.balance,
+      previousPayment: order.payment
+    });
+    triggerToast('✅ Marked as Fully Paid!');
+    onClose();
+  };
+
+  const handleCustomPay = () => {
+    const amount = parseFloat(customAmount);
+    if (!amount || amount <= 0) { triggerToast('⚠️ Enter a valid amount.'); return; }
+    if (amount > balance) { triggerToast('⚠️ Amount exceeds remaining balance!'); return; }
+    const newBalance = parseFloat((balance - amount).toFixed(2));
+    const isNowFullyPaid = newBalance === 0;
+    updateOrder(order.id, {
+      balance: newBalance,
+      payment: isNowFullyPaid ? 'Fully Paid' : order.payment,
+      previousBalance: order.balance,
+      previousPayment: order.payment
+    });
+    triggerToast(isNowFullyPaid ? '✅ Fully Paid!' : `💸 Payment of ₱${amount.toFixed(2)} recorded! Remaining: ₱${newBalance.toFixed(2)}`);
+    onClose();
+  };
+
+  return (
+    <div className="confirm-modal-overlay fade-in" onClick={onClose}>
+      <div className="payment-modal-content slide-up" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="payment-modal-header">
+          <div className="payment-modal-icon">💳</div>
+          <div>
+            <h3 className="payment-modal-title">Record Payment</h3>
+            <p className="payment-modal-subtitle">{order.customer}</p>
+          </div>
+          <button className="payment-modal-close" onClick={onClose}>×</button>
+        </div>
+
+        {/* Balance info */}
+        <div className="payment-modal-balance-row">
+          <span className="payment-modal-balance-label">Remaining Balance</span>
+          <span className="payment-modal-balance-amount">₱{balance.toFixed(2)}</span>
+        </div>
+
+        {/* Mode selection */}
+        {mode === null && (
+          <div className="payment-modal-choices">
+            <button className="payment-choice-btn fully-paid" onClick={handleFullyPaid}>
+              <span className="choice-icon">✅</span>
+              <div>
+                <div className="choice-label">Fully Paid</div>
+                <div className="choice-sub">Mark entire balance of ₱{balance.toFixed(2)} as paid</div>
+              </div>
+            </button>
+            <button className="payment-choice-btn custom" onClick={() => setMode('custom')}>
+              <span className="choice-icon">💸</span>
+              <div>
+                <div className="choice-label">Custom Amount</div>
+                <div className="choice-sub">Enter partial payment to deduct from balance</div>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* Custom amount input */}
+        {mode === 'custom' && (
+          <div className="payment-modal-custom">
+            <button className="payment-back-btn" onClick={() => { setMode(null); setCustomAmount(''); }}>‹ Back</button>
+            <label className="payment-custom-label">Amount Paid (₱)</label>
+            <input
+              className="payment-custom-input"
+              type="number"
+              min="1"
+              max={balance}
+              placeholder={`Max ₱${balance.toFixed(2)}`}
+              value={customAmount}
+              onChange={e => setCustomAmount(e.target.value)}
+              autoFocus
+            />
+            {customAmount && parseFloat(customAmount) > 0 && parseFloat(customAmount) <= balance && (
+              <div className="payment-custom-preview">
+                New balance after payment: <strong>₱{(balance - parseFloat(customAmount)).toFixed(2)}</strong>
+              </div>
+            )}
+            <button
+              className="payment-custom-confirm"
+              onClick={handleCustomPay}
+              disabled={!customAmount || parseFloat(customAmount) <= 0}
+            >
+              💸 Confirm Payment
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
