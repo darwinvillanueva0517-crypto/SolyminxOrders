@@ -13,6 +13,12 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.2 (Catalog Maintenance Mode & Live Status Switch) - September 1, 2026
+ * ----------------------------------------------------------------------------
+ * - 🎛️ [NEW] Catalog Maintenance Toggle: Added a Live / Down status toggle banner in the Brochure Catalog tab with confirmation modal and live status indicator.
+ * - ⚙️ [NEW] Notice Settings & Presets: Admins can customize the customer-facing maintenance notice headline and description, or pick from quick presets (Updating Catalog, Restocking, Short Break).
+ * - 🔄 [NEW] Real-Time Multi-Target Sync: Synchronizes maintenance status to Firestore `bouquets/_catalog_status` and `settings/catalog_status` for instantaneous customer reflection without requiring page refresh.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.1 (Payment Modal, Revert Balance & Catalog Stock Availability) - August 25, 2026
  * ----------------------------------------------------------------------------
  * - 💳 [NEW] Interactive Payment Modal: Clicking the balance badge (⚠️ Bal: ₱...) opens a modal with 2 choices: "Fully Paid" or "Custom Amount" (partial payment deduction with live preview).
@@ -7086,10 +7092,40 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [isUploading, setIsUploading] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
 
+  // Catalog Down / Maintenance State
+  const [catalogStatus, setCatalogStatus] = useState({
+    isDown: false,
+    title: "We're Refreshing Our Blooms! 🌸",
+    message: "We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!"
+  });
+  const [downTitleInput, setDownTitleInput] = useState("We're Refreshing Our Blooms! 🌸");
+  const [downMessageInput, setDownMessageInput] = useState("We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!");
+  const [showDownNoticeCustomizer, setShowDownNoticeCustomizer] = useState(false);
+  const [isSavingCatalogStatus, setIsSavingCatalogStatus] = useState(false);
+
+  useEffect(() => {
+    const unsubStatus = onSnapshot(doc(db, "bouquets", "_catalog_status"), (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setCatalogStatus({
+          isDown: !!data.isDown,
+          title: data.title || "We're Refreshing Our Blooms! 🌸",
+          message: data.message || "We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!",
+          updatedAt: data.updatedAt
+        });
+        setDownTitleInput(data.title || "We're Refreshing Our Blooms! 🌸");
+        setDownMessageInput(data.message || "We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!");
+      }
+    });
+    return () => unsubStatus();
+  }, []);
+
   useEffect(() => {
     const q = query(collection(db, "bouquets"));
     const unsub = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const data = snapshot.docs
+        .filter(d => !d.id.startsWith('_') && d.id !== 'catalog_status' && d.data().name)
+        .map(doc => ({ id: doc.id, ...doc.data() }));
       data.sort((a, b) => {
         if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
         if (a.position !== undefined) return -1;
@@ -7136,6 +7172,60 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setImageFile(null);
     setImagePreview(null);
     setIsEditModalOpen(true);
+  };
+
+  const handleToggleCatalogDown = async (shouldBeDown) => {
+    triggerConfirm({
+      title: shouldBeDown ? 'Take Down Flower Catalog?' : 'Bring Flower Catalog Online?',
+      message: shouldBeDown 
+        ? 'The public flower brochure will display a beautiful maintenance screen. Customers won\'t be able to browse bouquets until you turn it back online.'
+        : 'The flower brochure will immediately be live and accessible to all customers.',
+      type: shouldBeDown ? 'danger' : 'primary',
+      onConfirm: async () => {
+        try {
+          setIsSavingCatalogStatus(true);
+          const payload = {
+            isDown: shouldBeDown,
+            title: downTitleInput.trim() || "We're Refreshing Our Blooms! 🌸",
+            message: downMessageInput.trim() || "We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!",
+            updatedAt: new Date().toISOString()
+          };
+          await Promise.all([
+            setDoc(doc(db, "bouquets", "_catalog_status"), payload, { merge: true }),
+            setDoc(doc(db, "settings", "catalog_status"), payload, { merge: true })
+          ]);
+          setCatalogStatus(prev => ({ ...prev, isDown: shouldBeDown }));
+          triggerToast(shouldBeDown ? '🔴 Catalog is now DOWN (Maintenance Mode active)' : '🟢 Catalog is now LIVE and online!');
+        } catch (err) {
+          console.error(err);
+          triggerToast('Error updating catalog status: ' + (err.message || ''));
+        } finally {
+          setIsSavingCatalogStatus(false);
+        }
+      }
+    });
+  };
+
+  const handleSaveDownNotice = async () => {
+    try {
+      setIsSavingCatalogStatus(true);
+      const payload = {
+        title: downTitleInput.trim() || "We're Refreshing Our Blooms! 🌸",
+        message: downMessageInput.trim() || "We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!",
+        updatedAt: new Date().toISOString()
+      };
+      await Promise.all([
+        setDoc(doc(db, "bouquets", "_catalog_status"), payload, { merge: true }),
+        setDoc(doc(db, "settings", "catalog_status"), payload, { merge: true })
+      ]);
+      triggerToast('Maintenance notice message updated!');
+      setShowDownNoticeCustomizer(false);
+    } catch (err) {
+      console.error(err);
+      triggerToast('Error saving maintenance message.');
+    } finally {
+      setIsSavingCatalogStatus(false);
+    }
   };
 
   const handleToggleAvailability = async (bouquet, e) => {
@@ -7268,6 +7358,152 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         <h1>Brochure Catalog</h1>
         <p>Manage the flowers and stock availability displayed in your brochure.</p>
       </div>
+
+      {/* ===== CATALOG LIVE STATUS & MAINTENANCE SWITCH ===== */}
+      <div className={`catalog-status-banner-card ${catalogStatus.isDown ? 'is-down' : 'is-live'}`}>
+        <div className="status-banner-left">
+          <div className="status-indicator-pill">
+            <span className={`status-dot-pulse ${catalogStatus.isDown ? 'dot-down' : 'dot-live'}`} />
+            <span className="status-text-badge">
+              {catalogStatus.isDown ? 'CATALOG IS DOWN (MAINTENANCE)' : 'CATALOG IS LIVE (ONLINE)'}
+            </span>
+          </div>
+          <h2 className="status-banner-title">
+            {catalogStatus.isDown 
+              ? '🌸 Flower Brochure is currently taken down' 
+              : '✨ Flower Brochure is live and accessible to customers'}
+          </h2>
+          <p className="status-banner-desc">
+            {catalogStatus.isDown
+              ? 'Customers visiting the brochure will see your customized maintenance screen with your contact info & social links.'
+              : 'Customers can freely browse all active bouquets and order details.'}
+          </p>
+          {catalogStatus.isDown && (
+            <div className="status-notice-preview">
+              <strong>Active Notice:</strong> "{catalogStatus.title}" — <em>{catalogStatus.message}</em>
+            </div>
+          )}
+        </div>
+
+        <div className="status-banner-right">
+          <div className="status-action-row">
+            <div className="toggle-switch-wrapper">
+              <span className="toggle-label-text">
+                {catalogStatus.isDown ? 'Down Status:' : 'Catalog Status:'}
+              </span>
+              <button
+                type="button"
+                className={`catalog-maintenance-toggle-btn ${catalogStatus.isDown ? 'active-down' : 'active-live'}`}
+                onClick={() => handleToggleCatalogDown(!catalogStatus.isDown)}
+                disabled={isSavingCatalogStatus}
+                title={catalogStatus.isDown ? 'Click to bring catalog online' : 'Click to take catalog down'}
+              >
+                <span className="toggle-slider-knob">
+                  {catalogStatus.isDown ? '🔴' : '🟢'}
+                </span>
+                <span className="toggle-state-text">
+                  {catalogStatus.isDown ? 'DOWN' : 'LIVE'}
+                </span>
+              </button>
+            </div>
+            <button
+              type="button"
+              className="customize-down-notice-btn"
+              onClick={() => setShowDownNoticeCustomizer(!showDownNoticeCustomizer)}
+            >
+              {showDownNoticeCustomizer ? '▲ Close Notice Settings' : '⚙️ Notice Settings'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {showDownNoticeCustomizer && (
+        <div className="card down-notice-customizer-card fade-in">
+          <div className="customizer-header">
+            <h4>⚙️ Customize Maintenance Notice Screen</h4>
+            <p>This message is shown to customers when the catalog is taken down.</p>
+          </div>
+          <div className="quick-presets-row">
+            <span className="presets-label">Quick Presets:</span>
+            <button
+              type="button"
+              className="preset-chip"
+              onClick={() => {
+                setDownTitleInput("We're Refreshing Our Blooms! 🌸");
+                setDownMessageInput("We are currently updating our flower catalog with fresh new arrangements and stock. We'll be back shortly!");
+              }}
+            >
+              🌸 Updating Catalog
+            </button>
+            <button
+              type="button"
+              className="preset-chip"
+              onClick={() => {
+                setDownTitleInput("Restocking Fresh Flowers 🌿");
+                setDownMessageInput("We are currently restocking our freshest stems and arrangements. Please check back soon or message us directly!");
+              }}
+            >
+              🌿 Restocking
+            </button>
+            <button
+              type="button"
+              className="preset-chip"
+              onClick={() => {
+                setDownTitleInput("Taking a Short Break ✨");
+                setDownMessageInput("Our online catalog is briefly paused. For urgent bouquet inquiries, feel free to send us a direct message on Facebook!");
+              }}
+            >
+              ✨ Short Break
+            </button>
+          </div>
+          <div className="form-grid mt-10">
+            <div className="input-group">
+              <label>Notice Headline / Title</label>
+              <input
+                type="text"
+                value={downTitleInput}
+                onChange={(e) => setDownTitleInput(e.target.value)}
+                placeholder="e.g. We're Refreshing Our Blooms! 🌸"
+              />
+            </div>
+            <div className="input-group full-width">
+              <label>Notice Description / Message</label>
+              <textarea
+                rows={3}
+                value={downMessageInput}
+                onChange={(e) => setDownMessageInput(e.target.value)}
+                placeholder="e.g. We are currently updating our flower catalog..."
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid #cbd5e1',
+                  fontFamily: 'inherit',
+                  fontSize: '0.9rem',
+                  resize: 'vertical'
+                }}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowDownNoticeCustomizer(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSaveDownNotice}
+              disabled={isSavingCatalogStatus}
+            >
+              💾 Save Notice Message
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ===== ADD NEW FLOWER (inline, always visible) ===== */}
       <div className="card mt-20">

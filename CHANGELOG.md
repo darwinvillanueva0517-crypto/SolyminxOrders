@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.2 (Catalog Maintenance Mode & Live Status Switch)
+*   **Release Date:** September 1, 2026
+*   **Key Changes:**
+    *   **Catalog Maintenance Toggle:** Added a prominent **Live / Down** status banner directly above the form in the **Brochure Catalog** tab.
+    *   **Safety Confirmations & Real-Time Sync:** Toggling between LIVE and DOWN prompts a safety confirmation dialog and automatically syncs to Firestore `bouquets/_catalog_status` and `settings/catalog_status`.
+    *   **Customizable Notice & Presets:** Added a **⚙️ Notice Settings** drawer with quick presets (*🌸 Updating Catalog*, *🌿 Restocking Fresh Flowers*, *✨ Taking a Short Break*) and custom headline/description inputs.
+
+---
+
 ### 🏷️ Solyminx App v1.2.1 (Payment Modal, Revert Balance & Catalog Stock Availability)
 *   **Release Date:** August 25, 2026
 *   **Key Changes:**
