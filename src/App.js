@@ -2727,10 +2727,12 @@ function App() {
 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
-              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li style={{ marginBottom: '8px' }}><strong>Brochure-Style Catalog:</strong> The catalog cards have been completely redesigned to match the Solyminx flower brochure — featuring premium typography, taller images, and elegant sage/rose flower tags!</li>
-                <li style={{ marginBottom: '8px' }}><strong>History Analytics Dashboard:</strong> View your best-selling bouquets, monthly order volume charts, top returning customers, and revenue stats directly in the History tab.</li>
-                <li><strong>iOS Bottom Nav Fix:</strong> Content no longer gets hidden behind the bottom navigation bar on iPhones — everything scrolls fully into view.</li>
+              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
+                <li style={{ marginBottom: '6px' }}><strong>💬 Quick Copy Messages:</strong> 1-tap copy para sa Order Form, GCash, at templates sa Home.</li>
+                <li style={{ marginBottom: '6px' }}><strong>🛒 Shopping List:</strong> Bagong checklist tab para sa mga bibilhing bulaklak at supplies.</li>
+                <li style={{ marginBottom: '6px' }}><strong>✨ Smart Magic Paste:</strong> Support sa bagong order form, map links, at fixed date parsing.</li>
+                <li style={{ marginBottom: '6px' }}><strong>💸 Additional Payment:</strong> Button sa Order Details para mabilis magbawas ng balance.</li>
+                <li><strong>🔍 Price Search:</strong> Pwede nang mag-search ng presyo (e.g. 350) sa History.</li>
               </ul>
             </div>
 
@@ -9070,16 +9072,18 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Theme Switcher & Clean Sessions)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Quick Messages, Shopping & Magic Paste)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
-              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.4' }}>
-                <li><strong>Theme Switcher:</strong> Default Noob Theme with instant toggle to Hacker Theme (15% lag simulation & scanlines) in Settings.</li>
-                <li><strong>Clean Session Tracking:</strong> Pinned active sessions, compact timeline with clear time ranges (e.g., 8:00 AM - 9:00 AM), no duplicates per device, and search filter.</li>
-                <li><strong>Strict Access Control:</strong> Authorized email whitelisting for Solyminx admin team.</li>
+              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
+                <li><strong>💬 Quick Copy Messages:</strong> 1-tap copy para sa Order Form, GCash, at templates sa Home.</li>
+                <li><strong>🛒 Shopping List:</strong> Bagong checklist tab para sa mga bibilhing bulaklak at supplies.</li>
+                <li><strong>✨ Smart Magic Paste:</strong> Support sa bagong order form, map links, at fixed date parsing.</li>
+                <li><strong>💸 Additional Payment:</strong> Button sa Order Details para mabilis magbawas ng balance.</li>
+                <li><strong>🔍 Price Search:</strong> Pwede nang mag-search ng presyo (e.g. 350) sa History.</li>
               </ul>
             </div>
 
