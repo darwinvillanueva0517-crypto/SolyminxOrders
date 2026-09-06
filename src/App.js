@@ -13,6 +13,14 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.3 (Quick Messages, Shopping List & Smart Magic Paste) - September 6, 2026
+ * ----------------------------------------------------------------------------
+ * - 💬 [NEW] Quick Copy Messages: Collapsible widget on Home to instantly copy order forms, GCash details, and thank you templates.
+ * - 🛒 [NEW] Shopping / Inventory List: Dedicated tab to manage and check off needed flowers, supplies, and packaging with categories.
+ * - ✨ [UPDATE] Smart Magic Paste Parser: Full support for receiver/customer contacts, Google Map links, and timezone-safe date extraction.
+ * - 💸 [NEW] Additional Payment Button: Direct payment shortcut in Order Details for orders with remaining balance.
+ * - 🔍 [NEW] Price Search in History: Enabled instant searching by bouquet price (e.g. 350) across history records.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.2 (Catalog Maintenance Mode & Live Status Switch) - September 1, 2026
  * ----------------------------------------------------------------------------
  * - 🎛️ [NEW] Catalog Maintenance Toggle: Added a Live / Down status toggle banner in the Brochure Catalog tab with confirmation modal and live status indicator.
@@ -584,7 +592,7 @@ const safeCopyToClipboard = (text) => {
 
 // --- Order Detail Modal Component ---
 // --- Order Detail Modal Component ---
-function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast, setEditingOrder, setActiveTab }) {
+function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast, setEditingOrder, setActiveTab, openPaymentModal }) {
   const receiptRef = useRef(null);
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -1244,6 +1252,36 @@ THANK YOU FOR YOUR ORDER!
                     </span>
                   </div>
                 </div>
+                {order.balance > 0 && openPaymentModal && (
+                  <div style={{ marginTop: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => { onClose(); setTimeout(() => openPaymentModal(order), 100); }}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '12px',
+                        fontWeight: '700',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        boxShadow: '0 4px 14px rgba(16,185,129,0.35)',
+                        transition: 'transform 0.15s, box-shadow 0.15s',
+                        letterSpacing: '0.02em'
+                      }}
+                      onMouseOver={e => { e.currentTarget.style.transform='translateY(-1px)'; e.currentTarget.style.boxShadow='0 6px 18px rgba(16,185,129,0.45)'; }}
+                      onMouseOut={e => { e.currentTarget.style.transform=''; e.currentTarget.style.boxShadow='0 4px 14px rgba(16,185,129,0.35)'; }}
+                    >
+                      <span style={{ fontSize: '1.1rem' }}>💸</span> Additional Payment
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Section 5: Screenshots & References Gallery */}
@@ -1429,7 +1467,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.3';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1943,7 +1981,9 @@ function App() {
   useEffect(() => {
     const q = query(collection(db, "bouquets"));
     const unsub = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const data = snapshot.docs
+        .filter(d => !d.id.startsWith('_') && d.id !== 'catalog_status' && d.data().name)
+        .map(d => ({ id: d.id, ...d.data() }));
       data.sort((a, b) => {
         if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
         if (a.position !== undefined) return -1;
@@ -2467,6 +2507,9 @@ function App() {
         <button className={getButtonClass('history')} onClick={() => setActiveTab('history')}>
           <span>📜</span> History
         </button>
+        <button className={getButtonClass('inventory')} onClick={() => setActiveTab('inventory')}>
+          <span>🛒</span> Shopping
+        </button>
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
         </button>
@@ -2553,6 +2596,9 @@ function App() {
             setEditingOrder={setEditingOrder}
             setActiveTab={setActiveTab}
           />
+        )}
+        {activeTab === 'inventory' && (
+          <InventorySection triggerToast={triggerToast} />
         )}
         {activeTab === 'sales' && (
           <SalesTracker
@@ -3289,6 +3335,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         )}
       </div>
 
+      {/* ✏️ Quick Copy Messages Widget */}
+      <QuickMessages triggerToast={triggerToast} />
+
       {/* Consolidated Order Detail Modal */}
       <OrderDetailModal
         order={selectedOrder}
@@ -3302,7 +3351,452 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         triggerToast={triggerToast}
         setEditingOrder={setEditingOrder}
         setActiveTab={setActiveTab}
+        openPaymentModal={openPaymentModal}
       />
+    </div>
+  );
+}
+
+// --- Quick Messages Component ---
+function QuickMessages({ triggerToast }) {
+  const STORAGE_KEY = 'solyminx_quick_messages';
+  const defaultMessages = [
+    {
+      id: 1,
+      label: 'Order Form',
+      text: `🌷 FLOWER ORDER FORM 🌷
+
+Thank you for choosing Solyminx Flowers! Please fill out the details below:
+Customer Name (Receiver):
+Contact Number (Receiver):
+Contact Number (customer):
+Delivery Address / Meet-up Location:
+Google Map Link:
+Date of Delivery / Pick-up:
+Preferred Time:
+Message for Card:
+
+💰 MODE OF PAYMENT
+All payments are accepted ONLY via:
+• GCash
+• Bank Transfer
+
+NOTE: We do not accept cash, COD for DELIVERY. 
+
+A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
+
+📌 ORDER & RESERVATION POLICY
+• A 50% downpayment is required to secure your order.
+• Reservation/booking is only confirmed upon receipt of the required downpayment.
+• Prices and availability may change for unpaid reservations.
+• No downpayment = No reservation.
+• Downpayments are non-refundable once flowers and materials have been purchased or prepared.
+• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
+
+💳 GCash Payment Details
+GCash Number: 09953811294
+Account Name: Shaina C.
+
+🏦 Bank Transfer Details
+Bank Name: UnionBank (UB)
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 1093 3034 4022
+
+Bank Name: GoTyme Bank
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 0134 5074 4434
+
+Bank Name: BDO
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 0022 5057 5813
+
+📸 Please send a screenshot of your payment as proof of transaction.
+
+Total Amount: ₱
+50% Downpayment: ₱
+Remaining Balance: ₱
+
+By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.
+
+🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`
+    },
+    { id: 2, label: 'Thank You', text: 'Thank you for reaching out to Solyminx! \ud83c\udf37\nWe\'ve received your order and will confirm the details shortly. Please stay tuned! \u2764\ufe0f' },
+    { id: 3, label: 'Order Confirmed', text: '🌸 Order Confirmed! 🌸\n\nHi! Your order has been confirmed and is being prepared with love. We\'ll notify you once it\'s on the way! 🚐' },
+    { id: 4, label: 'GCash / Bank Details', text: '💳 GCash: 09953811294 (Shaina C.)\n\n🏦 UnionBank: 1093 3034 4022 (SHAINA MAE DELA CRUZ)\n🏦 GoTyme: 0134 5074 4434 (SHAINA MAE DELA CRUZ)\n🏦 BDO: 0022 5057 5813 (SHAINA MAE DELA CRUZ)\n\nKindly send a screenshot of your payment as proof of transaction. 🙏' },
+  ];
+
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : defaultMessages;
+    } catch { return defaultMessages; }
+  });
+  const [isOpen, setIsOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editLabel, setEditLabel] = useState('');
+  const [editText, setEditText] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+  const [newLabel, setNewLabel] = useState('');
+  const [newText, setNewText] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
+
+  const save = (updated) => {
+    setMessages(updated);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const handleCopy = (msg) => {
+    const text = msg.text;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else { fallbackCopy(text); }
+    setCopiedId(msg.id);
+    triggerToast('📋 Copied: ' + msg.label);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const fallbackCopy = (text) => {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.style.position = 'fixed'; el.style.left = '-9999px';
+    document.body.appendChild(el); el.focus(); el.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(el);
+  };
+
+  const startEdit = (msg) => {
+    setEditingId(msg.id); setEditLabel(msg.label); setEditText(msg.text);
+  };
+
+  const saveEdit = () => {
+    const updated = messages.map(m => m.id === editingId ? { ...m, label: editLabel, text: editText } : m);
+    save(updated); setEditingId(null);
+  };
+
+  const deleteMsg = (id) => {
+    save(messages.filter(m => m.id !== id));
+    if (editingId === id) setEditingId(null);
+  };
+
+  const addMsg = () => {
+    if (!newLabel.trim() && !newText.trim()) return;
+    const newMsg = { id: Date.now(), label: newLabel.trim() || 'Message', text: newText.trim() };
+    save([...messages, newMsg]);
+    setNewLabel(''); setNewText(''); setIsAdding(false);
+    triggerToast('✅ Message saved!');
+  };
+
+  return (
+    <div style={{ marginBottom: '20px', background: 'var(--card-bg)', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.07)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+      {/* Header / Toggle */}
+      <div
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', cursor: 'pointer', userSelect: 'none' }}
+        onClick={() => setIsOpen(v => !v)}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ fontSize: '1.25rem' }}>💬</span>
+          <div>
+            <div style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text)' }}>Quick Copy Messages</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px' }}>Tap a message to copy it instantly</div>
+          </div>
+        </div>
+        <span style={{ fontSize: '1.1rem', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: isOpen ? 'rotate(180deg)' : '' }}>▾</span>
+      </div>
+
+      {isOpen && (
+        <div style={{ padding: '0 16px 16px' }}>
+          {/* Message List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {messages.map(msg => (
+              <div key={msg.id} style={{ background: 'var(--bg)', borderRadius: '14px', border: '1px solid var(--border)', overflow: 'hidden' }}>
+                {editingId === msg.id ? (
+                  <div style={{ padding: '12px' }}>
+                    <input
+                      value={editLabel}
+                      onChange={e => setEditLabel(e.target.value)}
+                      placeholder="Label"
+                      style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--primary)', fontSize: '0.82rem', fontWeight: '700', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none' }}
+                    />
+                    <textarea
+                      value={editText}
+                      onChange={e => setEditText(e.target.value)}
+                      rows={4}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--border)', fontSize: '0.8rem', resize: 'vertical', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none', fontFamily: 'inherit' }}
+                    />
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                      <button onClick={saveEdit} style={{ flex: 1, padding: '8px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}>Save</button>
+                      <button onClick={() => setEditingId(null)} style={{ padding: '8px 14px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-muted)' }}>Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'stretch' }}>
+                    {/* Copy area */}
+                    <button
+                      onClick={() => handleCopy(msg)}
+                      style={{ flex: 1, textAlign: 'left', padding: '12px 14px', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                    >
+                      <span style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--primary)' }}>
+                        {copiedId === msg.id ? '✅ Copied!' : '📋 ' + msg.label}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'pre-wrap', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{msg.text}</span>
+                    </button>
+                    {/* Action buttons */}
+                    <div style={{ display: 'flex', flexDirection: 'column', borderLeft: '1px solid var(--border)' }}>
+                      <button onClick={() => startEdit(msg)} title="Edit" style={{ flex: 1, padding: '0 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--text-muted)' }}>✏️</button>
+                      <button onClick={() => deleteMsg(msg.id)} title="Delete" style={{ flex: 1, padding: '0 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: '#ef4444', borderTop: '1px solid var(--border)' }}>🗑️</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Add New */}
+          {isAdding ? (
+            <div style={{ marginTop: '12px', background: 'var(--bg)', borderRadius: '14px', border: '1.5px dashed var(--primary)', padding: '12px' }}>
+              <input
+                value={newLabel}
+                onChange={e => setNewLabel(e.target.value)}
+                placeholder="Label (e.g. Order Form)"
+                style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--primary)', fontSize: '0.82rem', fontWeight: '700', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none' }}
+              />
+              <textarea
+                value={newText}
+                onChange={e => setNewText(e.target.value)}
+                rows={4}
+                placeholder="Type your message here..."
+                style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--border)', fontSize: '0.8rem', resize: 'vertical', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none', fontFamily: 'inherit' }}
+              />
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <button onClick={addMsg} style={{ flex: 1, padding: '9px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}>➕ Add Message</button>
+                <button onClick={() => { setIsAdding(false); setNewLabel(''); setNewText(''); }} style={{ padding: '9px 14px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-muted)' }}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsAdding(true)}
+              style={{ marginTop: '12px', width: '100%', padding: '10px', border: '1.5px dashed var(--border)', borderRadius: '12px', background: 'none', color: 'var(--text-muted)', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+            >
+              ➕ Add New Message
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Inventory / Shopping List Section ---
+function InventorySection({ triggerToast }) {
+  const STORAGE_KEY = 'solyminx_inventory';
+  const CATEGORIES = ['All', 'Flowers', 'Supplies', 'Packaging', 'Others'];
+
+  const defaultItems = [
+    { id: 1, name: 'Roses (Red)', qty: '', category: 'Flowers', checked: false },
+    { id: 2, name: 'Ribbon', qty: '', category: 'Packaging', checked: false },
+    { id: 3, name: 'Cellophane Wrap', qty: '', category: 'Packaging', checked: false },
+  ];
+
+  const [items, setItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : defaultItems;
+    } catch { return defaultItems; }
+  });
+  const [filter, setFilter] = useState('All');
+  const [newName, setNewName] = useState('');
+  const [newQty, setNewQty] = useState('');
+  const [newCat, setNewCat] = useState('Flowers');
+  const [isAdding, setIsAdding] = useState(false);
+
+  const save = (updated) => {
+    setItems(updated);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const toggle = (id) => save(items.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
+  const deleteItem = (id) => { save(items.filter(i => i.id !== id)); triggerToast('🗑️ Item removed'); };
+
+  const addItem = () => {
+    if (!newName.trim()) return;
+    const newItem = { id: Date.now(), name: newName.trim(), qty: newQty.trim(), category: newCat, checked: false };
+    save([...items, newItem]);
+    setNewName(''); setNewQty(''); setIsAdding(false);
+    triggerToast('✅ Item added to shopping list!');
+  };
+
+  const clearChecked = () => {
+    save(items.filter(i => !i.checked));
+    triggerToast('🧹 Checked items cleared!');
+  };
+
+  const filtered = filter === 'All' ? items : items.filter(i => i.category === filter);
+  const checkedCount = items.filter(i => i.checked).length;
+
+  return (
+    <div className="fade-in" style={{ padding: '0 4px', maxWidth: '800px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ marginBottom: '20px' }}>
+        <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)' }}>
+          🛒 Shopping List
+        </h2>
+        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          Track everything you need to buy or restock.
+        </p>
+      </div>
+
+      {/* Stats Bar */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f472b6 0%, #ec4899 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{items.length}</div>
+          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>TOTAL ITEMS</div>
+        </div>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{checkedCount}</div>
+          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>ALREADY BOUGHT</div>
+        </div>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{items.length - checkedCount}</div>
+          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>STILL NEEDED</div>
+        </div>
+      </div>
+
+      {/* Category Filter Tabs */}
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '4px' }}>
+        {CATEGORIES.map(cat => (
+          <button
+            key={cat}
+            onClick={() => setFilter(cat)}
+            style={{
+              padding: '6px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '0.78rem', whiteSpace: 'nowrap',
+              background: filter === cat ? 'var(--primary)' : 'var(--card-bg)',
+              color: filter === cat ? '#fff' : 'var(--text-muted)',
+              boxShadow: filter === cat ? '0 3px 10px rgba(244,114,182,0.3)' : 'none',
+              transition: 'all 0.2s'
+            }}
+          >{cat}</button>
+        ))}
+        {checkedCount > 0 && (
+          <button
+            onClick={clearChecked}
+            style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '0.78rem', whiteSpace: 'nowrap', background: '#fee2e2', color: '#ef4444' }}
+          >🧹 Clear Bought</button>
+        )}
+      </div>
+
+      {/* Items List */}
+      <div style={{ background: 'var(--card-bg)', borderRadius: '20px', border: '1px solid var(--border)', overflow: 'hidden', marginBottom: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
+        {filtered.length === 0 ? (
+          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🛒</div>
+            <div style={{ fontWeight: '700', fontSize: '0.9rem' }}>No items here yet!</div>
+            <div style={{ fontSize: '0.78rem', marginTop: '4px' }}>Tap "+ Add Item" to get started.</div>
+          </div>
+        ) : (
+          filtered.map((item, idx) => (
+            <div
+              key={item.id}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px',
+                borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none',
+                background: item.checked ? 'rgba(16,185,129,0.04)' : 'transparent',
+                transition: 'background 0.2s'
+              }}
+            >
+              {/* Checkbox */}
+              <button
+                onClick={() => toggle(item.id)}
+                style={{
+                  width: '26px', height: '26px', borderRadius: '8px', border: `2px solid ${item.checked ? '#10b981' : 'var(--border)'}`,
+                  background: item.checked ? '#10b981' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0, transition: 'all 0.2s', fontSize: '0.85rem'
+                }}
+              >{item.checked ? '✓' : ''}</button>
+
+              {/* Item Info */}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{
+                  fontWeight: '700', fontSize: '0.9rem', color: 'var(--text)',
+                  textDecoration: item.checked ? 'line-through' : 'none',
+                  opacity: item.checked ? 0.5 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                }}>
+                  {item.name}
+                </div>
+                <div style={{ display: 'flex', gap: '6px', marginTop: '2px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {item.qty && (
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '600' }}>Qty: {item.qty}</span>
+                  )}
+                  <span style={{
+                    fontSize: '0.68rem', fontWeight: '700', padding: '1px 7px', borderRadius: '20px',
+                    background: item.category === 'Flowers' ? 'rgba(244,114,182,0.15)' :
+                      item.category === 'Packaging' ? 'rgba(59,130,246,0.12)' :
+                      item.category === 'Supplies' ? 'rgba(245,158,11,0.12)' : 'rgba(107,114,128,0.12)',
+                    color: item.category === 'Flowers' ? '#be185d' :
+                      item.category === 'Packaging' ? '#1d4ed8' :
+                      item.category === 'Supplies' ? '#b45309' : '#4b5563'
+                  }}>{item.category}</span>
+                </div>
+              </div>
+
+              {/* Delete */}
+              <button
+                onClick={() => deleteItem(item.id)}
+                style={{ padding: '6px 8px', background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: '0.85rem', opacity: 0.6, flexShrink: 0 }}
+                title="Remove"
+              >🗑️</button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Add Item Form */}
+      {isAdding ? (
+        <div style={{ background: 'var(--card-bg)', borderRadius: '20px', border: '1.5px solid var(--primary)', padding: '16px', boxShadow: '0 4px 20px rgba(244,114,182,0.1)', marginBottom: '12px' }}>
+          <div style={{ fontWeight: '800', fontSize: '0.85rem', color: 'var(--primary)', marginBottom: '12px' }}>➕ New Item</div>
+          <input
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            placeholder="Item name (e.g. Red Roses)"
+            style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.85rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
+            autoFocus
+            onKeyDown={e => e.key === 'Enter' && addItem()}
+          />
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+            <input
+              value={newQty}
+              onChange={e => setNewQty(e.target.value)}
+              placeholder="Qty (e.g. 2 doz)"
+              style={{ flex: 1, padding: '10px 12px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.82rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
+            />
+            <select
+              value={newCat}
+              onChange={e => setNewCat(e.target.value)}
+              style={{ flex: 1, padding: '10px 8px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.82rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none', cursor: 'pointer' }}
+            >
+              {CATEGORIES.filter(c => c !== 'All').map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button onClick={addItem} style={{ flex: 1, padding: '11px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.85rem', cursor: 'pointer' }}>
+              ✓ Add to List
+            </button>
+            <button onClick={() => { setIsAdding(false); setNewName(''); setNewQty(''); }} style={{ padding: '11px 16px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setIsAdding(true)}
+          style={{
+            width: '100%', padding: '14px', border: '2px dashed var(--primary)', borderRadius: '16px', background: 'rgba(244,114,182,0.04)',
+            color: 'var(--primary)', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 0.2s'
+          }}
+        >
+          ➕ Add Item
+        </button>
+      )}
     </div>
   );
 }
@@ -3856,13 +4350,34 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
 
   const filteredOrders = sortedOrders.filter(o => {
     const s = searchTerm.toLowerCase();
+    const cleanSearch = searchTerm.trim().toLowerCase();
+    const numericTerm = cleanSearch.replace(/[₱,\s]/g, '');
+    const searchNum = parseFloat(numericTerm);
+    const hasNumericSearch = numericTerm !== '' && !isNaN(searchNum);
+
+    const matchesItemPrice = hasNumericSearch && (o.items || []).some(item => {
+      const itemName = typeof item === 'string' ? item : (item.name || '');
+      const rawPrice = typeof item === 'object' ? item.price : bouquetPrices[itemName];
+      if (!rawPrice) return false;
+      const numPrice = parseFloat(String(rawPrice).replace(/[^\d.]/g, ''));
+      if (isNaN(numPrice)) return false;
+      return Math.abs(numPrice - searchNum) < 0.01 || String(numPrice).includes(numericTerm);
+    });
+
+    const orderTotalNum = parseFloat(String(o.total || '').replace(/[^\d.]/g, ''));
+    const matchesTotal = hasNumericSearch && !isNaN(orderTotalNum) && (
+      Math.abs(orderTotalNum - searchNum) < 0.01 || String(orderTotalNum).includes(numericTerm)
+    );
+
     return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => (typeof i === 'string' ? i : (i.name || '')).toLowerCase().includes(s))) ||
       (o.landmark && o.landmark.toLowerCase().includes(s)) ||
       (o.contact && o.contact.toLowerCase().includes(s)) ||
-      (o.deliveryDate && o.deliveryDate.includes(s));
+      (o.deliveryDate && o.deliveryDate.includes(s)) ||
+      matchesItemPrice ||
+      matchesTotal;
   });
 
   const pendingCount = sortedOrders.length;
@@ -3933,7 +4448,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
           <input
             type="text"
             className="search-input-field"
-            placeholder="Search customers, items, or areas..."
+            placeholder="Search by customer, bouquet, or price (e.g. 350)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -4250,6 +4765,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
         triggerToast={triggerToast}
         setEditingOrder={setEditingOrder}
         setActiveTab={setActiveTab}
+        openPaymentModal={openPaymentModal}
       />
     </div>
   );
@@ -4428,8 +4944,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     const parsed = { ...formData };
 
-    // Clean up text up to any payment policies to prevent noise from leaking into fields (especially message)
-    const cleanText = text.split(/(?:💰|📌|💳|💵|💸|📸)?\s*(?:MODE OF PAYMENT|ORDER\s*(?:&|AND)\s*RESERVATION POLICY|DOWNPAYMENT POLICY|GCash\s*Payment\s*Details|GCash\s*Number|GCash|Payment\s*Details|By placing an order|Thank you for trusting|Total Amount|50%\s*Downpayment|Remaining Balance|Account Name)/i)[0].trim();
+    // Clean up text up to any payment policies / bank details to prevent noise from leaking into fields
+    const cleanText = text.split(/(?:💰|📌|💳|💵|💸|📸|🏦|NOTE:)?\s*(?:MODE\s+OF\s+PAYMENT|ORDER\s*(?:&|AND)\s*RESERVATION\s*POLICY|DOWNPAYMENT\s*POLICY|GCash\s*Payment\s*Details|Bank\s*Transfer\s*Details|GCash\s*Number|GCash|Payment\s*Details|All\s*payments\s*are\s*accepted|NOTE:\s*We\s*do\s*not\s*accept|By\s+placing\s+an\s+order|Thank\s+you\s+for\s+trusting|Total\s*Amount|50%\s*Downpayment|Remaining\s*Balance|Account\s*Name)/i)[0].trim();
 
     const extractField = (synonyms) => {
       for (const regex of synonyms) {
@@ -4438,15 +4954,13 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
           let val = match[1].trim();
 
           // If the matched value contains a subsequent field label followed by a separator (like colon or dash), truncate it!
-          const labelRegex = /(?:,\s*|\s+)(?:Customer\s+)?Name|Pangalan|Contact|Phone|Cp|Number|Address|Loc|Location|Lugar|Date|Petsa|Time|Oras|Message|Card|Sulat|Notes|Add-ons/gi;
+          const labelRegex = /(?:,\s*|\s+)(?:(?:Customer\s+)?Name(?:\s*\([^)]*\))?|Pangalan|Contact(?:\s*(?:Number|No|#))?(?:\s*\([^)]*\))?|Phone|Cp|Number|Address(?:\s*\/?\s*Meet-?up\s*Location)?|Loc|Location|Meet-?up\s*Location|Lugar|Google\s*Maps?\s*Link|Maps?\s*Link|Link|Date(?:\s+of\s+Delivery(?:\s*\/\s*Pick-?up)?)?|Petsa|Time|Oras|Preferred\s+Time|Message(?:\s+for\s+Card)?|Card|Sulat|Dedication|Notes|Add-ons)/gi;
           let labelMatch;
           let truncateIndex = -1;
 
-          // Find if any label match has a separator (e.g. colon or equal sign) soon after it
           while ((labelMatch = labelRegex.exec(val)) !== null) {
             const index = labelMatch.index;
             const remaining = val.slice(index);
-            // If the label is followed by ":" or "-" or "=" within 25 characters (to avoid false positives in natural language)
             const sepMatch = remaining.match(/^[^a-zA-Z0-9]*[a-zA-Z0-9]+[^a-zA-Z0-9]*[:=-]/);
             if (sepMatch) {
               truncateIndex = index;
@@ -4456,18 +4970,17 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
           if (truncateIndex !== -1) {
             val = val.slice(0, truncateIndex).trim();
-            // Remove any trailing commas or separator debris
             val = val.replace(/[,;:\s-]+$/, '').trim();
           }
 
           // If the matched value is another label, it means this field was left blank and we skipped to the next label. Ignore it!
-          if (val.match(/(?:Name|Contact|Number|Address|Location|Date|Pick-up|Pickup|Time|Message|Card|Notes|Add-ons|💰|📌)/i)) {
+          if (val.match(/(?:Name|Contact|Number|Address|Location|Link|Google|Date|Pick-up|Pickup|Time|Message|Card|Notes|Add-ons|💰|📌|💳|🏦|💵)/i)) {
             if (val.length < 50 && val.includes(':')) {
               continue;
             }
           }
 
-          // Clean up any leading/trailing formatting characters like asterisks, colons, or spaces
+          // Clean up any leading/trailing formatting characters
           val = val.replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
 
           // Clear out placeholders like "none", "n/a", "null"
@@ -4519,7 +5032,16 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         .replace(/[,;\s-]+$/, '')
         .trim();
 
-      // Try custom slash/dash parsing first (MM/DD/YYYY or DD/MM/YYYY)
+      // Try YYYY-MM-DD or YYYY/MM/DD
+      const matchISO = cleanStr.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+      if (matchISO) {
+        const year = parseInt(matchISO[1], 10);
+        const m = parseInt(matchISO[2], 10);
+        const d = parseInt(matchISO[3], 10);
+        return `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+
+      // Try custom slash/dash parsing (MM/DD/YYYY or DD/MM/YYYY)
       const matchSlash = cleanStr.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
       if (matchSlash) {
         let p1 = parseInt(matchSlash[1], 10);
@@ -4527,31 +5049,49 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         let year = parseInt(matchSlash[3], 10);
         if (year < 100) year += 2000;
 
-        let testD = new Date(year, p1 - 1, p2);
-        if (!isNaN(testD.getTime()) && testD.getMonth() === p1 - 1) {
-          return formatDateISO(testD);
+        if (p1 >= 1 && p1 <= 12 && p2 >= 1 && p2 <= 31) {
+          return `${year}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`;
         }
-
-        testD = new Date(year, p2 - 1, p1);
-        if (!isNaN(testD.getTime()) && testD.getMonth() === p2 - 1) {
-          return formatDateISO(testD);
+        if (p1 >= 1 && p1 <= 31 && p2 >= 1 && p2 <= 12) {
+          return `${year}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`;
+        }
+        if (p1 >= 1 && p1 <= 12) {
+          return `${year}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`;
         }
       }
 
-      // Try parsing word-based month like "June 1 2026" or "1 June 2026" or "June 1"
+      // Try 2-part numeric dates without year (e.g. 8/14, 8-14, 14/8, 14-8)
+      const matchTwoPart = cleanStr.match(/^(\d{1,2})[/-](\d{1,2})$/);
+      if (matchTwoPart) {
+        let p1 = parseInt(matchTwoPart[1], 10);
+        let p2 = parseInt(matchTwoPart[2], 10);
+        let year = today.getFullYear();
+
+        if (p1 >= 1 && p1 <= 12 && p2 >= 1 && p2 <= 31) {
+          return `${year}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`;
+        }
+        if (p1 >= 1 && p1 <= 31 && p2 >= 1 && p2 <= 12) {
+          return `${year}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`;
+        }
+        if (p1 >= 1 && p1 <= 12 && p2 >= 1 && p2 <= 31) {
+          return `${year}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`;
+        }
+      }
+
+      // Try parsing word-based month like "August 14 2026" or "Aug 14" or "14 Aug"
       const months = {
-        jan: 0, january: 0,
-        feb: 1, february: 1,
-        mar: 2, march: 2,
-        apr: 3, april: 3,
-        may: 4,
-        jun: 5, june: 5,
-        jul: 6, july: 6,
-        aug: 7, august: 7,
-        sep: 8, sept: 8, september: 8,
-        oct: 9, october: 9,
-        nov: 10, november: 10,
-        dec: 11, december: 11
+        jan: 1, january: 1,
+        feb: 2, february: 2,
+        mar: 3, march: 3,
+        apr: 4, april: 4,
+        may: 5,
+        jun: 6, june: 6,
+        jul: 7, july: 7,
+        aug: 8, august: 8,
+        sep: 9, sept: 9, september: 9,
+        oct: 10, october: 10,
+        nov: 11, november: 11,
+        dec: 12, december: 12
       };
 
       const monthPattern = /(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)/i;
@@ -4574,23 +5114,13 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
             }
           }
 
-          let d = new Date(yearNum, monthNum, dayNum);
-          if (!isNaN(d.getTime())) {
-            return formatDateISO(d);
+          if (dayNum >= 1 && dayNum <= 31) {
+            return `${yearNum}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
           }
         }
       }
 
-      let toParse = cleanStr;
-      if (!/\d{4}/.test(toParse) && /\d+/.test(toParse)) {
-        const parts = toParse.split(/[/,\s-]+/);
-        const lastPart = parts[parts.length - 1];
-        if (lastPart.length !== 2 || isNaN(lastPart)) {
-          toParse += `, ${today.getFullYear()}`;
-        }
-      }
-
-      let d = new Date(toParse);
+      let d = new Date(cleanStr);
       if (!isNaN(d.getTime())) {
         return formatDateISO(d);
       }
@@ -4632,22 +5162,41 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     // --- Define Synonyms Arrays ---
     const nameSynonyms = [
-      /(?:Customer\s+)?Name\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
-      /(?:Pangalan|Receiver|Recipient|Buyer|Umorder)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Customer\s+)?Name\s*(?:\([^)]*\))?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Pangalan|Receiver|Recipient|Buyer|Umorder)\s*(?:\([^)]*\))?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /👤\s*([\r\n]*[^\n]+)/i,
-      /(?:^|\n)(?:Name|Pangalan)\s*:\s*([\r\n]*[^\n]+)/i
+      /(?:^|\n)(?:Name|Customer|Pangalan)\s*(?:\([^)]*\))?\s*:\s*([\r\n]*[^\n]+)/i
     ];
 
-    const contactSynonyms = [
-      /Contact\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
-      /(?:Phone|Mobile|Telephon?e?|Cellphone)\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
-      /(?:Numero|CP|CP\s*No)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
-      /[📞📱☎️]\s*([\r\n]*[^\n]+)/,
-      /(?:^|\n)(?:Contact|Phone|Cp)\s*:\s*([\r\n]*[^\n]+)/i
+    const receiverContactSynonyms = [
+      /Contact\s*(?:Number|No|#)?\s*\(\s*(?:Receiver|Recipient)\s*\)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Receiver|Recipient)\s*(?:Contact|Phone|Mobile|CP)\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i
     ];
+
+    const customerContactSynonyms = [
+      /Contact\s*(?:Number|No|#)?\s*\(\s*(?:Customer|Sender|Buyer)\s*\)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Customer|Sender|Buyer)\s*(?:Contact|Phone|Mobile|CP)\s*(?:Number|No|#)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const genericContactSynonyms = [
+      /Contact\s*(?:Number|No|#)?(?:\s*\([^)]*\))?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Phone|Mobile|Telephon?e?|Cellphone)\s*(?:Number|No|#)?(?:\s*\([^)]*\))?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Numero|CP|CP\s*No)\s*(?:\([^)]*\))?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /[📞📱☎️]\s*([\r\n]*[^\n]+)/,
+      /(?:^|\n)(?:Contact|Phone|Cp)\s*(?:\([^)]*\))?\s*:\s*([\r\n]*[^\n]+)/i
+    ];
+
+    const normalizePhone = (numStr) => {
+      if (!numStr) return '';
+      let clean = numStr.replace(/[^0-9+]/g, '');
+      if (clean.startsWith('+63')) clean = '0' + clean.slice(3);
+      else if (clean.startsWith('63')) clean = '0' + clean.slice(2);
+      else if (clean.length === 10 && clean.startsWith('9')) clean = '0' + clean;
+      return clean;
+    };
 
     const addressSynonyms = [
-      /(?:Delivery Address\/Meet-up Location|Delivery Address\/Meetup Location|Delivery Address\s*\/?\s*Meet-up Location|Delivery Address|Meet-up Location|Meetup Location|Pickup\/delivery|Delivery Address Location)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Delivery Address\s*\/\s*Meet-?up Location|Delivery Address|Meet-?up Location|Pickup\s*\/\s*delivery|Delivery Address Location)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Meet\s*[-]?\s*up|Meetup|Pickup|Pick\s*[-]?\s*up|Shipping)\s*(?:Location|Address)?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Delivery\s+)?Address\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Location|Lugar|Deliver\s+to)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
@@ -4655,8 +5204,14 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       /(?:^|\n)(?:Address|Location|Lugar)\s*:\s*([\r\n]*[^\n]+)/i
     ];
 
+    const mapsSynonyms = [
+      /(?:Google\s*Map(?:s)?\s*Link|Maps?\s*Link|Location\s*Link|Google\s*Map(?:s)?)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(https?:\/\/(?:maps\.)?(?:app\.)?goo\.gl\/[a-zA-Z0-9_ -]+)/i,
+      /(https?:\/\/(?:www\.)?google\.com\/maps[^\s\n]+)/i
+    ];
+
     const dateSynonyms = [
-      /(?:Date\s+of\s+Delivery\s*\/\s*Pick-up|Date\s+of\s+Delivery\s*\/\s*Pickup|Date\s+of\s+Delivery|Date\s+of\s+Pick-up|Date\s+of\s+Pickup|Preferred\s+Date\s+of\s+Delivery)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
+      /(?:Date\s+of\s+Delivery\s*\/\s*Pick-?up|Date\s+of\s+Delivery|Date\s+of\s+Pick-?up|Preferred\s+Date\s+of\s+Delivery)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Delivery|Pickup|Pick-up|Pick\s+up)\s+Date\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /Preferred\s+(?:Date|Day)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
       /(?:Date|Petsa|Araw|When)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
@@ -4673,7 +5228,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     ];
 
     const messageSynonyms = [
-      /(?:Message\s+for\s+Card|Card\s+Message|Message\s+on\s+Card|Dedication\s+for\s+Card|Card\s+Dedication)\s*[*_~-]*\s*[-*:=#\t]+\s*(.*)/is,
+      /(?:Message\s+for\s+Card|Message\s+on\s+Card|Card\s+Message|Dedication\s+for\s+Card|Card\s+Dedication)\s*[*_~-]*\s*[-*:=#\t]+\s*(.*)/is,
       /(?:Message|Dedication|Mensahe|Sulat|Card|Letter|Note)\s*[*_~-]*\s*[-*:=#\t]+\s*(.*)/is,
       /[💌✉️📝✏️]\s*(.*)/is
     ];
@@ -4687,27 +5242,23 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       /Add-ons?\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i
     ];
 
-    const mapsSynonyms = [
-      /(?:Maps|Map|Google\s*Map|Location\s*Link|Link)\s*[*_~-]*\s*[-*:=#\t]+\s*([\r\n]*[^\n]+)/i,
-      /(https?:\/\/(?:maps\.)?app\.goo\.gl\/[a-zA-Z0-9]+)/i
-    ];
-
     // --- Perform Extraction ---
     let name = extractField(nameSynonyms);
     if (name) parsed.customer = name;
 
-    let contact = extractField(contactSynonyms);
-    if (contact) {
-      // Normalize phone numbers (e.g. +63915... or 915... -> 0915...)
-      let cleanContact = contact.replace(/[^0-9+]/g, '');
-      if (cleanContact.startsWith('+63')) {
-        cleanContact = '0' + cleanContact.slice(3);
-      } else if (cleanContact.startsWith('63')) {
-        cleanContact = '0' + cleanContact.slice(2);
-      } else if (cleanContact.length === 10 && cleanContact.startsWith('9')) {
-        cleanContact = '0' + cleanContact;
+    let recvContact = extractField(receiverContactSynonyms);
+    let custContact = extractField(customerContactSynonyms);
+    let genContact = (!recvContact && !custContact) ? extractField(genericContactSynonyms) : null;
+
+    let primaryContact = normalizePhone(recvContact || genContact || custContact);
+    let secondaryContact = (recvContact && custContact && normalizePhone(recvContact) !== normalizePhone(custContact)) ? normalizePhone(custContact) : '';
+
+    if (primaryContact) {
+      if (secondaryContact) {
+        parsed.contact = `${primaryContact} (Receiver) / ${secondaryContact} (Customer)`;
+      } else {
+        parsed.contact = primaryContact;
       }
-      parsed.contact = cleanContact;
     }
 
     let address = extractField(addressSynonyms);
@@ -4715,16 +5266,10 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       const addressLower = address.toLowerCase();
 
       // Check the VALUE itself (not the field label) for pickup/meetup keywords.
-      // The field label "Delivery Address / Meet-up Location:" always contains "meet-up"
-      // so we must NOT check the raw line — only check what the customer actually typed.
       const isPickup = addressLower.includes('pick up') || addressLower.includes('pickup') || addressLower.includes('pick-up');
-      // Meet-up: value must be a short location name (e.g. "SM Dasmarinas") AND
-      // the original field label must specifically say "Meet-up" as a hint (no full street address).
-      // Heuristic: if the value has no street number / barangay / block patterns, treat as meet-up.
       const looksLikeStreetAddress = /\b(blk?|block|lot|l\d|b\d|street|st\.|ave|avenue|road|rd|brgy|barangay|phase|subd|village|subdivision|purok)\b/i.test(addressLower);
       const isMeetup = !looksLikeStreetAddress && (
         addressLower.includes('meet-up') || addressLower.includes('meetup') || addressLower.includes('meet up') ||
-        // Short known venue names that are clearly meet-up spots (malls, landmarks)
         /\b(sm|robinsons|puregold|savemore|jollibee|mcdo|mcdonald|mercury|waltermart|starbucks|landers|market|plaza|mall|church|hospital|school|gate|terminal|station)\b/i.test(addressLower)
       );
 
@@ -4738,6 +5283,11 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         parsed.area = address;
         parsed.deliveryMethod = 'Lalamove';
       }
+    }
+
+    let mapsPart = extractField(mapsSynonyms);
+    if (mapsPart) {
+      parsed.landmark = mapsPart.trim();
     }
 
     let dateStr = extractField(dateSynonyms);
@@ -4755,10 +5305,10 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     let msgPart = extractField(messageSynonyms);
     if (msgPart) {
       // Split and throw away anything after Notes, Add-ons, Landmark, Maps, or other labels in the message
-      const msgLines = msgPart.split(/(?:\n|^)\s*(?:Notes?|Add-ons?|Special\s*Requests?|Maps?|Landmark|Google\s*Map)\s*:/i);
+      const msgLines = msgPart.split(/(?:\n|^)\s*(?:Notes?|Add-ons?|Special\s*Requests?|Google\s*Maps?\s*Link|Maps?\s*Link|Maps?|Landmark|💰|📌|💳|🏦)\s*:/i);
       msgPart = msgLines[0].trim();
 
-      if (msgPart.toLowerCase().includes('ako nalang') || msgPart === '') {
+      if (msgPart.toLowerCase().includes('ako nalang') || msgPart.toLowerCase() === 'none' || msgPart.toLowerCase() === 'n/a' || msgPart === '') {
         parsed.message = '';
       } else {
         parsed.message = msgPart;
@@ -4775,13 +5325,8 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       parsed.addOns = addOnsPart.trim();
     }
 
-    let mapsPart = extractField(mapsSynonyms);
-    if (mapsPart) {
-      parsed.landmark = mapsPart.trim();
-    }
-
     // --- Backup line-by-line parser for plain texts ---
-    if (!name && !contact && !address) {
+    if (!name && !primaryContact && !address) {
       const lines = cleanText.split('\n').map(l => l.trim()).filter(l => l !== '');
       if (lines.length >= 4 && !cleanText.toLowerCase().includes('customer name') && !cleanText.toLowerCase().includes('pangalan')) {
         parsed.customer = lines[0].replace(/^[*:\s]+|[*:\s]+$/g, '').trim();
@@ -4861,26 +5406,100 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
   const getSuggestions = (input) => {
     if (!input) return [];
-    const exactMatch = allBouquets.find(b => b.toLowerCase() === input.toLowerCase());
+    const cleanInput = input.trim().toLowerCase();
+    const exactMatch = allBouquets.find(b => b.toLowerCase() === cleanInput);
     if (exactMatch) return [];
-    return allBouquets.filter(b => b.toLowerCase().includes(input.toLowerCase())).slice(0, 10);
+
+    const inputWords = cleanInput.split(/\s+/).filter(Boolean);
+    const norm = (str) => str.toLowerCase().replace(/\s*bouquet\s*/gi, '').replace(/[^a-z0-9]/g, '');
+    const normClean = norm(cleanInput);
+
+    return allBouquets.filter(b => {
+      const bLower = b.toLowerCase();
+      if (bLower.includes(cleanInput)) return true;
+      if (inputWords.length > 1 && inputWords.every(w => bLower.includes(w))) return true;
+      if (normClean && norm(b).includes(normClean)) return true;
+      return false;
+    }).slice(0, 10);
   };
 
-  // Given a label like "Nami Bouquet (10)", find the actual Nth entry in the Firebase catalog
+  // Given a label like "Soft Thumbelina Bouquet (2)" or "Soft Thumbelina 2", find the actual bouquet in the Firebase catalog
   const getCatalogEntryForLabel = (label) => {
-    // Try exact name match first (for items that already have numbers in b.name)
-    const exactMatch = catalogBouquets.find(b => b.name === label);
+    if (!label || !catalogBouquets || catalogBouquets.length === 0) return null;
+    const cleanLabel = label.trim().toLowerCase();
+
+    // 1. Direct exact match on b.name
+    const exactMatch = catalogBouquets.find(b => (b.name || '').trim().toLowerCase() === cleanLabel);
     if (exactMatch) return exactMatch;
-    // Try extracting base name + variant number e.g. "Nami Bouquet (10)" → base="Nami Bouquet", num=10
-    const match = label.match(/^(.+?)\s*\((\d+)\)$/);
-    if (!match) return catalogBouquets.find(b => b.name === label);
-    const [, baseName, numStr] = match;
-    const targetNum = parseInt(numStr);
-    let count = 0;
-    return catalogBouquets.find(b => {
-      if (b.name === baseName) { count++; return count === targetNum; }
-      return false;
+
+    // 2. Build computed labels identical to allBouquets mapping
+    const nameCounts = {};
+    const withComputed = catalogBouquets.map(b => {
+      const base = (b.name || '').trim();
+      const key = base.replace(/\s*bouquet\s*$/i, '').toLowerCase().trim();
+      if (!nameCounts[key]) nameCounts[key] = 0;
+      nameCounts[key]++;
+      const num = b.number || nameCounts[key];
+      const computedLabel = /\d/.test(base) ? base : `${base} (${num})`;
+      return { bouquet: b, computedLabel, base, num: String(num) };
     });
+
+    // 2a. Match computed label case-insensitively
+    const labelMatch = withComputed.find(item => item.computedLabel.toLowerCase() === cleanLabel);
+    if (labelMatch) return labelMatch.bouquet;
+
+    // 2b. Normalized alphanumeric match (e.g. "soft thumbelina 2" -> "softthumbelina2" matching "Soft Thumbelina Bouquet (2)")
+    const norm = (str) => str.toLowerCase().replace(/\s*bouquet\s*/gi, '').replace(/[^a-z0-9]/g, '');
+    const normInput = norm(label);
+    if (normInput) {
+      const normMatch = withComputed.find(item => norm(item.computedLabel) === normInput);
+      if (normMatch) return normMatch.bouquet;
+    }
+
+    // 2c. Base name + number pattern e.g. "Soft Thumbelina (2)" or "Soft Thumbelina 2"
+    const match = label.match(/^(.+?)\s*\(?(\d+)\)?$/);
+    if (match) {
+      const [, basePart, numStr] = match;
+      const cleanBase = basePart.replace(/\s*bouquet\s*$/i, '').trim().toLowerCase();
+      const numMatch = withComputed.find(item => {
+        const itemBase = item.base.replace(/\s*bouquet\s*$/i, '').trim().toLowerCase();
+        return itemBase === cleanBase && (item.num === numStr || String(item.bouquet.number) === numStr);
+      });
+      if (numMatch) return numMatch.bouquet;
+    }
+
+    return null;
+  };
+
+  // Resolve bouquet price: ALWAYS prioritize live Firebase catalog first!
+  const getBouquetPrice = (name) => {
+    if (!name) return null;
+
+    // 1. LIVE CATALOG PRICE TAKES TOP PRIORITY
+    const catalogEntry = getCatalogEntryForLabel(name);
+    if (catalogEntry) {
+      const priceStr = (catalogEntry.salePrice && catalogEntry.salePrice.trim() !== '' && catalogEntry.salePrice.trim() !== '₱')
+        ? catalogEntry.salePrice
+        : catalogEntry.price;
+      if (priceStr) {
+        const rawPrice = parseFloat(String(priceStr).replace(/[^\d.]/g, ''));
+        if (!isNaN(rawPrice)) return rawPrice;
+      }
+    }
+
+    // 2. Fallback to hardcoded bouquetPrices only if not in live catalog or catalog price is unparseable
+    if (bouquetPrices[name] !== undefined) {
+      return bouquetPrices[name];
+    }
+    const norm = (str) => str.toLowerCase().replace(/\s*bouquet\s*/gi, '').replace(/[^a-z0-9]/g, '');
+    const normTarget = norm(name);
+    for (const [key, val] of Object.entries(bouquetPrices)) {
+      if (norm(key) === normTarget) {
+        return val;
+      }
+    }
+
+    return null;
   };
 
   useEffect(() => {
@@ -4910,16 +5529,11 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     let updatedItem = { ...newItems[idx], [field]: value };
 
-    // Auto-fill price if name matches — check hardcoded prices first, then live catalog
+    // Auto-fill price if name matches — check LIVE catalog first, then fallback to hardcoded
     if (field === 'name') {
-      if (bouquetPrices[value]) {
-        updatedItem.price = bouquetPrices[value].toString();
-      } else {
-        const catalogMatch = getCatalogEntryForLabel(value);
-        if (catalogMatch && catalogMatch.price) {
-          const rawPrice = parseFloat(String(catalogMatch.price).replace(/[^\d.]/g, ''));
-          if (!isNaN(rawPrice)) updatedItem.price = rawPrice.toString();
-        }
+      const livePrice = getBouquetPrice(value);
+      if (livePrice !== null && livePrice !== undefined) {
+        updatedItem.price = livePrice.toString();
       }
     }
 
@@ -5357,20 +5971,26 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
               <button
                 type="button"
                 onClick={() => {
-                  const blankForm = `🌷 FLOWER ORDER FORM🌷
+                  const blankForm = `🌷 FLOWER ORDER FORM 🌷
 
 Thank you for choosing Solyminx Flowers! Please fill out the details below:
-
-Customer Name:
-Contact Number:
+Customer Name (Receiver):
+Contact Number (Receiver):
+Contact Number (customer):
 Delivery Address / Meet-up Location:
+Google Map Link:
 Date of Delivery / Pick-up:
 Preferred Time:
 Message for Card:
 
 💰 MODE OF PAYMENT
-• 50% Downpayment via GCash
-• Remaining 50% must be paid before delivery or upon pickup.
+All payments are accepted ONLY via:
+• GCash
+• Bank Transfer
+
+NOTE: We do not accept cash, COD for DELIVERY. 
+
+A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
 
 📌 ORDER & RESERVATION POLICY
 • A 50% downpayment is required to secure your order.
@@ -5383,6 +6003,19 @@ Message for Card:
 💳 GCash Payment Details
 GCash Number: 09953811294
 Account Name: Shaina C.
+
+🏦 Bank Transfer Details
+Bank Name: UnionBank (UB)
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 1093 3034 4022
+
+Bank Name: GoTyme Bank
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 0134 5074 4434
+
+Bank Name: BDO
+Account Name: SHAINA MAE DELA CRUZ
+Account Number: 0022 5057 5813
 
 📸 Please send a screenshot of your payment as proof of transaction.
 
@@ -5734,11 +6367,8 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                               {getSuggestions(itemName).map((s, sIdx) => (
                                 <div key={sIdx} className="suggestion-item" onClick={() => handleItemChange(idx, 'name', s)}>
                                   {(() => {
-                                    const hardPrice = bouquetPrices[s];
-                                    if (hardPrice) return `${s} - ₱${hardPrice}`;
-                                    const catEntry = getCatalogEntryForLabel(s);
-                                    const catPrice = catEntry?.price ? parseFloat(String(catEntry.price).replace(/[^\d.]/g, '')) : null;
-                                    return catPrice ? `${s} - ₱${catPrice}` : s;
+                                    const price = getBouquetPrice(s);
+                                    return price !== null && price !== undefined ? `${s} - ₱${price}` : s;
                                   })()}
                                 </div>
                               ))}
@@ -5982,13 +6612,37 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
     }
   }, [allOrders, selectedOrder]);
 
+  const cleanSearch = searchTerm.trim().toLowerCase();
+  const numericTerm = cleanSearch.replace(/[₱,\s]/g, '');
+  const searchNum = parseFloat(numericTerm);
+  const hasNumericSearch = numericTerm !== '' && !isNaN(searchNum);
+
   const filteredOrders = orders.filter(o => {
     const s = searchTerm.toLowerCase();
+
+    // Match individual item prices (e.g. searching 350 finds an order containing a 350 bouquet)
+    const matchesItemPrice = hasNumericSearch && (o.items || []).some(item => {
+      const itemName = typeof item === 'string' ? item : (item.name || '');
+      const rawPrice = typeof item === 'object' ? item.price : bouquetPrices[itemName];
+      if (!rawPrice) return false;
+      const numPrice = parseFloat(String(rawPrice).replace(/[^\d.]/g, ''));
+      if (isNaN(numPrice)) return false;
+      return Math.abs(numPrice - searchNum) < 0.01 || String(numPrice).includes(numericTerm);
+    });
+
+    // Match order total price
+    const orderTotalNum = parseFloat(String(o.total || '').replace(/[^\d.]/g, ''));
+    const matchesTotal = hasNumericSearch && !isNaN(orderTotalNum) && (
+      Math.abs(orderTotalNum - searchNum) < 0.01 || String(orderTotalNum).includes(numericTerm)
+    );
+
     return (o.customer && o.customer.toLowerCase().includes(s)) ||
       (o.username && o.username.toLowerCase().includes(s)) ||
       (o.area && o.area.toLowerCase().includes(s)) ||
       (o.items && o.items.some(i => (typeof i === 'string' ? i : (i.name || '')).toLowerCase().includes(s))) ||
-      (o.deliveryDate && o.deliveryDate.includes(s));
+      (o.deliveryDate && o.deliveryDate.includes(s)) ||
+      matchesItemPrice ||
+      matchesTotal;
   }).sort((a, b) => {
     // [AI DEV NOTE]: deliveryDate can be 'TBD'. Guard against new Date('TBD') = Invalid Date.
     const safeDate = (o) => {
@@ -6041,7 +6695,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
           <input
             type="text"
             className="search-input-field"
-            placeholder="Search history..."
+            placeholder="Search by customer, bouquet, or price (e.g. 350)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -6110,6 +6764,40 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                   </button>
                 </div>
               </div>
+
+              {/* Order Items & Price Chips */}
+              {order.items && order.items.length > 0 && (
+                <div className="order-details" style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                  {order.items.map((item, idx) => {
+                    const itemName = typeof item === 'string' ? item : (item.name || '');
+                    const rawPrice = typeof item === 'object' ? item.price : bouquetPrices[itemName];
+                    const numPrice = rawPrice ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : null;
+                    const isPriceMatch = hasNumericSearch && numPrice !== null && !isNaN(numPrice) && (
+                      Math.abs(numPrice - searchNum) < 0.01 || String(numPrice).includes(numericTerm)
+                    );
+
+                    return (
+                      <span
+                        key={idx}
+                        className="detail-chip"
+                        style={isPriceMatch ? { border: '1.5px solid var(--primary)', background: '#fff0f3', fontWeight: '800' } : {}}
+                      >
+                        💐 {itemName}
+                        {numPrice !== null && !isNaN(numPrice) && (
+                          <span style={{ opacity: 0.85, fontSize: '0.85em', marginLeft: '5px', fontWeight: '800', color: isPriceMatch ? 'var(--primary)' : 'inherit' }}>
+                            ₱{numPrice.toFixed(0)}
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                  {parseFloat(order.total) > 0 && (
+                    <span className="detail-chip price">
+                      Total: ₱{(parseFloat(order.total) || 0).toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>

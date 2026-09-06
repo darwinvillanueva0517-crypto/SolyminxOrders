@@ -6,6 +6,17 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.3 (Quick Messages, Shopping List & Smart Magic Paste)
+*   **Release Date:** September 6, 2026
+*   **Key Changes:**
+    *   **Quick Copy Messages:** Added a collapsible widget on the Home page allowing 1-tap instant copying of essential customer templates (Order Form with bank details, Thank You message, Order Confirmed, and GCash/Bank details) with add/edit/delete capabilities saved in `localStorage`.
+    *   **Shopping / Inventory List Tab:** Added a dedicated Shopping tab to track flower supplies, packaging, and accessories needed for orders. Features category filters (Flowers, Supplies, Packaging, Others), check/uncheck with strikethrough, item count badges, Add Item modal, and Clear Bought cleanup.
+    *   **Enhanced Smart Magic Paste Parser:** Rewrote the parser regex to handle receiver/customer dual contact numbers, Google Map links, and timezone-resilient local date parsing (avoiding previous day date rollbacks).
+    *   **Additional Payment Shortcut:** Added a green `💸 Additional Payment` action button directly in the Order Details breakdown modal for orders with remaining balances to quickly invoke the partial/full payment modal.
+    *   **Price Search in History:** Added price search support across the History tab (e.g., typing `350` finds all orders containing ₱350 items/totals).
+
+---
+
 ### 🏷️ Solyminx App v1.2.2 (Catalog Maintenance Mode & Live Status Switch)
 *   **Release Date:** September 1, 2026
 *   **Key Changes:**
