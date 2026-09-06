@@ -9,8 +9,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 ### 🏷️ Solyminx App v1.2.4 (Quick Messages, Shopping List & Smart Magic Paste)
 *   **Release Date:** September 6, 2026
 *   **Key Changes:**
-    *   **Quick Copy Messages:** Added a collapsible widget on the Home page allowing 1-tap instant copying of essential customer templates (Order Form with bank details, Thank You message, Order Confirmed, and GCash/Bank details) with add/edit/delete capabilities saved in `localStorage`.
-    *   **Shopping / Inventory List Tab:** Added a dedicated Shopping tab to track flower supplies, packaging, and accessories needed for orders. Features category filters (Flowers, Supplies, Packaging, Others), check/uncheck with strikethrough, item count badges, Add Item modal, and Clear Bought cleanup.
+    *   **Quick Copy Messages:** Added a high-visibility, mobile-optimized collapsible widget on the Home page with glowing **"📋 PINDUTIN PARA I-COPY 👆"** badges that allow 1-tap instant copying of essential customer templates (Order Form, Thank You, Order Confirmed, GCash/Bank details) with custom template creation, editing, and deletion.
+    *   **Smart Flower Market Shopping List:** Added a dedicated Shopping tab to manage flower market trips (Dangwa):
+        *   **📅 Delivery Date Filter & Auto-Fill:** Automatically computes needed bouquet flowers and materials specifically for Tomorrow's deliveries, Next 3 Days, This Week, or a Specific Date to keep flowers fresh.
+        *   **⚡ 1-Tap Quick Presets:** Fast add chips for Red Roses, Carnations, Sunflowers, Baby's Breath, Korean Wrap, Satin Ribbon, Floral Foam, and Message Cards.
+        *   **💸 1-Click Convert to Expenses:** Converts checked/bought items directly into the Sales Tracker expense ledger with custom amount logging.
     *   **Enhanced Smart Magic Paste Parser:** Rewrote the parser regex to handle receiver/customer dual contact numbers, Google Map links, and timezone-resilient local date parsing (avoiding previous day date rollbacks).
     *   **Additional Payment Shortcut:** Added a green `💸 Additional Payment` action button directly in the Order Details breakdown modal for orders with remaining balances to quickly invoke the partial/full payment modal.
     *   **Price Search in History:** Added price search support across the History tab (e.g., typing `350` finds all orders containing ₱350 items/totals).

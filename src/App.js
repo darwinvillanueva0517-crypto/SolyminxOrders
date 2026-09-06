@@ -2598,7 +2598,7 @@ function App() {
           />
         )}
         {activeTab === 'inventory' && (
-          <InventorySection triggerToast={triggerToast} />
+          <InventorySection orders={orders} addExpense={addExpense} triggerToast={triggerToast} />
         )}
         {activeTab === 'sales' && (
           <SalesTracker
@@ -3422,9 +3422,9 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 
 🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`
     },
-    { id: 2, label: 'Thank You', text: 'Thank you for reaching out to Solyminx! \ud83c\udf37\nWe\'ve received your order and will confirm the details shortly. Please stay tuned! \u2764\ufe0f' },
-    { id: 3, label: 'Order Confirmed', text: '🌸 Order Confirmed! 🌸\n\nHi! Your order has been confirmed and is being prepared with love. We\'ll notify you once it\'s on the way! 🚐' },
-    { id: 4, label: 'GCash / Bank Details', text: '💳 GCash: 09953811294 (Shaina C.)\n\n🏦 UnionBank: 1093 3034 4022 (SHAINA MAE DELA CRUZ)\n🏦 GoTyme: 0134 5074 4434 (SHAINA MAE DELA CRUZ)\n🏦 BDO: 0022 5057 5813 (SHAINA MAE DELA CRUZ)\n\nKindly send a screenshot of your payment as proof of transaction. 🙏' },
+    { id: 2, label: 'Thank You Message', text: "Thank you for reaching out to Solyminx Flowers! 🌷\nWe've received your inquiry/order and our florist will assist you shortly. Please stay tuned! ❤️" },
+    { id: 3, label: 'Order Confirmed', text: "🌸 Order Confirmed! 🌸\n\nHi! Your bouquet is officially on our preparation board and will be arranged with love and care. We'll update you once it's ready for dispatch/pickup! 🚐✨" },
+    { id: 4, label: 'GCash & Bank Accounts', text: "💳 Solyminx Payment Details 💳\n\n📱 GCash: 09953811294 (Shaina C.)\n\n🏦 UnionBank: 1093 3034 4022 (SHAINA MAE DELA CRUZ)\n🏦 GoTyme: 0134 5074 4434 (SHAINA MAE DELA CRUZ)\n🏦 BDO: 0022 5057 5813 (SHAINA MAE DELA CRUZ)\n\n📸 Please send a screenshot of the payment receipt once done so we can secure your order schedule. Thank you! 🙏" },
   ];
 
   const [messages, setMessages] = useState(() => {
@@ -3447,139 +3447,513 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
+  const fallbackCopy = (text) => {
+    try {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      el.style.left = '-9999px';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    } catch (err) {
+      console.error('Fallback copy failed', err);
+    }
+  };
+
   const handleCopy = (msg) => {
     const text = msg.text;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-    } else { fallbackCopy(text); }
+    } else {
+      fallbackCopy(text);
+    }
     setCopiedId(msg.id);
-    triggerToast('📋 Copied: ' + msg.label);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
-
-  const fallbackCopy = (text) => {
-    const el = document.createElement('textarea');
-    el.value = text;
-    el.style.position = 'fixed'; el.style.left = '-9999px';
-    document.body.appendChild(el); el.focus(); el.select();
-    try { document.execCommand('copy'); } catch {}
-    document.body.removeChild(el);
+    if (triggerToast) triggerToast('📋 Copied: ' + msg.label);
+    setTimeout(() => setCopiedId(null), 1800);
   };
 
   const startEdit = (msg) => {
-    setEditingId(msg.id); setEditLabel(msg.label); setEditText(msg.text);
+    setEditingId(msg.id);
+    setEditLabel(msg.label);
+    setEditText(msg.text);
   };
 
   const saveEdit = () => {
-    const updated = messages.map(m => m.id === editingId ? { ...m, label: editLabel, text: editText } : m);
-    save(updated); setEditingId(null);
+    if (!editLabel.trim() || !editText.trim()) return;
+    save(messages.map(m => m.id === editingId ? { ...m, label: editLabel.trim(), text: editText.trim() } : m));
+    setEditingId(null);
+    if (triggerToast) triggerToast('💾 Template updated!');
   };
 
   const deleteMsg = (id) => {
     save(messages.filter(m => m.id !== id));
-    if (editingId === id) setEditingId(null);
+    if (triggerToast) triggerToast('🗑️ Template deleted');
   };
 
   const addMsg = () => {
-    if (!newLabel.trim() && !newText.trim()) return;
-    const newMsg = { id: Date.now(), label: newLabel.trim() || 'Message', text: newText.trim() };
-    save([...messages, newMsg]);
-    setNewLabel(''); setNewText(''); setIsAdding(false);
-    triggerToast('✅ Message saved!');
+    if (!newLabel.trim() || !newText.trim()) return;
+    save([...messages, { id: Date.now(), label: newLabel.trim(), text: newText.trim() }]);
+    setNewLabel('');
+    setNewText('');
+    setIsAdding(false);
+    if (triggerToast) triggerToast('✨ New template added!');
+  };
+
+  const getEmojiForLabel = (label = '') => {
+    const l = label.toLowerCase();
+    if (l.includes('form')) return '🌷';
+    if (l.includes('thank')) return '💌';
+    if (l.includes('confirm')) return '🌸';
+    if (l.includes('bank') || l.includes('gcash') || l.includes('pay')) return '💳';
+    return '📝';
   };
 
   return (
-    <div style={{ marginBottom: '20px', background: 'var(--card-bg)', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.07)', overflow: 'hidden', border: '1px solid var(--border)' }}>
-      {/* Header / Toggle */}
+    <div style={{
+      marginBottom: '28px',
+      background: 'var(--card-bg)',
+      borderRadius: '24px',
+      boxShadow: '0 10px 32px rgba(244,114,182,0.12)',
+      overflow: 'hidden',
+      border: '1.5px solid rgba(244,114,182,0.28)'
+    }}>
+      {/* Header Bar */}
       <div
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', cursor: 'pointer', userSelect: 'none' }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '16px 20px',
+          cursor: 'pointer',
+          userSelect: 'none',
+          background: 'linear-gradient(135deg, rgba(253,242,248,0.95), rgba(255,255,255,0.98))',
+          borderBottom: isOpen ? '1px solid rgba(244,114,182,0.2)' : 'none',
+          transition: 'all 0.2s'
+        }}
         onClick={() => setIsOpen(v => !v)}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '1.25rem' }}>💬</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '42px',
+            height: '42px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, #f472b6, #db2777)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.35rem',
+            color: '#fff',
+            boxShadow: '0 4px 14px rgba(219,39,119,0.3)',
+            flexShrink: 0
+          }}>
+            💬
+          </div>
           <div>
-            <div style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text)' }}>Quick Copy Messages</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px' }}>Tap a message to copy it instantly</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: '900', fontSize: '1.02rem', color: 'var(--text)' }}>
+                Quick Copy Messages
+              </span>
+              <span style={{
+                fontSize: '0.72rem',
+                fontWeight: '800',
+                background: '#fce7f3',
+                color: '#be185d',
+                padding: '2px 10px',
+                borderRadius: '12px'
+              }}>
+                {messages.length} Templates
+              </span>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: '#be185d', fontWeight: '700', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <span>👆 Pindutin lang para ma-copy agad!</span>
+            </div>
           </div>
         </div>
-        <span style={{ fontSize: '1.1rem', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: isOpen ? 'rotate(180deg)' : '' }}>▾</span>
+
+        <div>
+          <span style={{
+            fontSize: '0.82rem',
+            fontWeight: '800',
+            color: '#be185d',
+            background: '#fff',
+            padding: '6px 14px',
+            borderRadius: '14px',
+            border: '1px solid #fbcfe8',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px'
+          }}>
+            {isOpen ? 'Close ▲' : 'Open Templates ▼'}
+          </span>
+        </div>
       </div>
 
       {isOpen && (
-        <div style={{ padding: '0 16px 16px' }}>
-          {/* Message List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {messages.map(msg => (
-              <div key={msg.id} style={{ background: 'var(--bg)', borderRadius: '14px', border: '1px solid var(--border)', overflow: 'hidden' }}>
-                {editingId === msg.id ? (
-                  <div style={{ padding: '12px' }}>
-                    <input
-                      value={editLabel}
-                      onChange={e => setEditLabel(e.target.value)}
-                      placeholder="Label"
-                      style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--primary)', fontSize: '0.82rem', fontWeight: '700', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none' }}
-                    />
-                    <textarea
-                      value={editText}
-                      onChange={e => setEditText(e.target.value)}
-                      rows={4}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--border)', fontSize: '0.8rem', resize: 'vertical', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none', fontFamily: 'inherit' }}
-                    />
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                      <button onClick={saveEdit} style={{ flex: 1, padding: '8px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}>Save</button>
-                      <button onClick={() => setEditingId(null)} style={{ padding: '8px 14px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-muted)' }}>Cancel</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'stretch' }}>
-                    {/* Copy area */}
-                    <button
-                      onClick={() => handleCopy(msg)}
-                      style={{ flex: 1, textAlign: 'left', padding: '12px 14px', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                    >
-                      <span style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--primary)' }}>
-                        {copiedId === msg.id ? '✅ Copied!' : '📋 ' + msg.label}
-                      </span>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'pre-wrap', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{msg.text}</span>
-                    </button>
-                    {/* Action buttons */}
-                    <div style={{ display: 'flex', flexDirection: 'column', borderLeft: '1px solid var(--border)' }}>
-                      <button onClick={() => startEdit(msg)} title="Edit" style={{ flex: 1, padding: '0 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--text-muted)' }}>✏️</button>
-                      <button onClick={() => deleteMsg(msg.id)} title="Delete" style={{ flex: 1, padding: '0 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: '#ef4444', borderTop: '1px solid var(--border)' }}>🗑️</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+        <div style={{ padding: '16px', background: 'var(--bg)' }}>
+          {/* Mobile High-Visibility Tap Cue Banner */}
+          <div style={{
+            background: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
+            border: '1.5px dashed #f472b6',
+            borderRadius: '16px',
+            padding: '12px 16px',
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <span style={{ fontSize: '1.4rem' }}>⚡</span>
+            <div style={{ fontSize: '0.82rem', color: '#831843', lineHeight: '1.4' }}>
+              <strong>1-Tap Instant Copy:</strong> I-tap ang kahit anong message card para agad ma-copy ang buong text sa clipboard mo!
+            </div>
           </div>
 
-          {/* Add New */}
+          {/* Cards List Grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: '14px'
+          }}>
+            {messages.map(msg => {
+              const isCopied = copiedId === msg.id;
+              return (
+                <div
+                  key={msg.id}
+                  style={{
+                    background: isCopied ? '#f0fdf4' : 'var(--card-bg)',
+                    borderRadius: '18px',
+                    border: isCopied ? '2px solid #22c55e' : '1.5px solid var(--border)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    transition: 'all 0.25s ease',
+                    boxShadow: isCopied ? '0 6px 20px rgba(34,197,94,0.25)' : '0 4px 14px rgba(0,0,0,0.04)',
+                    position: 'relative'
+                  }}
+                >
+                  {editingId === msg.id ? (
+                    <div style={{ padding: '16px' }}>
+                      <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: '800' }}>✏️ Edit Template</h4>
+                      <input
+                        value={editLabel}
+                        onChange={e => setEditLabel(e.target.value)}
+                        placeholder="Template Title (e.g. Order Form)"
+                        style={{
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          marginBottom: '10px',
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: '1.5px solid var(--primary)',
+                          fontSize: '0.85rem',
+                          fontWeight: '700',
+                          background: 'var(--bg)',
+                          color: 'var(--text)',
+                          outline: 'none'
+                        }}
+                      />
+                      <textarea
+                        value={editText}
+                        onChange={e => setEditText(e.target.value)}
+                        rows={6}
+                        style={{
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: '1.5px solid var(--border)',
+                          fontSize: '0.82rem',
+                          resize: 'vertical',
+                          background: 'var(--bg)',
+                          color: 'var(--text)',
+                          outline: 'none',
+                          fontFamily: 'inherit',
+                          lineHeight: '1.45'
+                        }}
+                      />
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                        <button
+                          onClick={saveEdit}
+                          style={{
+                            flex: 1,
+                            padding: '11px',
+                            background: 'var(--primary)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '10px',
+                            fontWeight: '800',
+                            fontSize: '0.85rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          💾 Save Changes
+                        </button>
+                        <button
+                          onClick={() => setEditingId(null)}
+                          style={{
+                            padding: '11px 16px',
+                            background: 'var(--bg)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '10px',
+                            fontWeight: '700',
+                            fontSize: '0.82rem',
+                            cursor: 'pointer',
+                            color: 'var(--text-muted)'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Top Header inside Card */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '12px 14px 10px',
+                        borderBottom: '1px solid var(--border)',
+                        background: isCopied ? 'rgba(34,197,94,0.08)' : 'rgba(244,114,182,0.04)'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '1.15rem' }}>{getEmojiForLabel(msg.label)}</span>
+                          <span style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text)' }}>
+                            {msg.label}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); startEdit(msg); }}
+                            title="Edit message"
+                            style={{
+                              background: 'var(--card-bg)',
+                              border: '1px solid var(--border)',
+                              borderRadius: '8px',
+                              padding: '5px 9px',
+                              cursor: 'pointer',
+                              fontSize: '0.78rem',
+                              color: 'var(--text)',
+                              fontWeight: '700'
+                            }}
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); deleteMsg(msg.id); }}
+                            title="Delete message"
+                            style={{
+                              background: '#fee2e2',
+                              border: '1px solid #fca5a5',
+                              borderRadius: '8px',
+                              padding: '5px 8px',
+                              cursor: 'pointer',
+                              fontSize: '0.78rem',
+                              color: '#dc2626',
+                              fontWeight: '700'
+                            }}
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Tappable Body */}
+                      <div
+                        onClick={() => handleCopy(msg)}
+                        style={{
+                          padding: '14px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          flex: 1,
+                          userSelect: 'none'
+                        }}
+                      >
+                        {/* Text preview block */}
+                        <div style={{
+                          background: isCopied ? '#fff' : 'var(--bg)',
+                          border: isCopied ? '1px solid #86efac' : '1px solid var(--border)',
+                          borderRadius: '12px',
+                          padding: '10px 12px',
+                          fontSize: '0.78rem',
+                          color: 'var(--text-muted)',
+                          whiteSpace: 'pre-wrap',
+                          lineHeight: '1.45',
+                          maxHeight: '75px',
+                          overflow: 'hidden',
+                          position: 'relative'
+                        }}>
+                          {msg.text}
+                          <div style={{
+                            position: 'absolute',
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: '24px',
+                            background: isCopied
+                              ? 'linear-gradient(to bottom, transparent, #fff)'
+                              : 'linear-gradient(to bottom, transparent, var(--bg))'
+                          }} />
+                        </div>
+
+                        {/* HIGHLY VISIBLE "TAP TO COPY" BUTTON / BADGE */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            padding: '11px 16px',
+                            borderRadius: '12px',
+                            fontWeight: '900',
+                            fontSize: '0.84rem',
+                            letterSpacing: '0.4px',
+                            color: '#ffffff',
+                            background: isCopied
+                              ? 'linear-gradient(135deg, #16a34a, #15803d)'
+                              : 'linear-gradient(135deg, #ec4899, #db2777)',
+                            boxShadow: isCopied
+                              ? '0 4px 12px rgba(22,163,74,0.35)'
+                              : '0 4px 14px rgba(219,39,119,0.35)',
+                            transition: 'all 0.2s ease',
+                            transform: isCopied ? 'scale(1.02)' : 'none'
+                          }}
+                        >
+                          {isCopied ? (
+                            <>
+                              <span style={{ fontSize: '1.1rem' }}>✅</span>
+                              <span>COPIED TO CLIPBOARD!</span>
+                            </>
+                          ) : (
+                            <>
+                              <span style={{ fontSize: '1rem' }}>📋</span>
+                              <span>PINDUTIN PARA I-COPY</span>
+                              <span style={{ fontSize: '1rem' }}>👆</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Add New Template Form */}
           {isAdding ? (
-            <div style={{ marginTop: '12px', background: 'var(--bg)', borderRadius: '14px', border: '1.5px dashed var(--primary)', padding: '12px' }}>
+            <div style={{
+              marginTop: '18px',
+              background: 'var(--card-bg)',
+              borderRadius: '20px',
+              border: '2px dashed var(--primary)',
+              padding: '18px',
+              boxShadow: '0 6px 20px rgba(244,114,182,0.1)'
+            }}>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--primary)', fontWeight: '800' }}>
+                ➕ Create New Message Template
+              </h4>
               <input
                 value={newLabel}
                 onChange={e => setNewLabel(e.target.value)}
-                placeholder="Label (e.g. Order Form)"
-                style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--primary)', fontSize: '0.82rem', fontWeight: '700', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none' }}
+                placeholder="Template Title (e.g. Delivery Guidelines, Reminders)"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  marginBottom: '10px',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid var(--primary)',
+                  fontSize: '0.88rem',
+                  fontWeight: '700',
+                  background: 'var(--bg)',
+                  color: 'var(--text)',
+                  outline: 'none'
+                }}
               />
               <textarea
                 value={newText}
                 onChange={e => setNewText(e.target.value)}
-                rows={4}
-                placeholder="Type your message here..."
-                style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid var(--border)', fontSize: '0.8rem', resize: 'vertical', background: 'var(--card-bg)', color: 'var(--text)', outline: 'none', fontFamily: 'inherit' }}
+                rows={5}
+                placeholder="Type your message content here..."
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: '1.5px solid var(--border)',
+                  fontSize: '0.84rem',
+                  resize: 'vertical',
+                  background: 'var(--bg)',
+                  color: 'var(--text)',
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                  lineHeight: '1.45'
+                }}
               />
-              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                <button onClick={addMsg} style={{ flex: 1, padding: '9px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}>➕ Add Message</button>
-                <button onClick={() => { setIsAdding(false); setNewLabel(''); setNewText(''); }} style={{ padding: '9px 14px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-muted)' }}>Cancel</button>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                <button
+                  onClick={addMsg}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: 'var(--primary)',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '12px',
+                    fontWeight: '800',
+                    fontSize: '0.88rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  ➕ Save New Template
+                </button>
+                <button
+                  onClick={() => { setIsAdding(false); setNewLabel(''); setNewText(''); }}
+                  style={{
+                    padding: '12px 20px',
+                    background: 'var(--bg)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    fontWeight: '700',
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                    color: 'var(--text-muted)'
+                  }}
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           ) : (
             <button
               onClick={() => setIsAdding(true)}
-              style={{ marginTop: '12px', width: '100%', padding: '10px', border: '1.5px dashed var(--border)', borderRadius: '12px', background: 'none', color: 'var(--text-muted)', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+              style={{
+                marginTop: '16px',
+                width: '100%',
+                padding: '14px',
+                border: '2px dashed var(--primary)',
+                borderRadius: '16px',
+                background: 'rgba(244,114,182,0.06)',
+                color: 'var(--primary)',
+                fontWeight: '800',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'all 0.2s ease'
+              }}
             >
-              ➕ Add New Message
+              <span>➕</span>
+              <span>Create Custom Message Template</span>
             </button>
           )}
         </div>
@@ -3588,15 +3962,29 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
   );
 }
 
-// --- Inventory / Shopping List Section ---
-function InventorySection({ triggerToast }) {
+// --- Enhanced Flower Market Inventory & Shopping List ---
+function InventorySection({ orders = [], addExpense, triggerToast }) {
   const STORAGE_KEY = 'solyminx_inventory';
-  const CATEGORIES = ['All', 'Flowers', 'Supplies', 'Packaging', 'Others'];
+  const CATEGORIES = ['All', 'Flowers', 'Packaging', 'Supplies', 'Others'];
+
+  // Quick 1-tap market presets
+  const MARKET_PRESETS = [
+    { name: '🌹 Red Roses', qty: '1 bunch (24s)', category: 'Flowers' },
+    { name: '🌸 Carnations (Pink)', qty: '1 bunch (10s)', category: 'Flowers' },
+    { name: '🌻 Sunflowers', qty: '3 stems', category: 'Flowers' },
+    { name: '☁️ Baby\'s Breath', qty: '1 bundle', category: 'Flowers' },
+    { name: '📜 Korean Wrap (White/Pink)', qty: '5 sheets', category: 'Packaging' },
+    { name: '🎀 Satin Ribbon (Pink)', qty: '1 roll', category: 'Packaging' },
+    { name: '🧱 Floral Foam (Oasis)', qty: '2 pcs', category: 'Supplies' },
+    { name: '💌 Message Cards', qty: '1 pack', category: 'Packaging' },
+    { name: '🛍️ Clear Bouquet Bag', qty: '5 pcs', category: 'Packaging' },
+  ];
 
   const defaultItems = [
-    { id: 1, name: 'Roses (Red)', qty: '', category: 'Flowers', checked: false },
-    { id: 2, name: 'Ribbon', qty: '', category: 'Packaging', checked: false },
-    { id: 3, name: 'Cellophane Wrap', qty: '', category: 'Packaging', checked: false },
+    { id: 1, name: 'Red Roses', qty: '2 bunches', category: 'Flowers', neededDate: '', checked: false },
+    { id: 2, name: 'Baby\'s Breath', qty: '1 bundle', category: 'Flowers', neededDate: '', checked: false },
+    { id: 3, name: 'Korean Wrap (Pink)', qty: '5 sheets', category: 'Packaging', neededDate: '', checked: false },
+    { id: 4, name: 'Satin Ribbon (Gold/Pink)', qty: '1 roll', category: 'Packaging', neededDate: '', checked: false },
   ];
 
   const [items, setItems] = useState(() => {
@@ -3606,10 +3994,19 @@ function InventorySection({ triggerToast }) {
     } catch { return defaultItems; }
   });
   const [filter, setFilter] = useState('All');
+  const [dateViewFilter, setDateViewFilter] = useState('All'); // 'All', 'Urgent', 'ThisWeek'
   const [newName, setNewName] = useState('');
   const [newQty, setNewQty] = useState('');
+  const [newNeededDate, setNewNeededDate] = useState('');
   const [newCat, setNewCat] = useState('Flowers');
   const [isAdding, setIsAdding] = useState(false);
+  const [isConvertingExpense, setIsConvertingExpense] = useState(false);
+  const [expenseAmount, setExpenseAmount] = useState('');
+
+  // Auto-generation date scope states
+  const [autoScope, setAutoScope] = useState('tomorrow'); // 'tomorrow', 'next3days', 'thisweek', 'specific', 'all'
+  const [customAutoDate, setCustomAutoDate] = useState('');
+  const [showAutoDrawer, setShowAutoDrawer] = useState(false);
 
   const save = (updated) => {
     setItems(updated);
@@ -3617,54 +4014,389 @@ function InventorySection({ triggerToast }) {
   };
 
   const toggle = (id) => save(items.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
-  const deleteItem = (id) => { save(items.filter(i => i.id !== id)); triggerToast('🗑️ Item removed'); };
+  const deleteItem = (id) => {
+    save(items.filter(i => i.id !== id));
+    if (triggerToast) triggerToast('🗑️ Item removed');
+  };
 
   const addItem = () => {
     if (!newName.trim()) return;
-    const newItem = { id: Date.now(), name: newName.trim(), qty: newQty.trim(), category: newCat, checked: false };
+    const newItem = {
+      id: Date.now(),
+      name: newName.trim(),
+      qty: newQty.trim(),
+      neededDate: newNeededDate.trim(),
+      category: newCat,
+      checked: false
+    };
     save([...items, newItem]);
-    setNewName(''); setNewQty(''); setIsAdding(false);
-    triggerToast('✅ Item added to shopping list!');
+    setNewName(''); setNewQty(''); setNewNeededDate(''); setIsAdding(false);
+    if (triggerToast) triggerToast('✅ Item added to shopping list!');
+  };
+
+  const addPreset = (preset) => {
+    const exists = items.some(i => i.name.toLowerCase() === preset.name.toLowerCase() && !i.checked);
+    if (exists) {
+      if (triggerToast) triggerToast('⚠️ Item is already in your shopping list!');
+      return;
+    }
+    const newItem = {
+      id: Date.now(),
+      name: preset.name,
+      qty: preset.qty,
+      neededDate: '',
+      category: preset.category,
+      checked: false
+    };
+    save([...items, newItem]);
+    if (triggerToast) triggerToast(`⚡ Added ${preset.name}!`);
+  };
+
+  // Helper date functions
+  const getTodayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  const getTomorrowStr = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  const getDateAfterDaysStr = (days) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  // Filter orders matching scope
+  const getOrdersInScope = () => {
+    const active = orders.filter(o => o.status === 'Incoming' || o.status === 'Preparing');
+    const today = getTodayStr();
+    const tomorrow = getTomorrowStr();
+    const in3Days = getDateAfterDaysStr(3);
+    const in7Days = getDateAfterDaysStr(7);
+
+    if (autoScope === 'tomorrow') {
+      return active.filter(o => o.deliveryDate === tomorrow || o.deliveryDate === today);
+    }
+    if (autoScope === 'next3days') {
+      return active.filter(o => o.deliveryDate && o.deliveryDate >= today && o.deliveryDate <= in3Days);
+    }
+    if (autoScope === 'thisweek') {
+      return active.filter(o => o.deliveryDate && o.deliveryDate >= today && o.deliveryDate <= in7Days);
+    }
+    if (autoScope === 'specific' && customAutoDate) {
+      return active.filter(o => o.deliveryDate === customAutoDate);
+    }
+    return active; // 'all'
+  };
+
+  const scopedOrders = getOrdersInScope();
+
+  // Smart Auto-Generate shopping items from scoped orders
+  const autoGenerateFromOrders = () => {
+    if (scopedOrders.length === 0) {
+      if (triggerToast) triggerToast('ℹ️ Walang active orders sa napiling delivery date!');
+      return;
+    }
+
+    const counts = {};
+    let dateLabel = '';
+    if (autoScope === 'tomorrow') dateLabel = 'Bukas';
+    else if (autoScope === 'next3days') dateLabel = 'Susunod na 3 Araw';
+    else if (autoScope === 'thisweek') dateLabel = 'Ngayong Linggo';
+    else if (autoScope === 'specific') dateLabel = customAutoDate || 'Specific Date';
+    else dateLabel = 'All Upcoming';
+
+    scopedOrders.forEach(o => {
+      const bName = o.bouquetName || o.item || 'Custom Bouquet';
+      counts[bName] = (counts[bName] || 0) + (parseInt(o.quantity, 10) || 1);
+    });
+
+    const generated = [];
+    Object.entries(counts).forEach(([name, count]) => {
+      generated.push({
+        id: Date.now() + Math.random(),
+        name: `🌸 ${name} Fresh Flowers`,
+        qty: `${count} bouquet${count > 1 ? 's' : ''}`,
+        neededDate: dateLabel,
+        category: 'Flowers',
+        checked: false
+      });
+      generated.push({
+        id: Date.now() + Math.random() + 1,
+        name: `📜 Wrappers & Ribbon for ${name}`,
+        qty: `${count * 3} sheets wrap`,
+        neededDate: dateLabel,
+        category: 'Packaging',
+        checked: false
+      });
+    });
+
+    // Add general supplies
+    generated.push({
+      id: Date.now() + Math.random() + 2,
+      name: `💌 Message Cards & Floral Foam`,
+      qty: `${scopedOrders.length} sets`,
+      neededDate: dateLabel,
+      category: 'Supplies',
+      checked: false
+    });
+
+    save([...items, ...generated]);
+    setShowAutoDrawer(false);
+    if (triggerToast) triggerToast(`✨ Auto-generated items for ${scopedOrders.length} order(s) (${dateLabel})!`);
   };
 
   const clearChecked = () => {
     save(items.filter(i => !i.checked));
-    triggerToast('🧹 Checked items cleared!');
+    if (triggerToast) triggerToast('🧹 Checked items cleared!');
   };
 
-  const filtered = filter === 'All' ? items : items.filter(i => i.category === filter);
+  const handlePushToExpenses = () => {
+    const bought = items.filter(i => i.checked);
+    if (bought.length === 0) {
+      if (triggerToast) triggerToast('⚠️ Check/tick off the items you bought first!');
+      return;
+    }
+    const cost = parseFloat(expenseAmount);
+    if (!cost || isNaN(cost) || cost <= 0) {
+      if (triggerToast) triggerToast('⚠️ Please enter a valid total shopping expense amount!');
+      return;
+    }
+
+    if (addExpense) {
+      const desc = `Flower Market: ${bought.map(b => b.name).slice(0, 3).join(', ')}${bought.length > 3 ? ` (+${bought.length - 3} more)` : ''}`;
+      addExpense({
+        category: 'Supplies & Packaging',
+        amount: cost,
+        description: desc,
+        date: new Date().toISOString()
+      });
+      if (triggerToast) triggerToast(`💸 Saved ₱${cost.toLocaleString()} as an expense!`);
+      // Clear checked items
+      clearChecked();
+      setIsConvertingExpense(false);
+      setExpenseAmount('');
+    }
+  };
+
+  // Filter items by category & date
+  let filtered = filter === 'All' ? items : items.filter(i => i.category === filter);
+  if (dateViewFilter === 'Urgent') {
+    filtered = filtered.filter(i => {
+      const nd = (i.neededDate || '').toLowerCase();
+      return nd.includes('bukas') || nd.includes('urgent') || nd.includes('today') || nd.includes('tomorrow');
+    });
+  } else if (dateViewFilter === 'ThisWeek') {
+    filtered = filtered.filter(i => i.neededDate && i.neededDate.length > 0);
+  }
+
   const checkedCount = items.filter(i => i.checked).length;
+  const pendingCount = items.length - checkedCount;
 
   return (
-    <div className="fade-in" style={{ padding: '0 4px', maxWidth: '800px', margin: '0 auto' }}>
+    <div className="fade-in" style={{ padding: '0 4px', maxWidth: '800px', margin: '0 auto 30px' }}>
       {/* Header */}
-      <div style={{ marginBottom: '20px' }}>
-        <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)' }}>
-          🛒 Shopping List
-        </h2>
-        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-          Track everything you need to buy or restock.
-        </p>
+      <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+        <div>
+          <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)' }}>
+            🛒 Flower Market Shopping List
+          </h2>
+          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+            Auto-generate materials by delivery date or tick off items at Dangwa / Market.
+          </p>
+        </div>
+
+        {/* Action button: Toggle Auto-Generate Drawer */}
+        <button
+          onClick={() => setShowAutoDrawer(v => !v)}
+          style={{
+            background: 'linear-gradient(135deg, #ec4899, #db2777)',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '14px',
+            padding: '10px 16px',
+            fontSize: '0.82rem',
+            fontWeight: '800',
+            cursor: 'pointer',
+            boxShadow: '0 4px 14px rgba(219,39,119,0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}
+        >
+          <span>✨</span>
+          <span>Auto-Fill from Orders</span>
+          <span style={{ fontSize: '0.75rem' }}>{showAutoDrawer ? '▲' : '▼'}</span>
+        </button>
       </div>
+
+      {/* Auto-Generate Date Scoping Drawer */}
+      {showAutoDrawer && (
+        <div style={{
+          background: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
+          border: '1.5px solid #f472b6',
+          borderRadius: '20px',
+          padding: '16px',
+          marginBottom: '18px',
+          boxShadow: '0 6px 20px rgba(244,114,182,0.15)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+            <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#831843', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span>📅</span>
+              <span>Filter by Delivery Date para hindi malanta ang bulaklak</span>
+            </h4>
+            <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#be185d', background: '#fff', padding: '2px 10px', borderRadius: '10px' }}>
+              {scopedOrders.length} Order(s) matched
+            </span>
+          </div>
+          <p style={{ margin: '0 0 12px 0', fontSize: '0.78rem', color: '#9d174d', lineHeight: '1.4' }}>
+            Piliin kung anong delivery date ang bibilhin sa market para sariwa pa ang bulaklak pagdating ng delivery!
+          </p>
+
+          {/* Quick Date Scope Chips */}
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            {[
+              { id: 'tomorrow', label: '⚡ Para sa Bukas (Tomorrow)' },
+              { id: 'next3days', label: '📆 Susunod na 3 Araw' },
+              { id: 'thisweek', label: '🗓️ Ngayong Linggo' },
+              { id: 'specific', label: '🎯 Specific Date' },
+              { id: 'all', label: '🌟 Lahat ng Pending' }
+            ].map(s => (
+              <button
+                key={s.id}
+                onClick={() => setAutoScope(s.id)}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontWeight: '800',
+                  fontSize: '0.78rem',
+                  background: autoScope === s.id ? '#be185d' : '#fff',
+                  color: autoScope === s.id ? '#fff' : '#831843',
+                  boxShadow: autoScope === s.id ? '0 2px 8px rgba(190,24,93,0.3)' : '0 1px 4px rgba(0,0,0,0.05)',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Specific Date input if selected */}
+          {autoScope === 'specific' && (
+            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#831843' }}>Target Delivery Date:</span>
+              <input
+                type="date"
+                value={customAutoDate}
+                onChange={e => setCustomAutoDate(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #f472b6',
+                  fontSize: '0.85rem',
+                  fontWeight: '700',
+                  background: '#fff',
+                  color: '#831843',
+                  outline: 'none'
+                }}
+              />
+            </div>
+          )}
+
+          {/* Generate Button */}
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              onClick={autoGenerateFromOrders}
+              style={{
+                flex: 1,
+                padding: '11px',
+                background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.86rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(219,39,119,0.3)'
+              }}
+            >
+              ✨ Auto-Generate List ({scopedOrders.length} Orders)
+            </button>
+            <button
+              onClick={() => setShowAutoDrawer(false)}
+              style={{
+                padding: '11px 16px',
+                background: '#fff',
+                border: '1px solid #fbcfe8',
+                borderRadius: '12px',
+                fontWeight: '700',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                color: '#831843'
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Stats Bar */}
       <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f472b6 0%, #ec4899 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f472b6 0%, #ec4899 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(236,72,153,0.2)' }}>
           <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{items.length}</div>
-          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>TOTAL ITEMS</div>
+          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>TOTAL ITEMS</div>
         </div>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(16,185,129,0.2)' }}>
           <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{checkedCount}</div>
-          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>ALREADY BOUGHT</div>
+          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>NABILI NA (BOUGHT)</div>
         </div>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', borderRadius: '14px', padding: '12px 16px', color: '#fff' }}>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{items.length - checkedCount}</div>
-          <div style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '600', letterSpacing: '0.5px' }}>STILL NEEDED</div>
+        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(245,158,11,0.2)' }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{pendingCount}</div>
+          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>BIBILHIN PA</div>
         </div>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '4px' }}>
+      {/* Quick Market Preset Chips */}
+      <div style={{ marginBottom: '16px' }}>
+        <div style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          ⚡ 1-Tap Quick Add Market Presets:
+        </div>
+        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '6px', scrollbarWidth: 'none' }}>
+          {MARKET_PRESETS.map((p, idx) => (
+            <button
+              key={idx}
+              onClick={() => addPreset(p)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '20px',
+                border: '1px solid rgba(244,114,182,0.3)',
+                background: 'var(--card-bg)',
+                color: 'var(--text)',
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
+              }}
+            >
+              <span>{p.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Category Filter Tabs & Actions */}
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', overflowX: 'auto', paddingBottom: '4px', alignItems: 'center' }}>
         {CATEGORIES.map(cat => (
           <button
             key={cat}
@@ -3676,113 +4408,388 @@ function InventorySection({ triggerToast }) {
               boxShadow: filter === cat ? '0 3px 10px rgba(244,114,182,0.3)' : 'none',
               transition: 'all 0.2s'
             }}
-          >{cat}</button>
+          >
+            {cat}
+          </button>
         ))}
+
         {checkedCount > 0 && (
-          <button
-            onClick={clearChecked}
-            style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '0.78rem', whiteSpace: 'nowrap', background: '#fee2e2', color: '#ef4444' }}
-          >🧹 Clear Bought</button>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+            <button
+              onClick={() => setIsConvertingExpense(v => !v)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '20px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: '800',
+                fontSize: '0.76rem',
+                whiteSpace: 'nowrap',
+                background: '#dcfce7',
+                color: '#15803d'
+              }}
+            >
+              💸 Add to Expenses
+            </button>
+            <button
+              onClick={clearChecked}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '20px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: '700',
+                fontSize: '0.76rem',
+                whiteSpace: 'nowrap',
+                background: '#fee2e2',
+                color: '#ef4444'
+              }}
+            >
+              🧹 Clear
+            </button>
+          </div>
         )}
       </div>
 
+      {/* Date-specific Quick Filter Chips */}
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', overflowX: 'auto', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--text-muted)' }}>Date Filter:</span>
+        {[
+          { id: 'All', label: 'All Dates' },
+          { id: 'Urgent', label: '⚡ Urgent / Bukas' },
+          { id: 'ThisWeek', label: '🗓️ Has Target Date' }
+        ].map(df => (
+          <button
+            key={df.id}
+            onClick={() => setDateViewFilter(df.id)}
+            style={{
+              padding: '4px 10px',
+              borderRadius: '12px',
+              border: dateViewFilter === df.id ? '1.5px solid var(--primary)' : '1px solid var(--border)',
+              background: dateViewFilter === df.id ? 'rgba(244,114,182,0.12)' : 'var(--card-bg)',
+              color: dateViewFilter === df.id ? 'var(--primary)' : 'var(--text-muted)',
+              fontSize: '0.72rem',
+              fontWeight: '700',
+              cursor: 'pointer'
+            }}
+          >
+            {df.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Convert to Expense Drawer */}
+      {isConvertingExpense && (
+        <div style={{
+          background: '#f0fdf4',
+          border: '1.5px solid #86efac',
+          borderRadius: '18px',
+          padding: '16px',
+          marginBottom: '16px',
+          boxShadow: '0 4px 14px rgba(34,197,94,0.12)'
+        }}>
+          <h4 style={{ margin: '0 0 6px 0', fontSize: '0.92rem', color: '#166534', fontWeight: '800' }}>
+            💸 Convert {checkedCount} Bought Item(s) to Sales Expense
+          </h4>
+          <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#15803d' }}>
+            Enter the total amount you spent at the market. This will automatically be logged in Sales Tracker under Expenses!
+          </p>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', fontWeight: '800', color: '#15803d' }}>₱</span>
+              <input
+                type="number"
+                value={expenseAmount}
+                onChange={e => setExpenseAmount(e.target.value)}
+                placeholder="Total Spent (e.g. 1500)"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '10px 12px 10px 28px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #86efac',
+                  fontSize: '0.88rem',
+                  fontWeight: '800',
+                  background: '#fff',
+                  color: '#166534',
+                  outline: 'none'
+                }}
+              />
+            </div>
+            <button
+              onClick={handlePushToExpenses}
+              style={{
+                padding: '10px 18px',
+                background: '#16a34a',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '10px',
+                fontWeight: '800',
+                fontSize: '0.85rem',
+                cursor: 'pointer'
+              }}
+            >
+              ✓ Save to Expenses
+            </button>
+            <button
+              onClick={() => setIsConvertingExpense(false)}
+              style={{
+                padding: '10px 14px',
+                background: '#fff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '10px',
+                fontWeight: '700',
+                fontSize: '0.8rem',
+                cursor: 'pointer',
+                color: '#64748b'
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Items List */}
-      <div style={{ background: 'var(--card-bg)', borderRadius: '20px', border: '1px solid var(--border)', overflow: 'hidden', marginBottom: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
+      <div style={{
+        background: 'var(--card-bg)',
+        borderRadius: '22px',
+        border: '1px solid var(--border)',
+        overflow: 'hidden',
+        marginBottom: '16px',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+      }}>
         {filtered.length === 0 ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🛒</div>
-            <div style={{ fontWeight: '700', fontSize: '0.9rem' }}>No items here yet!</div>
-            <div style={{ fontSize: '0.78rem', marginTop: '4px' }}>Tap "+ Add Item" to get started.</div>
+            <div style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text)' }}>Walang laman ang shopping list!</div>
+            <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
+              I-click ang "Auto-Fill from Orders" o "+ Add Custom Item" para maglagay ng bibilhin.
+            </div>
           </div>
         ) : (
           filtered.map((item, idx) => (
             <div
               key={item.id}
+              onClick={() => toggle(item.id)}
               style={{
-                display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '14px',
+                padding: '14px 18px',
                 borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none',
-                background: item.checked ? 'rgba(16,185,129,0.04)' : 'transparent',
-                transition: 'background 0.2s'
+                background: item.checked ? 'rgba(16,185,129,0.05)' : 'transparent',
+                transition: 'background 0.2s',
+                cursor: 'pointer'
               }}
             >
               {/* Checkbox */}
-              <button
-                onClick={() => toggle(item.id)}
+              <div
                 style={{
-                  width: '26px', height: '26px', borderRadius: '8px', border: `2px solid ${item.checked ? '#10b981' : 'var(--border)'}`,
-                  background: item.checked ? '#10b981' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0, transition: 'all 0.2s', fontSize: '0.85rem'
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '9px',
+                  border: `2px solid ${item.checked ? '#10b981' : 'var(--border)'}`,
+                  background: item.checked ? '#10b981' : 'transparent',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  transition: 'all 0.2s',
+                  color: '#fff',
+                  fontSize: '0.9rem',
+                  fontWeight: '900'
                 }}
-              >{item.checked ? '✓' : ''}</button>
+              >
+                {item.checked ? '✓' : ''}
+              </div>
 
               {/* Item Info */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{
-                  fontWeight: '700', fontSize: '0.9rem', color: 'var(--text)',
+                  fontWeight: '800',
+                  fontSize: '0.92rem',
+                  color: item.checked ? 'var(--text-muted)' : 'var(--text)',
                   textDecoration: item.checked ? 'line-through' : 'none',
-                  opacity: item.checked ? 0.5 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                  opacity: item.checked ? 0.6 : 1,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
                 }}>
                   {item.name}
                 </div>
-                <div style={{ display: 'flex', gap: '6px', marginTop: '2px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '6px', marginTop: '3px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {item.qty && (
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '600' }}>Qty: {item.qty}</span>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: '700' }}>
+                      Qty: {item.qty}
+                    </span>
+                  )}
+                  {item.neededDate && (
+                    <span style={{
+                      fontSize: '0.7rem',
+                      fontWeight: '800',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      background: '#fef3c7',
+                      color: '#b45309',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '3px'
+                    }}>
+                      <span>📅</span>
+                      <span>{item.neededDate}</span>
+                    </span>
                   )}
                   <span style={{
-                    fontSize: '0.68rem', fontWeight: '700', padding: '1px 7px', borderRadius: '20px',
+                    fontSize: '0.68rem',
+                    fontWeight: '800',
+                    padding: '2px 8px',
+                    borderRadius: '20px',
                     background: item.category === 'Flowers' ? 'rgba(244,114,182,0.15)' :
                       item.category === 'Packaging' ? 'rgba(59,130,246,0.12)' :
                       item.category === 'Supplies' ? 'rgba(245,158,11,0.12)' : 'rgba(107,114,128,0.12)',
                     color: item.category === 'Flowers' ? '#be185d' :
                       item.category === 'Packaging' ? '#1d4ed8' :
                       item.category === 'Supplies' ? '#b45309' : '#4b5563'
-                  }}>{item.category}</span>
+                  }}>
+                    {item.category}
+                  </span>
                 </div>
               </div>
 
               {/* Delete */}
               <button
-                onClick={() => deleteItem(item.id)}
-                style={{ padding: '6px 8px', background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: '0.85rem', opacity: 0.6, flexShrink: 0 }}
+                onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }}
+                style={{
+                  padding: '6px 8px',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#ef4444',
+                  fontSize: '0.9rem',
+                  opacity: 0.6,
+                  flexShrink: 0
+                }}
                 title="Remove"
-              >🗑️</button>
+              >
+                🗑️
+              </button>
             </div>
           ))
         )}
       </div>
 
-      {/* Add Item Form */}
+      {/* Add Custom Item Form */}
       {isAdding ? (
-        <div style={{ background: 'var(--card-bg)', borderRadius: '20px', border: '1.5px solid var(--primary)', padding: '16px', boxShadow: '0 4px 20px rgba(244,114,182,0.1)', marginBottom: '12px' }}>
-          <div style={{ fontWeight: '800', fontSize: '0.85rem', color: 'var(--primary)', marginBottom: '12px' }}>➕ New Item</div>
+        <div style={{
+          background: 'var(--card-bg)',
+          borderRadius: '20px',
+          border: '1.5px solid var(--primary)',
+          padding: '16px',
+          boxShadow: '0 4px 20px rgba(244,114,182,0.1)',
+          marginBottom: '14px'
+        }}>
+          <div style={{ fontWeight: '800', fontSize: '0.9rem', color: 'var(--primary)', marginBottom: '12px' }}>
+            ➕ Add Item to Shopping List
+          </div>
           <input
             value={newName}
             onChange={e => setNewName(e.target.value)}
-            placeholder="Item name (e.g. Red Roses)"
-            style={{ width: '100%', boxSizing: 'border-box', marginBottom: '8px', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.85rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
+            placeholder="Item name (e.g. Red Ecuadorian Roses, Baby Pink Ribbons)"
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              marginBottom: '10px',
+              padding: '11px 12px',
+              borderRadius: '10px',
+              border: '1.5px solid var(--border)',
+              fontSize: '0.85rem',
+              background: 'var(--bg)',
+              color: 'var(--text)',
+              outline: 'none'
+            }}
             autoFocus
             onKeyDown={e => e.key === 'Enter' && addItem()}
           />
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
             <input
               value={newQty}
               onChange={e => setNewQty(e.target.value)}
-              placeholder="Qty (e.g. 2 doz)"
-              style={{ flex: 1, padding: '10px 12px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.82rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
+              placeholder="Quantity (e.g. 2 bundles)"
+              style={{
+                flex: 1,
+                padding: '11px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--border)',
+                fontSize: '0.82rem',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none'
+              }}
+            />
+            <input
+              value={newNeededDate}
+              onChange={e => setNewNeededDate(e.target.value)}
+              placeholder="Needed Date (e.g. Bukas, Sep 14)"
+              style={{
+                flex: 1,
+                padding: '11px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--border)',
+                fontSize: '0.82rem',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none'
+              }}
             />
             <select
               value={newCat}
               onChange={e => setNewCat(e.target.value)}
-              style={{ flex: 1, padding: '10px 8px', borderRadius: '10px', border: '1.5px solid var(--border)', fontSize: '0.82rem', background: 'var(--bg)', color: 'var(--text)', outline: 'none', cursor: 'pointer' }}
+              style={{
+                flex: 1,
+                padding: '11px 8px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--border)',
+                fontSize: '0.82rem',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none',
+                cursor: 'pointer'
+              }}
             >
               {CATEGORIES.filter(c => c !== 'All').map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={addItem} style={{ flex: 1, padding: '11px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '0.85rem', cursor: 'pointer' }}>
+            <button
+              onClick={addItem}
+              style={{
+                flex: 1,
+                padding: '11px',
+                background: 'var(--primary)',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.85rem',
+                cursor: 'pointer'
+              }}
+            >
               ✓ Add to List
             </button>
-            <button onClick={() => { setIsAdding(false); setNewName(''); setNewQty(''); }} style={{ padding: '11px 16px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
+            <button
+              onClick={() => { setIsAdding(false); setNewName(''); setNewQty(''); setNewNeededDate(''); }}
+              style={{
+                padding: '11px 18px',
+                background: 'var(--bg)',
+                border: '1px solid var(--border)',
+                borderRadius: '12px',
+                fontWeight: '700',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                color: 'var(--text-muted)'
+              }}
+            >
               Cancel
             </button>
           </div>
@@ -3791,12 +4798,23 @@ function InventorySection({ triggerToast }) {
         <button
           onClick={() => setIsAdding(true)}
           style={{
-            width: '100%', padding: '14px', border: '2px dashed var(--primary)', borderRadius: '16px', background: 'rgba(244,114,182,0.04)',
-            color: 'var(--primary)', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 0.2s'
+            width: '100%',
+            padding: '14px',
+            border: '2px dashed var(--primary)',
+            borderRadius: '16px',
+            background: 'rgba(244,114,182,0.04)',
+            color: 'var(--primary)',
+            fontWeight: '800',
+            fontSize: '0.88rem',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            transition: 'all 0.2s'
           }}
         >
-          ➕ Add Item
+          ➕ Add Custom Item
         </button>
       )}
     </div>
