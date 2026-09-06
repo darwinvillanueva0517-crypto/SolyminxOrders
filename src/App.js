@@ -3434,6 +3434,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
     } catch { return defaultMessages; }
   });
   const [isOpen, setIsOpen] = useState(false);
+  const [previewMsg, setPreviewMsg] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editLabel, setEditLabel] = useState('');
   const [editText, setEditText] = useState('');
@@ -3473,13 +3474,14 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
     }
     setCopiedId(msg.id);
     if (triggerToast) triggerToast('📋 Copied: ' + msg.label);
-    setTimeout(() => setCopiedId(null), 1800);
+    setTimeout(() => setCopiedId(null), 1500);
   };
 
   const startEdit = (msg) => {
     setEditingId(msg.id);
     setEditLabel(msg.label);
     setEditText(msg.text);
+    setPreviewMsg(null);
   };
 
   const saveEdit = () => {
@@ -3491,6 +3493,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 
   const deleteMsg = (id) => {
     save(messages.filter(m => m.id !== id));
+    if (previewMsg && previewMsg.id === id) setPreviewMsg(null);
     if (triggerToast) triggerToast('🗑️ Template deleted');
   };
 
@@ -3514,109 +3517,71 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 
   return (
     <div style={{
-      marginBottom: '28px',
+      marginBottom: '20px',
       background: 'var(--card-bg)',
-      borderRadius: '24px',
-      boxShadow: '0 10px 32px rgba(244,114,182,0.12)',
+      borderRadius: '20px',
+      boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
       overflow: 'hidden',
-      border: '1.5px solid rgba(244,114,182,0.28)'
+      border: '1.5px solid rgba(244,114,182,0.25)'
     }}>
-      {/* Header Bar */}
+      {/* Sleek Accordion Header */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px 20px',
+          padding: '12px 16px',
           cursor: 'pointer',
           userSelect: 'none',
-          background: 'linear-gradient(135deg, rgba(253,242,248,0.95), rgba(255,255,255,0.98))',
-          borderBottom: isOpen ? '1px solid rgba(244,114,182,0.2)' : 'none',
-          transition: 'all 0.2s'
+          background: 'linear-gradient(135deg, rgba(253,242,248,0.9), rgba(255,255,255,0.95))',
+          borderBottom: isOpen ? '1px solid rgba(244,114,182,0.15)' : 'none'
         }}
         onClick={() => setIsOpen(v => !v)}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '14px',
-            background: 'linear-gradient(135deg, #f472b6, #db2777)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.35rem',
-            color: '#fff',
-            boxShadow: '0 4px 14px rgba(219,39,119,0.3)',
-            flexShrink: 0
-          }}>
-            💬
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ fontSize: '1.2rem' }}>💬</span>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: '900', fontSize: '1.02rem', color: 'var(--text)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text)' }}>
                 Quick Copy Messages
               </span>
               <span style={{
-                fontSize: '0.72rem',
+                fontSize: '0.68rem',
                 fontWeight: '800',
                 background: '#fce7f3',
                 color: '#be185d',
-                padding: '2px 10px',
-                borderRadius: '12px'
+                padding: '1px 7px',
+                borderRadius: '10px'
               }}>
-                {messages.length} Templates
+                {messages.length}
               </span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#be185d', fontWeight: '700', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span>👆 Pindutin lang para ma-copy agad!</span>
+            <div style={{ fontSize: '0.72rem', color: '#be185d', fontWeight: '600' }}>
+              1-tap copy para sa chat at order form
             </div>
           </div>
         </div>
 
-        <div>
-          <span style={{
-            fontSize: '0.82rem',
-            fontWeight: '800',
-            color: '#be185d',
-            background: '#fff',
-            padding: '6px 14px',
-            borderRadius: '14px',
-            border: '1px solid #fbcfe8',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}>
-            {isOpen ? 'Close ▲' : 'Open Templates ▼'}
-          </span>
-        </div>
+        <span style={{
+          fontSize: '0.78rem',
+          fontWeight: '800',
+          color: '#be185d',
+          background: '#fff',
+          padding: '4px 10px',
+          borderRadius: '12px',
+          border: '1px solid #fbcfe8'
+        }}>
+          {isOpen ? 'Hide ▲' : 'Open ▼'}
+        </span>
       </div>
 
       {isOpen && (
-        <div style={{ padding: '16px', background: 'var(--bg)' }}>
-          {/* Mobile High-Visibility Tap Cue Banner */}
-          <div style={{
-            background: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
-            border: '1.5px dashed #f472b6',
-            borderRadius: '16px',
-            padding: '12px 16px',
-            marginBottom: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px'
-          }}>
-            <span style={{ fontSize: '1.4rem' }}>⚡</span>
-            <div style={{ fontSize: '0.82rem', color: '#831843', lineHeight: '1.4' }}>
-              <strong>1-Tap Instant Copy:</strong> I-tap ang kahit anong message card para agad ma-copy ang buong text sa clipboard mo!
-            </div>
-          </div>
-
-          {/* Cards List Grid */}
+        <div style={{ padding: '12px', background: 'var(--bg)' }}>
+          {/* iOS-Style Compact Button Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-            gap: '14px'
+            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+            gap: '8px'
           }}>
             {messages.map(msg => {
               const isCopied = copiedId === msg.id;
@@ -3624,338 +3589,367 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
                 <div
                   key={msg.id}
                   style={{
-                    background: isCopied ? '#f0fdf4' : 'var(--card-bg)',
-                    borderRadius: '18px',
-                    border: isCopied ? '2px solid #22c55e' : '1.5px solid var(--border)',
-                    overflow: 'hidden',
                     display: 'flex',
-                    flexDirection: 'column',
-                    transition: 'all 0.25s ease',
-                    boxShadow: isCopied ? '0 6px 20px rgba(34,197,94,0.25)' : '0 4px 14px rgba(0,0,0,0.04)',
-                    position: 'relative'
+                    alignItems: 'center',
+                    background: isCopied ? '#22c55e' : 'var(--card-bg)',
+                    border: isCopied ? '1.5px solid #16a34a' : '1px solid var(--border)',
+                    borderRadius: '14px',
+                    overflow: 'hidden',
+                    boxShadow: isCopied ? '0 3px 12px rgba(34,197,94,0.3)' : '0 2px 6px rgba(0,0,0,0.03)',
+                    transition: 'all 0.2s ease',
+                    minHeight: '44px'
                   }}
                 >
-                  {editingId === msg.id ? (
-                    <div style={{ padding: '16px' }}>
-                      <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: '800' }}>✏️ Edit Template</h4>
-                      <input
-                        value={editLabel}
-                        onChange={e => setEditLabel(e.target.value)}
-                        placeholder="Template Title (e.g. Order Form)"
-                        style={{
-                          width: '100%',
-                          boxSizing: 'border-box',
-                          marginBottom: '10px',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          border: '1.5px solid var(--primary)',
-                          fontSize: '0.85rem',
-                          fontWeight: '700',
-                          background: 'var(--bg)',
-                          color: 'var(--text)',
-                          outline: 'none'
-                        }}
-                      />
-                      <textarea
-                        value={editText}
-                        onChange={e => setEditText(e.target.value)}
-                        rows={6}
-                        style={{
-                          width: '100%',
-                          boxSizing: 'border-box',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          border: '1.5px solid var(--border)',
-                          fontSize: '0.82rem',
-                          resize: 'vertical',
-                          background: 'var(--bg)',
-                          color: 'var(--text)',
-                          outline: 'none',
-                          fontFamily: 'inherit',
-                          lineHeight: '1.45'
-                        }}
-                      />
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                        <button
-                          onClick={saveEdit}
-                          style={{
-                            flex: 1,
-                            padding: '11px',
-                            background: 'var(--primary)',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '10px',
-                            fontWeight: '800',
-                            fontSize: '0.85rem',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          💾 Save Changes
-                        </button>
-                        <button
-                          onClick={() => setEditingId(null)}
-                          style={{
-                            padding: '11px 16px',
-                            background: 'var(--bg)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '10px',
-                            fontWeight: '700',
-                            fontSize: '0.82rem',
-                            cursor: 'pointer',
-                            color: 'var(--text-muted)'
-                          }}
-                        >
-                          Cancel
-                        </button>
+                  {/* Tap to copy main action */}
+                  <button
+                    onClick={() => handleCopy(msg)}
+                    style={{
+                      flex: 1,
+                      padding: '8px 10px',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      textAlign: 'left',
+                      outline: 'none',
+                      minWidth: 0
+                    }}
+                  >
+                    <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>
+                      {isCopied ? '✅' : getEmojiForLabel(msg.label)}
+                    </span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{
+                        fontWeight: '800',
+                        fontSize: '0.8rem',
+                        color: isCopied ? '#ffffff' : 'var(--text)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      }}>
+                        {isCopied ? 'Copied!' : msg.label}
+                      </div>
+                      <div style={{
+                        fontSize: '0.65rem',
+                        fontWeight: '700',
+                        color: isCopied ? '#dcfce7' : '#db2777'
+                      }}>
+                        {isCopied ? 'Saved to clipboard' : 'Tap to copy'}
                       </div>
                     </div>
-                  ) : (
-                    <>
-                      {/* Top Header inside Card */}
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '12px 14px 10px',
-                        borderBottom: '1px solid var(--border)',
-                        background: isCopied ? 'rgba(34,197,94,0.08)' : 'rgba(244,114,182,0.04)'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '1.15rem' }}>{getEmojiForLabel(msg.label)}</span>
-                          <span style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text)' }}>
-                            {msg.label}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); startEdit(msg); }}
-                            title="Edit message"
-                            style={{
-                              background: 'var(--card-bg)',
-                              border: '1px solid var(--border)',
-                              borderRadius: '8px',
-                              padding: '5px 9px',
-                              cursor: 'pointer',
-                              fontSize: '0.78rem',
-                              color: 'var(--text)',
-                              fontWeight: '700'
-                            }}
-                          >
-                            ✏️ Edit
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); deleteMsg(msg.id); }}
-                            title="Delete message"
-                            style={{
-                              background: '#fee2e2',
-                              border: '1px solid #fca5a5',
-                              borderRadius: '8px',
-                              padding: '5px 8px',
-                              cursor: 'pointer',
-                              fontSize: '0.78rem',
-                              color: '#dc2626',
-                              fontWeight: '700'
-                            }}
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </div>
+                  </button>
 
-                      {/* Tappable Body */}
-                      <div
-                        onClick={() => handleCopy(msg)}
-                        style={{
-                          padding: '14px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '12px',
-                          flex: 1,
-                          userSelect: 'none'
-                        }}
-                      >
-                        {/* Text preview block */}
-                        <div style={{
-                          background: isCopied ? '#fff' : 'var(--bg)',
-                          border: isCopied ? '1px solid #86efac' : '1px solid var(--border)',
-                          borderRadius: '12px',
-                          padding: '10px 12px',
-                          fontSize: '0.78rem',
-                          color: 'var(--text-muted)',
-                          whiteSpace: 'pre-wrap',
-                          lineHeight: '1.45',
-                          maxHeight: '75px',
-                          overflow: 'hidden',
-                          position: 'relative'
-                        }}>
-                          {msg.text}
-                          <div style={{
-                            position: 'absolute',
-                            bottom: 0,
-                            left: 0,
-                            right: 0,
-                            height: '24px',
-                            background: isCopied
-                              ? 'linear-gradient(to bottom, transparent, #fff)'
-                              : 'linear-gradient(to bottom, transparent, var(--bg))'
-                          }} />
-                        </div>
-
-                        {/* HIGHLY VISIBLE "TAP TO COPY" BUTTON / BADGE */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '8px',
-                            padding: '11px 16px',
-                            borderRadius: '12px',
-                            fontWeight: '900',
-                            fontSize: '0.84rem',
-                            letterSpacing: '0.4px',
-                            color: '#ffffff',
-                            background: isCopied
-                              ? 'linear-gradient(135deg, #16a34a, #15803d)'
-                              : 'linear-gradient(135deg, #ec4899, #db2777)',
-                            boxShadow: isCopied
-                              ? '0 4px 12px rgba(22,163,74,0.35)'
-                              : '0 4px 14px rgba(219,39,119,0.35)',
-                            transition: 'all 0.2s ease',
-                            transform: isCopied ? 'scale(1.02)' : 'none'
-                          }}
-                        >
-                          {isCopied ? (
-                            <>
-                              <span style={{ fontSize: '1.1rem' }}>✅</span>
-                              <span>COPIED TO CLIPBOARD!</span>
-                            </>
-                          ) : (
-                            <>
-                              <span style={{ fontSize: '1rem' }}>📋</span>
-                              <span>PINDUTIN PARA I-COPY</span>
-                              <span style={{ fontSize: '1rem' }}>👆</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </>
-                  )}
+                  {/* Eye / Preview button */}
+                  <button
+                    onClick={() => setPreviewMsg(msg)}
+                    title="Preview / Edit"
+                    style={{
+                      padding: '8px 8px',
+                      background: 'none',
+                      border: 'none',
+                      borderLeft: isCopied ? '1px solid rgba(255,255,255,0.3)' : '1px solid var(--border)',
+                      cursor: 'pointer',
+                      fontSize: '0.78rem',
+                      color: isCopied ? '#ffffff' : 'var(--text-muted)',
+                      opacity: 0.8,
+                      flexShrink: 0,
+                      alignSelf: 'stretch',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    👁️
+                  </button>
                 </div>
               );
             })}
           </div>
 
-          {/* Add New Template Form */}
-          {isAdding ? (
-            <div style={{
-              marginTop: '18px',
-              background: 'var(--card-bg)',
-              borderRadius: '20px',
-              border: '2px dashed var(--primary)',
-              padding: '18px',
-              boxShadow: '0 6px 20px rgba(244,114,182,0.1)'
-            }}>
-              <h4 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--primary)', fontWeight: '800' }}>
-                ➕ Create New Message Template
-              </h4>
-              <input
-                value={newLabel}
-                onChange={e => setNewLabel(e.target.value)}
-                placeholder="Template Title (e.g. Delivery Guidelines, Reminders)"
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  marginBottom: '10px',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: '1.5px solid var(--primary)',
-                  fontSize: '0.88rem',
-                  fontWeight: '700',
-                  background: 'var(--bg)',
-                  color: 'var(--text)',
-                  outline: 'none'
-                }}
-              />
-              <textarea
-                value={newText}
-                onChange={e => setNewText(e.target.value)}
-                rows={5}
-                placeholder="Type your message content here..."
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: '1.5px solid var(--border)',
-                  fontSize: '0.84rem',
-                  resize: 'vertical',
-                  background: 'var(--bg)',
-                  color: 'var(--text)',
-                  outline: 'none',
-                  fontFamily: 'inherit',
-                  lineHeight: '1.45'
-                }}
-              />
-              <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
-                <button
-                  onClick={addMsg}
-                  style={{
-                    flex: 1,
-                    padding: '12px',
-                    background: 'var(--primary)',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '12px',
-                    fontWeight: '800',
-                    fontSize: '0.88rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                  ➕ Save New Template
-                </button>
-                <button
-                  onClick={() => { setIsAdding(false); setNewLabel(''); setNewText(''); }}
-                  style={{
-                    padding: '12px 20px',
-                    background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '12px',
-                    fontWeight: '700',
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                    color: 'var(--text-muted)'
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : (
+          {/* Bottom Actions: Add new template button */}
+          <div style={{ marginTop: '10px', display: 'flex', gap: '8px' }}>
             <button
               onClick={() => setIsAdding(true)}
               style={{
-                marginTop: '16px',
-                width: '100%',
-                padding: '14px',
-                border: '2px dashed var(--primary)',
-                borderRadius: '16px',
+                flex: 1,
+                padding: '8px',
+                borderRadius: '12px',
+                border: '1.5px dashed var(--primary)',
                 background: 'rgba(244,114,182,0.06)',
                 color: 'var(--primary)',
                 fontWeight: '800',
-                fontSize: '0.88rem',
+                fontSize: '0.78rem',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px',
-                transition: 'all 0.2s ease'
+                gap: '6px'
               }}
             >
               <span>➕</span>
-              <span>Create Custom Message Template</span>
+              <span>Add Custom Template</span>
             </button>
-          )}
+          </div>
+        </div>
+      )}
+
+      {/* Add New Template Modal/Drawer */}
+      {isAdding && (
+        <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10005 }}>
+          <div className="confirm-modal-content slide-up" style={{ maxWidth: '420px', padding: '20px', borderRadius: '22px', textAlign: 'left' }}>
+            <h3 style={{ margin: '0 0 12px 0', fontSize: '1.05rem', color: 'var(--primary)', fontWeight: '900' }}>
+              ➕ Create Message Template
+            </h3>
+            <input
+              value={newLabel}
+              onChange={e => setNewLabel(e.target.value)}
+              placeholder="Title (e.g. Delivery Guidelines, Reminders)"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                marginBottom: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--primary)',
+                fontSize: '0.85rem',
+                fontWeight: '700',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none'
+              }}
+            />
+            <textarea
+              value={newText}
+              onChange={e => setNewText(e.target.value)}
+              rows={6}
+              placeholder="Type template message content here..."
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--border)',
+                fontSize: '0.82rem',
+                resize: 'vertical',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none',
+                fontFamily: 'inherit',
+                lineHeight: '1.45'
+              }}
+            />
+            <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+              <button
+                onClick={addMsg}
+                style={{
+                  flex: 1,
+                  padding: '11px',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '12px',
+                  fontWeight: '800',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                ✓ Save Template
+              </button>
+              <button
+                onClick={() => { setIsAdding(false); setNewLabel(''); setNewText(''); }}
+                style={{
+                  padding: '11px 16px',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '12px',
+                  fontWeight: '700',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  color: 'var(--text-muted)'
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Template Modal */}
+      {editingId && (
+        <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10005 }}>
+          <div className="confirm-modal-content slide-up" style={{ maxWidth: '420px', padding: '20px', borderRadius: '22px', textAlign: 'left' }}>
+            <h3 style={{ margin: '0 0 12px 0', fontSize: '1.05rem', color: 'var(--primary)', fontWeight: '900' }}>
+              ✏️ Edit Template
+            </h3>
+            <input
+              value={editLabel}
+              onChange={e => setEditLabel(e.target.value)}
+              placeholder="Template Title"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                marginBottom: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--primary)',
+                fontSize: '0.85rem',
+                fontWeight: '700',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none'
+              }}
+            />
+            <textarea
+              value={editText}
+              onChange={e => setEditText(e.target.value)}
+              rows={7}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1.5px solid var(--border)',
+                fontSize: '0.82rem',
+                resize: 'vertical',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                outline: 'none',
+                fontFamily: 'inherit',
+                lineHeight: '1.45'
+              }}
+            />
+            <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+              <button
+                onClick={saveEdit}
+                style={{
+                  flex: 1,
+                  padding: '11px',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '12px',
+                  fontWeight: '800',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                💾 Save Changes
+              </button>
+              <button
+                onClick={() => setEditingId(null)}
+                style={{
+                  padding: '11px 16px',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '12px',
+                  fontWeight: '700',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  color: 'var(--text-muted)'
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Full Message Modal */}
+      {previewMsg && (
+        <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10004 }}>
+          <div className="confirm-modal-content slide-up" style={{ maxWidth: '420px', padding: '20px', borderRadius: '24px', textAlign: 'left' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '1.3rem' }}>{getEmojiForLabel(previewMsg.label)}</span>
+                <span style={{ fontWeight: '900', fontSize: '1rem', color: 'var(--text)' }}>
+                  {previewMsg.label}
+                </span>
+              </div>
+              <button
+                onClick={() => setPreviewMsg(null)}
+                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{
+              background: 'var(--bg)',
+              border: '1px solid var(--border)',
+              borderRadius: '14px',
+              padding: '12px',
+              fontSize: '0.8rem',
+              color: 'var(--text)',
+              whiteSpace: 'pre-wrap',
+              lineHeight: '1.5',
+              maxHeight: '260px',
+              overflowY: 'auto'
+            }}>
+              {previewMsg.text}
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+              <button
+                onClick={() => {
+                  handleCopy(previewMsg);
+                  setPreviewMsg(null);
+                }}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '14px',
+                  fontWeight: '800',
+                  fontSize: '0.86rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(219,39,119,0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span>📋</span>
+                <span>Copy to Clipboard</span>
+              </button>
+              <button
+                onClick={() => startEdit(previewMsg)}
+                style={{
+                  padding: '12px 14px',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '14px',
+                  fontWeight: '700',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  color: 'var(--text)'
+                }}
+              >
+                ✏️ Edit
+              </button>
+              <button
+                onClick={() => deleteMsg(previewMsg.id)}
+                style={{
+                  padding: '12px 14px',
+                  background: '#fee2e2',
+                  border: '1px solid #fca5a5',
+                  borderRadius: '14px',
+                  fontWeight: '700',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  color: '#dc2626'
+                }}
+              >
+                🗑️
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
