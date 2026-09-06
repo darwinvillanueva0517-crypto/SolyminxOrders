@@ -13,7 +13,7 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
- * 🚀 VERSION 1.2.3 (Quick Messages, Shopping List & Smart Magic Paste) - September 6, 2026
+ * 🚀 VERSION 1.2.4 (Quick Messages, Shopping List & Smart Magic Paste) - September 6, 2026
  * ----------------------------------------------------------------------------
  * - 💬 [NEW] Quick Copy Messages: Collapsible widget on Home to instantly copy order forms, GCash details, and thank you templates.
  * - 🛒 [NEW] Shopping / Inventory List: Dedicated tab to manage and check off needed flowers, supplies, and packaging with categories.
@@ -1467,7 +1467,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;

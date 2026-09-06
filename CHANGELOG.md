@@ -6,7 +6,7 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
-### 🏷️ Solyminx App v1.2.3 (Quick Messages, Shopping List & Smart Magic Paste)
+### 🏷️ Solyminx App v1.2.4 (Quick Messages, Shopping List & Smart Magic Paste)
 *   **Release Date:** September 6, 2026
 *   **Key Changes:**
     *   **Quick Copy Messages:** Added a collapsible widget on the Home page allowing 1-tap instant copying of essential customer templates (Order Form with bank details, Thank You message, Order Confirmed, and GCash/Bank details) with add/edit/delete capabilities saved in `localStorage`.
