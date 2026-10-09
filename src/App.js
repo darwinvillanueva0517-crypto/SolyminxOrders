@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.5 (Order Pictures Stay With The Order) - October 8, 2026
+ * ----------------------------------------------------------------------------
+ * - 🖼️ [FIX] Order Pictures: Bouquet pictures in orders (Home, Calendar, Order Details, Receipt) no longer use the old hardcoded /flowers list only. New orders save the live catalog picture on the item, so changing a catalog picture later does not change old orders. Older orders keep their old picture.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.4 (Quick Messages, Shopping List & Smart Magic Paste) - September 6, 2026
  * ----------------------------------------------------------------------------
  * - 💬 [NEW] Quick Copy Messages: Collapsible widget on Home to instantly copy order forms, GCash details, and thank you templates.
@@ -299,6 +303,19 @@ const bouquetPrices = {
   "Matcha Bouquet (25 pcs)": 300,
   "Matcha Bouquet (30 pcs)": 350,
 };
+
+// Picture of the bouquet in an order: the catalog picture saved on the item when the order
+// was made (so old orders keep their old picture even if the catalog picture changes later),
+// then the legacy /flowers file for orders made before that was saved.
+const getCatalogPicture = (item) => {
+  if (!item) return null;
+  if (typeof item === 'object' && item.catalogImage) return item.catalogImage;
+  const name = typeof item === 'string' ? item : item.name;
+  return bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
+};
+
+// Customer reference photo first, then the catalog picture.
+const getItemPicture = (item) => (typeof item === 'object' && item?.referenceImage) || getCatalogPicture(item);
 
 const formatTime = (timeStr) => {
   if (!timeStr) return '';
@@ -936,7 +953,7 @@ THANK YOU FOR YOUR ORDER!
               <div className="receipt-item-list">
                 {order.items?.map((item, idx) => {
                   const itemName = typeof item === 'string' ? item : item.name;
-                  const imageFilename = bouquetImages[itemName];
+                  const catalogPic = getCatalogPicture(item);
                   const isItemCustomized = typeof item === 'object' && item.isCustomized;
                   return (
                     <div key={idx} className="receipt-item-row">
@@ -959,12 +976,12 @@ THANK YOU FOR YOUR ORDER!
                           💌 "{item.message}"
                         </div>
                       )}
-                      {imageFilename && (
+                      {catalogPic && (
                         <img
-                          src={`/flowers/${imageFilename}`}
+                          src={catalogPic}
                           alt={itemName}
                           className="receipt-item-image no-print"
-                          onClick={(e) => { e.stopPropagation(); setFullscreenImage(`/flowers/${imageFilename}`); }}
+                          onClick={(e) => { e.stopPropagation(); setFullscreenImage(catalogPic); }}
                         />
                       )}
                       {item.referenceImage && (
@@ -1198,12 +1215,12 @@ THANK YOU FOR YOUR ORDER!
                         </div>
                       )}
                       {it.details && <div className="classic-item-details">{it.details}</div>}
-                      {(it.referenceImage || (typeof it === 'object' && it.referenceImage) || bouquetImages[typeof it === 'string' ? it : it.name]) && (
+                      {getItemPicture(it) && (
                         <div className="classic-item-thumb">
                           <img
-                            src={(typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage)}
+                            src={getItemPicture(it)}
                             alt="Item"
-                            onClick={() => setFullscreenImage((typeof it === 'object' ? it.referenceImage : null) || (bouquetImages[typeof it === 'string' ? it : it.name] ? `/flowers/${bouquetImages[typeof it === 'string' ? it : it.name]}` : it.referenceImage))}
+                            onClick={() => setFullscreenImage(getItemPicture(it))}
                           />
                         </div>
                       )}
@@ -1467,7 +1484,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.2.5';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2728,11 +2745,7 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li style={{ marginBottom: '6px' }}><strong>💬 Quick Copy Messages:</strong> 1-tap copy para sa Order Form, GCash, at templates sa Home.</li>
-                <li style={{ marginBottom: '6px' }}><strong>🛒 Shopping List:</strong> Bagong checklist tab para sa mga bibilhing bulaklak at supplies.</li>
-                <li style={{ marginBottom: '6px' }}><strong>✨ Smart Magic Paste:</strong> Support sa bagong order form, map links, at fixed date parsing.</li>
-                <li style={{ marginBottom: '6px' }}><strong>💸 Additional Payment:</strong> Button sa Order Details para mabilis magbawas ng balance.</li>
-                <li><strong>🔍 Price Search:</strong> Pwede nang mag-search ng presyo (e.g. 350) sa History.</li>
+                <li><strong>🖼️ Picture ng Bouquet:</strong> Naka-save na sa order ang picture, kaya hindi na nagbabago ang lumang order kahit palitan ang picture sa Catalog.</li>
               </ul>
             </div>
 
@@ -3181,9 +3194,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                           <div className="timeline-mini-thumbs-container">
                             {o.items.map((it, i) => {
                               const name = typeof it === 'string' ? it : it.name;
-                              const refImg = typeof it === 'object' ? it.referenceImage : null;
-                              const catImg = bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
-                              const imgSrc = refImg || catImg;
+                              const imgSrc = getItemPicture(it);
                               return imgSrc ? (
                                 <img
                                   key={i}
@@ -5236,9 +5247,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '10px' }}>
                                   {o.items.map((it, idx) => {
                                     const name = typeof it === 'string' ? it : it.name;
-                                    const refImg = typeof it === 'object' ? it.referenceImage : null;
-                                    const catImg = bouquetImages[name] ? `/flowers/${bouquetImages[name]}` : null;
-                                    const imgSrc = refImg || catImg;
+                                    const imgSrc = getItemPicture(it);
 
                                     return (
                                       <div key={idx} style={{
@@ -6666,9 +6675,21 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
       // Also extract file objects from items to prevent them from being saved to Firestore
       const itemFiles = formData.items.map(it => it.referenceImageFile);
+      // Save the catalog picture on each item, so the order keeps the picture it was made with
+      // even if the catalog picture is changed later. Unchanged items of an edited order keep theirs.
+      const originalItemNames = new Set((editingOrder?.items || []).map(it => typeof it === 'string' ? it : it.name));
       orderData.items = orderData.items.map(it => {
         const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
         if (referenceImageFile) cleanItem.referenceImage = null;
+        if (!(editingOrder && originalItemNames.has(cleanItem.name))) {
+          delete cleanItem.catalogId;
+          delete cleanItem.catalogImage;
+          const entry = !cleanItem.isCustomized && cleanItem.name ? getCatalogEntryForLabel(cleanItem.name) : null;
+          if (entry && entry.image) {
+            cleanItem.catalogId = entry.id;
+            cleanItem.catalogImage = entry.image;
+          }
+        }
         return cleanItem;
       });
 
@@ -10084,18 +10105,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Quick Messages, Shopping & Magic Paste)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Order Pictures)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>💬 Quick Copy Messages:</strong> 1-tap copy para sa Order Form, GCash, at templates sa Home.</li>
-                <li><strong>🛒 Shopping List:</strong> Bagong checklist tab para sa mga bibilhing bulaklak at supplies.</li>
-                <li><strong>✨ Smart Magic Paste:</strong> Support sa bagong order form, map links, at fixed date parsing.</li>
-                <li><strong>💸 Additional Payment:</strong> Button sa Order Details para mabilis magbawas ng balance.</li>
-                <li><strong>🔍 Price Search:</strong> Pwede nang mag-search ng presyo (e.g. 350) sa History.</li>
+                <li><strong>🖼️ Picture ng Bouquet:</strong> Naka-save na sa order ang picture, kaya hindi na nagbabago ang lumang order kahit palitan ang picture sa Catalog.</li>
               </ul>
             </div>
 

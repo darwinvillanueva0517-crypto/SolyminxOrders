@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.5 (Order Pictures Stay With The Order)
+*   **Release Date:** October 8, 2026
+*   **Key Changes:**
+    *   **Order Pictures Fix:** Bouquet pictures in orders (Home timeline, Calendar, Order Details, Receipt view) used a hardcoded `/flowers` list, so pictures changed in the Catalog still showed the old picture. New orders now save the catalog picture (`catalogImage`, `catalogId`) on each item when the order is saved.
+    *   **Old Pictures Are Kept:** Changing a catalog picture later does not change existing orders, so old pictures can still be found through search. Orders made before this update keep the picture they showed before. Editing an order only re-saves the picture of items whose bouquet name was changed.
+
+---
+
 ### 🏷️ Solyminx App v1.2.4 (Quick Messages, Shopping List & Smart Magic Paste)
 *   **Release Date:** September 6, 2026
 *   **Key Changes:**
