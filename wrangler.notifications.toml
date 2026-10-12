@@ -1,0 +1,11 @@
+name = "solyminx-notifications"
+main = "cloudflare-solyminx-notification.js"
+compatibility_date = "2026-10-12"
+workers_dev = false
+
+[vars]
+FIREBASE_PROJECT_ID = "solyminxorders"
+# Configure FB_GRAPH_VERSION to a version supported by your Meta app before deploying.
+
+[triggers]
+crons = ["*/15 * * * *"]

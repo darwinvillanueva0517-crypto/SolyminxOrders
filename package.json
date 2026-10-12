@@ -19,6 +19,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:workers": "node --test workers/workers.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-solyminx-security \"node --test scripts/security.rules.test.mjs\"",
     "eject": "react-scripts eject",
     "postinstall": "patch-package"
   },

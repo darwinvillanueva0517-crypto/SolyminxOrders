@@ -13,6 +13,12 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.6 (Reliable Orders, Payments & Mobile Fixes) - October 12, 2026
+ * - Correct receipt totals; confirmed order/expense/payment saves and safe photo retries.
+ * - Preserve received payments; clear stale payment drafts; correct multi-item shopping quantities.
+ * - Fix mobile header overlap and cramped expense input; add 77 regression tests.
+ * - Firestore rules and worker hardening included as source only; separate verification/deployment required.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.5 (Order Pictures Stay With The Order) - October 8, 2026
  * ----------------------------------------------------------------------------
  * - 🖼️ [FIX] Order Pictures: Bouquet pictures in orders (Home, Calendar, Order Details, Receipt) no longer use the old hardcoded /flowers list only. New orders save the live catalog picture on the item, so changing a catalog picture later does not change old orders. Older orders keep their old picture.
@@ -195,114 +201,13 @@ import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, getDocs, query, where, deleteField, orderBy, limit } from "firebase/firestore";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
+import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
+import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate } from './domain/orders';
+import { bouquetImages, bouquetPrices } from './domain/catalog';
+import InventorySection from './components/InventorySection';
+import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
 
-const bouquetImages = {
-  "Mallows Bouquet (1)": "Mallows bouquet (1).jfif",
-  "Mallows Bouquet (2)": "Mallows Bouquet (2).jfif",
-  "Mochi Bouquet (1)": "Mochi Bouquet (1).jfif",
-  "Mochi Bouquet (2)": "Mochi Bouquet (2).jfif",
-  "Mochi Bouquet (3)": "Mochi Bouquet (3).jfif",
-  "Mochi Bouquet (4)": "Mochi Bouquet (4).jfif",
-  "Mochi Bouquet (5)": "Mochi Bouquet (5).jfif",
-  "Mochi Bouquet (6)": "Mochi bouquet (6).jfif",
-  "Munchkin Bouquet (1)": "Munchkin Bouquet (1).jfif",
-  "Munchkin Bouquet (2)": "Munchkin bouquet (2).jfif",
-  "Munchkin Bouquet (3)": "Munchkin Bouquet (3).jfif",
-  "Munchkin Bouquet (4)": "Munchkin Bouquet (7).jfif",
-  "Munchkin Bouquet (5)": "Munchkin Bouquet (8).jfif",
-  "Munchkin Bouquet (6)": "Munchkin Bouquet (9).jfif",
-  "Munchkin Bouquet (7)": "Munchkin bouquet (4).jfif",
-  "Munchkin Bouquet (8)": "Munchkin Bouquet (5).jfif",
-  "Munchkin Bouquet (9)": "Munchkin Bouquet (6).jfif",
-  "Nala Bouquet": "Nala bouquet.jfif",
-  "Nami Bouquet (1)": "Nami Bouquet (1).jfif",
-  "Nami Bouquet (2)": "Nami Bouquet (2).jfif",
-  "Nami Bouquet (3)": "Nami Bouquet (3).jfif",
-  "Nami Bouquet (4)": "Nami Bouquet (4).jfif",
-  "Nami Bouquet (5)": "Nami Bouquet (5).jfif",
-  "Nami Bouquet (6)": "Nami Bouquet (6).jfif",
-  "Nami Bouquet (7)": "Nami Bouquet (7).jfif",
-  "Soft Thumbelina Bouquet (1)": "Soft Thumbelina Bouquet (1).jfif",
-  "Soft Thumbelina Bouquet (2)": "Soft Thumbelina bouquet (2).jfif",
-  "Soft Thumbelina Bouquet (3)": "Soft Thumbelina bouquet (3).jfif",
-  "Soft Thumbelina Bouquet (4)": "Soft Thumbelina Bouquet (4).jfif",
-  "Veto (1)": "Veto (2.jfif",
-  "Veto (2)": "Veto (1).jfif",
-  "Veto (3)": "Veto (3.jfif",
-  "Veto (4)": "Veto (4).jfif",
-  "Spring Thumbelina Bouquet (1)": "Spring Thumbelina bouquet (1).jfif",
-  "Polly Bouquet (1)": "Polly Bouquet (1).jfif",
-  "Matcha Bouquet (10 pcs)": "Matcha Bouquet (1).jfif",
-  "Matcha Bouquet (15 pcs)": "Matcha Bouquet (1).jfif",
-  "Matcha Bouquet (20 pcs)": "Matcha Bouquet (1).jfif",
-  "Matcha Bouquet (25 pcs)": "Matcha Bouquet (1).jfif",
-  "Matcha Bouquet (30 pcs)": "Matcha Bouquet (1).jfif",
-  "Mallows Bouquet (3)": "new/Mallows Bouquet (3).jfif",
-  "Mochi Bouquet (7)": "new/Mochi bouquet (7).jfif",
-  "Mochi Bouquet (8)": "new/Mochi bouquet (8).jfif",
-  "Nala Bouquet (2)": "new/Nala Bouquet (2).jfif",
-  "Nami Bouquet (8)": "new/Nami bouquet (8).jfif",
-  "Nami Bouquet (9)": "new/Nami bouquet (9).jfif",
-  "Solace Bouquet (1)": "new/Solace  Bouquet (1).jfif",
-  "Solace Bouquet (2)": "new/Solace  Bouquet (2).jfif",
-  "Solace Bouquet (3)": "new/Solace  Bouquet (3).jfif",
-  "Solace Bouquet (4)": "new/Solace  Bouquet (4).jfif",
-  "Solace Bouquet (5)": "new/Solace  Bouquet (5).jfif"
-};
 
-const bouquetPrices = {
-  "Soft Thumbelina Bouquet (1)": 700,
-  "Soft Thumbelina Bouquet (2)": 800,
-  "Soft Thumbelina Bouquet (3)": 1300,
-  "Soft Thumbelina Bouquet (4)": 1500,
-  "Veto (1)": 300,
-  "Veto (2)": 400,
-  "Veto (3)": 600,
-  "Veto (4)": 1000,
-  "Munchkin Bouquet (1)": 350,
-  "Munchkin Bouquet (2)": 500,
-  "Munchkin Bouquet (3)": 600,
-  "Munchkin Bouquet (4)": 600,
-  "Munchkin Bouquet (5)": 600,
-  "Munchkin Bouquet (6)": 600,
-  "Munchkin Bouquet (7)": 1200,
-  "Munchkin Bouquet (8)": 1500,
-  "Munchkin Bouquet (9)": 1500,
-  "Mallows Bouquet (1)": 500,
-  "Mallows Bouquet (2)": 599,
-  "Mallows Bouquet (3)": 1500,
-  "Mochi Bouquet (1)": 250,
-  "Mochi Bouquet (2)": 199,
-  "Mochi Bouquet (3)": 500,
-  "Mochi Bouquet (4)": 699,
-  "Mochi Bouquet (5)": 799,
-  "Mochi Bouquet (6)": 999,
-  "Mochi Bouquet (7)": 1500,
-  "Mochi Bouquet (8)": 1000,
-  "Nala Bouquet": 999,
-  "Nala Bouquet (2)": 1500,
-  "Nami Bouquet (1)": 1100,
-  "Nami Bouquet (2)": 1500,
-  "Nami Bouquet (3)": 700,
-  "Nami Bouquet (4)": 600,
-  "Nami Bouquet (5)": 700,
-  "Nami Bouquet (6)": 400,
-  "Nami Bouquet (7)": 500,
-  "Nami Bouquet (8)": 500,
-  "Nami Bouquet (9)": 500,
-  "Spring Thumbelina Bouquet (1)": 1200,
-  "Solace Bouquet (1)": 1000,
-  "Solace Bouquet (2)": 600,
-  "Solace Bouquet (3)": 1000,
-  "Solace Bouquet (4)": 1800,
-  "Solace Bouquet (5)": 750,
-  "Polly Bouquet (1)": 1500,
-  "Matcha Bouquet (10 pcs)": 150,
-  "Matcha Bouquet (15 pcs)": 200,
-  "Matcha Bouquet (20 pcs)": 250,
-  "Matcha Bouquet (25 pcs)": 300,
-  "Matcha Bouquet (30 pcs)": 350,
-};
 
 // Picture of the bouquet in an order: the catalog picture saved on the item when the order
 // was made (so old orders keep their old picture even if the catalog picture changes later),
@@ -331,23 +236,7 @@ const formatTime = (timeStr) => {
 // Corrected to avoid interpreting catalog variant suffixes like "(4)" in "Nami Bouquet (4)" as quantity.
 const getBouquetCount = (order) => {
   if (!order?.items || !Array.isArray(order.items)) return 1;
-  return order.items.reduce((total, item) => {
-    const name = typeof item === 'string' ? item : (item.name || '');
-    const cleanName = name.trim().toLowerCase();
-
-    // Check if the name matches one of the catalog bouquets case-insensitively.
-    // If it's a standard catalog bouquet, it counts as exactly 1.
-    const isCatalogBouquet = Object.keys(bouquetPrices).some(
-      key => key.toLowerCase() === cleanName
-    );
-
-    if (isCatalogBouquet) {
-      return total + 1;
-    }
-
-    const match = name.match(/\((\d+)\)\s*$/);
-    return total + (match ? parseInt(match[1]) : 1);
-  }, 0) || 1;
+  return order.items.reduce((total, item) => total + getItemQuantity(item, Object.keys(bouquetPrices)), 0) || 1;
 };
 
 // Get the duration an order occupies in minutes (30 min per bouquet)
@@ -393,7 +282,7 @@ function RescheduleModal({ order, onClose, onUpdate, orders = [], unavailableDat
       const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
 
       const conflict = orders.find(o => {
-        if (o.id === order.id || o.deliveryDate !== newDate || o.status === 'Completed' || !o.preferredTime) return false;
+        if (o.id === order.id || o.deliveryDate !== newDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
         const oMins = getMins(o.preferredTime);
         const oEnd = oMins + getOrderDuration(o);
         return rangesOverlap(newMins, newEnd, oMins, oEnd);
@@ -411,7 +300,7 @@ function RescheduleModal({ order, onClose, onUpdate, orders = [], unavailableDat
             const testEnd = testMins + currentDuration;
 
             const hasConflict = orders.some(o => {
-              if (o.id === order.id || o.deliveryDate !== newDate || o.status === 'Completed' || !o.preferredTime) return false;
+              if (o.id === order.id || o.deliveryDate !== newDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
               const oMins = getMins(o.preferredTime);
               const oEnd = oMins + getOrderDuration(o);
               return rangesOverlap(testMins, testEnd, oMins, oEnd);
@@ -614,6 +503,7 @@ function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, 
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   if (!order) return null;
+  const receiptAmounts = getReceiptAmounts(order);
 
   const formatReceiptDate = (dateVal) => {
     let dateObj = null;
@@ -882,7 +772,7 @@ THANK YOU FOR YOUR ORDER!
             {parseFloat(order.deliveryFee) > 0 && (
               <div className="receipt-total-row">
                 <span>SUBTOTAL:</span>
-                <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
+                <span>₱{receiptAmounts.subtotal.toFixed(2)}</span>
               </div>
             )}
             {parseFloat(order.deliveryFee) > 0 && (
@@ -893,11 +783,11 @@ THANK YOU FOR YOUR ORDER!
             )}
             <div className="receipt-total-row grand-total">
               <span>TOTAL:</span>
-              <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
+              <span>₱{receiptAmounts.total.toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
               <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-              <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+              <span>₱{receiptAmounts.paid.toFixed(2)}</span>
             </div>
             <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
               <span>BALANCE DUE:</span>
@@ -1014,7 +904,7 @@ THANK YOU FOR YOUR ORDER!
               {parseFloat(order.deliveryFee) > 0 && (
                 <div className="receipt-total-row">
                   <span>SUBTOTAL:</span>
-                  <span>₱{(parseFloat(order.total) || 0).toFixed(2)}</span>
+                  <span>₱{receiptAmounts.subtotal.toFixed(2)}</span>
                 </div>
               )}
               {parseFloat(order.deliveryFee) > 0 && (
@@ -1025,11 +915,11 @@ THANK YOU FOR YOUR ORDER!
               )}
               <div className="receipt-total-row grand-total">
                 <span>TOTAL:</span>
-                <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0)).toFixed(2)}</span>
+                <span>₱{receiptAmounts.total.toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
                 <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
-                <span>₱{((parseFloat(order.total) || 0) + (parseFloat(order.deliveryFee) || 0) - (parseFloat(order.balance) || 0)).toFixed(2)}</span>
+                <span>₱{receiptAmounts.paid.toFixed(2)}</span>
               </div>
               <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
                 <span>BALANCE DUE:</span>
@@ -1484,7 +1374,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.5';
+const APP_VERSION = '1.2.6';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1585,6 +1475,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('home');
+  const [isOrderSaving, setIsOrderSaving] = useState(false);
   const [orders, setOrders] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [savings, setSavings] = useState({ current: 0, target: 5000 });
@@ -1622,6 +1513,8 @@ function App() {
   // --- Session Tracking (No duplicates per device) ---
   useEffect(() => {
     if (!user || !isAuthorized) return;
+    // The localhost user is a mock, not a Firebase-authenticated account.
+    if (window.location.hostname === 'localhost') return;
     let ended = false;
     let heartbeatTimer = null;
 
@@ -1782,7 +1675,7 @@ function App() {
       document.removeEventListener('visibilitychange', handleVisibility);
       endSession(true);
     };
-  }, [user]);
+  }, [user, isAuthorized]);
 
   useEffect(() => {
     const lastSeenVersion = localStorage.getItem('solyminx_last_version');
@@ -1946,7 +1839,7 @@ function App() {
     }
 
     if (window.location.hostname === 'localhost') {
-      setOrders([
+      setOrders(readLocalRecords('local_orders', [
         {
           id: 'ord1',
           customer: 'Juan Dela Cruz',
@@ -1959,10 +1852,10 @@ function App() {
           items: [{ name: 'Soft Thumbelina Collection (1)', price: 1500, qty: 1 }],
           remarks: 'Happy Birthday!'
         }
-      ]);
-      setExpenses([
+      ]));
+      setExpenses(readLocalRecords('local_expenses', [
         { id: 'exp1', name: 'Flowers wrap', amount: 350 }
-      ]);
+      ]));
       setSavings({ current: 1500, target: 5000 });
       return;
     }
@@ -1992,7 +1885,7 @@ function App() {
       unsubExpenses();
       unsubSavings();
     };
-  }, [user]);
+  }, [user, isAuthorized]);
 
   // Fetch catalog bouquets from Firebase to keep OrderForm in sync
   useEffect(() => {
@@ -2095,20 +1988,18 @@ function App() {
   const getButtonClass = (tab) => `nav-button ${activeTab === tab ? 'active' : ''}`;
 
   const addOrder = async (newOrder) => {
-    if (!user) return;
+    if (!user || !isAuthorized) throw new Error('Please sign in with an authorized account.');
     if (window.location.hostname === 'localhost') {
       const newOrderWithId = {
         ...newOrder,
-        id: 'local_ord_' + Date.now(),
+        id: 'local_ord_' + crypto.randomUUID(),
         status: 'Incoming',
         createdAt: new Date().toISOString(),
         uid: user.uid
       };
-      setOrders(prev => {
-        const updated = [newOrderWithId, ...prev];
-        localStorage.setItem('local_orders', JSON.stringify(updated));
-        return updated;
-      });
+      const updated = [newOrderWithId, ...readLocalRecords('local_orders', orders)];
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(updated);
       return newOrderWithId.id;
     }
     try {
@@ -2138,25 +2029,18 @@ function App() {
   };
 
   const updateOrder = async (id, updates) => {
-    // Optimistically update the local orders state immediately to prevent race conditions in UI captures/modals
-    setOrders(prev => {
-      const updated = prev.map(o => o.id === id ? { ...o, ...updates } : o);
-      if (window.location.hostname === 'localhost') {
-        localStorage.setItem('local_orders', JSON.stringify(updated));
-      }
-      return updated;
-    });
-
-    if (window.location.hostname !== 'localhost') {
+    if (!user || !isAuthorized) throw new Error('Please sign in with an authorized account.');
+    if (window.location.hostname === 'localhost') {
+      const updated = readLocalRecords('local_orders', orders).map(o => o.id === id ? { ...o, ...updates } : o);
+      localStorage.setItem('local_orders', JSON.stringify(updated));
+      setOrders(updated);
+    } else {
       const dbUpdates = { ...updates };
       delete dbUpdates.isUploadingImage;
       if (Object.keys(dbUpdates).length > 0) {
-        try {
-          await updateDoc(doc(db, "orders", id), dbUpdates);
-        } catch (err) {
-          console.error("Error updating order in Firestore:", err);
-        }
+        await updateDoc(doc(db, "orders", id), dbUpdates);
       }
+      setOrders(prev => prev.map(o => o.id === id ? { ...o, ...updates } : o));
     }
   };
 
@@ -2172,95 +2056,43 @@ function App() {
     await deleteDoc(doc(db, "feedback", id));
   };
 
-  const completeOrder = async (id) => {
+  const getOrderForUpdate = async id => {
     if (window.location.hostname === 'localhost') {
-      setOrders(prev => {
-        const updated = prev.map(o => o.id === id ? {
-          ...o,
-          status: 'Completed',
-          balance: 0,
-          payment: 'Fully Paid',
-          previousBalance: o.balance,
-          previousPayment: o.payment,
-          completedAt: new Date().toISOString()
-        } : o);
-        localStorage.setItem('local_orders', JSON.stringify(updated));
-        return updated;
-      });
-      triggerConfetti();
-      return;
+      const order = readLocalRecords('local_orders', orders).find(entry => entry.id === id);
+      if (!order) throw new Error('Order no longer exists.');
+      return order;
     }
-    const orderSnap = await getDoc(doc(db, "orders", id));
-    if (orderSnap.exists()) {
-      const data = orderSnap.data();
-      await updateDoc(doc(db, "orders", id), {
-        status: 'Completed',
-        balance: 0,
-        payment: 'Fully Paid',
-        previousBalance: data.balance,
-        previousPayment: data.payment,
-        completedAt: new Date().toISOString()
-      });
-      triggerConfetti();
-    }
+    const snapshot = await getDoc(doc(db, 'orders', id));
+    if (!snapshot.exists()) throw new Error('Order no longer exists.');
+    return snapshot.data();
   };
 
-  const revertOrder = async (id) => {
-    if (window.location.hostname === 'localhost') {
-      setOrders(prev => {
-        const updated = prev.map(o => o.id === id ? {
-          ...o,
-          status: 'Incoming',
-          balance: o.previousBalance !== undefined ? o.previousBalance : 0,
-          payment: o.previousPayment !== undefined ? o.previousPayment : 'Downpayment',
-          previousBalance: null,
-          previousPayment: null
-        } : o);
-        localStorage.setItem('local_orders', JSON.stringify(updated));
-        return updated;
-      });
-      return;
-    }
-    const orderSnap = await getDoc(doc(db, "orders", id));
-    if (orderSnap.exists()) {
-      const data = orderSnap.data();
-      await updateDoc(doc(db, "orders", id), {
-        status: 'Incoming',
-        balance: data.previousBalance !== undefined ? data.previousBalance : 0,
-        payment: data.previousPayment !== undefined ? data.previousPayment : 'Downpayment',
-        previousBalance: null,
-        previousPayment: null
-      });
-    }
+  const completeOrder = async id => {
+    const order = await getOrderForUpdate(id);
+    await updateOrder(id, completeOrderUpdate(order));
+    triggerConfetti();
+  };
+
+  const revertOrder = async id => {
+    const order = await getOrderForUpdate(id);
+    await updateOrder(id, restoreOrderUpdate(order));
   };
 
   const addExpense = async (amount, description) => {
-    if (!user) return;
+    if (!user || !isAuthorized) throw new Error('Please sign in with an authorized account.');
+    const expense = { ...buildExpense(amount, description), uid: user.uid };
     if (window.location.hostname === 'localhost') {
       const newExpense = {
-        id: 'local_exp_' + Date.now(),
-        amount: parseFloat(amount),
-        description,
-        date: new Date().toISOString(),
-        uid: user.uid
+        ...expense,
+        id: 'local_exp_' + crypto.randomUUID()
       };
-      setExpenses(prev => {
-        const updated = [newExpense, ...prev];
-        localStorage.setItem('local_expenses', JSON.stringify(updated));
-        return updated;
-      });
-      return;
+      const updated = [newExpense, ...readLocalRecords('local_expenses', expenses)];
+      localStorage.setItem('local_expenses', JSON.stringify(updated));
+      setExpenses(updated);
+      return newExpense.id;
     }
-    try {
-      await addDoc(collection(db, "expenses"), {
-        amount: parseFloat(amount),
-        description,
-        date: new Date().toISOString(),
-        uid: user.uid
-      });
-    } catch (e) {
-      console.error("Error adding expense: ", e);
-    }
+    const saved = await addDoc(collection(db, 'expenses'), expense);
+    return saved.id;
   };
 
   const deleteExpense = async (id) => {
@@ -2500,9 +2332,9 @@ function App() {
           </div>
         </div>
         <h1>{getTabTitle()}</h1>
-        <button className="mobile-settings" onClick={() => setActiveTab('settings')}>⚙️</button>
+        <button className="mobile-settings" disabled={isOrderSaving} onClick={() => setActiveTab('settings')}>⚙️</button>
       </div>
-      <div className="sidebar">
+      <div className="sidebar" inert={isOrderSaving ? true : undefined}>
         <h1 className="desktop-title">Solyminx</h1>
         <div className="user-profile">
           <img src={user.photoURL} alt={user.displayName} />
@@ -2581,6 +2413,7 @@ function App() {
         )}
         {activeTab === 'orders' && (
           <OrderForm
+            onSavingChanged={setIsOrderSaving}
             onAdd={addOrder}
             onUpdate={updateOrder}
             orders={orders}
@@ -2615,7 +2448,7 @@ function App() {
           />
         )}
         {activeTab === 'inventory' && (
-          <InventorySection orders={orders} addExpense={addExpense} triggerToast={triggerToast} />
+          <InventorySection orders={orders} addExpense={addExpense} triggerToast={triggerToast} catalogBouquets={catalogBouquets} onSavingChanged={setIsOrderSaving} />
         )}
         {activeTab === 'sales' && (
           <SalesTracker
@@ -2692,7 +2525,7 @@ function App() {
 
       <ConfirmModal
         config={confirmConfig}
-        onClose={() => setConfirmConfig(null)}
+        onClose={() => setConfirmConfig(current => current === confirmConfig ? null : current)}
       />
 
       <PaymentModal
@@ -2745,7 +2578,10 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🖼️ Picture ng Bouquet:</strong> Naka-save na sa order ang picture, kaya hindi na nagbabago ang lumang order kahit palitan ang picture sa Catalog.</li>
+                <li><strong>💰 Receipts:</strong> Tamang totals—hindi na doble ang delivery fee.</li>
+                <li><strong>✅ Saving:</strong> Confirmed muna bago mag-success; retained ang input kapag failed.</li>
+                <li><strong>🛒 Shopping:</strong> Correct multi-bouquet counts at readable expense amount.</li>
+                <li><strong>📱 Mobile & Payments:</strong> Fixed header overlap; fresh payment input kapag reopened.</li>
               </ul>
             </div>
 
@@ -3323,9 +3159,10 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                                   message: `Mark ${o.customer} as unpaid and restore their remaining balance of ₱${prevBal.toFixed(0)}?`,
                                   type: 'danger',
                                   confirmText: 'Yes, Revert Balance',
-                                  onConfirm: () => {
-                                    updateOrder(o.id, {
+                                  onConfirm: async () => {
+                                    await updateOrder(o.id, {
                                       balance: prevBal,
+                                      amountReceived: money(money(o.total) - prevBal),
                                       payment: o.previousPayment && o.previousPayment !== 'Fully Paid' ? o.previousPayment : 'Downpayment',
                                       previousBalance: 0
                                     });
@@ -3968,863 +3805,6 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 }
 
 // --- Enhanced Flower Market Inventory & Shopping List ---
-function InventorySection({ orders = [], addExpense, triggerToast }) {
-  const STORAGE_KEY = 'solyminx_inventory';
-  const CATEGORIES = ['All', 'Flowers', 'Packaging', 'Supplies', 'Others'];
-
-  // Quick 1-tap market presets
-  const MARKET_PRESETS = [
-    { name: '🌹 Red Roses', qty: '1 bunch (24s)', category: 'Flowers' },
-    { name: '🌸 Carnations (Pink)', qty: '1 bunch (10s)', category: 'Flowers' },
-    { name: '🌻 Sunflowers', qty: '3 stems', category: 'Flowers' },
-    { name: '☁️ Baby\'s Breath', qty: '1 bundle', category: 'Flowers' },
-    { name: '📜 Korean Wrap (White/Pink)', qty: '5 sheets', category: 'Packaging' },
-    { name: '🎀 Satin Ribbon (Pink)', qty: '1 roll', category: 'Packaging' },
-    { name: '🧱 Floral Foam (Oasis)', qty: '2 pcs', category: 'Supplies' },
-    { name: '💌 Message Cards', qty: '1 pack', category: 'Packaging' },
-    { name: '🛍️ Clear Bouquet Bag', qty: '5 pcs', category: 'Packaging' },
-  ];
-
-  const defaultItems = [
-    { id: 1, name: 'Red Roses', qty: '2 bunches', category: 'Flowers', neededDate: '', checked: false },
-    { id: 2, name: 'Baby\'s Breath', qty: '1 bundle', category: 'Flowers', neededDate: '', checked: false },
-    { id: 3, name: 'Korean Wrap (Pink)', qty: '5 sheets', category: 'Packaging', neededDate: '', checked: false },
-    { id: 4, name: 'Satin Ribbon (Gold/Pink)', qty: '1 roll', category: 'Packaging', neededDate: '', checked: false },
-  ];
-
-  const [items, setItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : defaultItems;
-    } catch { return defaultItems; }
-  });
-  const [filter, setFilter] = useState('All');
-  const [dateViewFilter, setDateViewFilter] = useState('All'); // 'All', 'Urgent', 'ThisWeek'
-  const [newName, setNewName] = useState('');
-  const [newQty, setNewQty] = useState('');
-  const [newNeededDate, setNewNeededDate] = useState('');
-  const [newCat, setNewCat] = useState('Flowers');
-  const [isAdding, setIsAdding] = useState(false);
-  const [isConvertingExpense, setIsConvertingExpense] = useState(false);
-  const [expenseAmount, setExpenseAmount] = useState('');
-
-  // Auto-generation date scope states
-  const [autoScope, setAutoScope] = useState('tomorrow'); // 'tomorrow', 'next3days', 'thisweek', 'specific', 'all'
-  const [customAutoDate, setCustomAutoDate] = useState('');
-  const [showAutoDrawer, setShowAutoDrawer] = useState(false);
-
-  const save = (updated) => {
-    setItems(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  };
-
-  const toggle = (id) => save(items.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
-  const deleteItem = (id) => {
-    save(items.filter(i => i.id !== id));
-    if (triggerToast) triggerToast('🗑️ Item removed');
-  };
-
-  const addItem = () => {
-    if (!newName.trim()) return;
-    const newItem = {
-      id: Date.now(),
-      name: newName.trim(),
-      qty: newQty.trim(),
-      neededDate: newNeededDate.trim(),
-      category: newCat,
-      checked: false
-    };
-    save([...items, newItem]);
-    setNewName(''); setNewQty(''); setNewNeededDate(''); setIsAdding(false);
-    if (triggerToast) triggerToast('✅ Item added to shopping list!');
-  };
-
-  const addPreset = (preset) => {
-    const exists = items.some(i => i.name.toLowerCase() === preset.name.toLowerCase() && !i.checked);
-    if (exists) {
-      if (triggerToast) triggerToast('⚠️ Item is already in your shopping list!');
-      return;
-    }
-    const newItem = {
-      id: Date.now(),
-      name: preset.name,
-      qty: preset.qty,
-      neededDate: '',
-      category: preset.category,
-      checked: false
-    };
-    save([...items, newItem]);
-    if (triggerToast) triggerToast(`⚡ Added ${preset.name}!`);
-  };
-
-  // Helper date functions
-  const getTodayStr = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-
-  const getTomorrowStr = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-
-  const getDateAfterDaysStr = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-
-  // Filter orders matching scope
-  const getOrdersInScope = () => {
-    const active = orders.filter(o => o.status === 'Incoming' || o.status === 'Preparing');
-    const today = getTodayStr();
-    const tomorrow = getTomorrowStr();
-    const in3Days = getDateAfterDaysStr(3);
-    const in7Days = getDateAfterDaysStr(7);
-
-    if (autoScope === 'tomorrow') {
-      return active.filter(o => o.deliveryDate === tomorrow || o.deliveryDate === today);
-    }
-    if (autoScope === 'next3days') {
-      return active.filter(o => o.deliveryDate && o.deliveryDate >= today && o.deliveryDate <= in3Days);
-    }
-    if (autoScope === 'thisweek') {
-      return active.filter(o => o.deliveryDate && o.deliveryDate >= today && o.deliveryDate <= in7Days);
-    }
-    if (autoScope === 'specific' && customAutoDate) {
-      return active.filter(o => o.deliveryDate === customAutoDate);
-    }
-    return active; // 'all'
-  };
-
-  const scopedOrders = getOrdersInScope();
-
-  // Smart Auto-Generate shopping items from scoped orders
-  const autoGenerateFromOrders = () => {
-    if (scopedOrders.length === 0) {
-      if (triggerToast) triggerToast('ℹ️ Walang active orders sa napiling delivery date!');
-      return;
-    }
-
-    const counts = {};
-    let dateLabel = '';
-    if (autoScope === 'tomorrow') dateLabel = 'Bukas';
-    else if (autoScope === 'next3days') dateLabel = 'Susunod na 3 Araw';
-    else if (autoScope === 'thisweek') dateLabel = 'Ngayong Linggo';
-    else if (autoScope === 'specific') dateLabel = customAutoDate || 'Specific Date';
-    else dateLabel = 'All Upcoming';
-
-    scopedOrders.forEach(o => {
-      const bName = o.bouquetName || o.item || 'Custom Bouquet';
-      counts[bName] = (counts[bName] || 0) + (parseInt(o.quantity, 10) || 1);
-    });
-
-    const generated = [];
-    Object.entries(counts).forEach(([name, count]) => {
-      generated.push({
-        id: Date.now() + Math.random(),
-        name: `🌸 ${name} Fresh Flowers`,
-        qty: `${count} bouquet${count > 1 ? 's' : ''}`,
-        neededDate: dateLabel,
-        category: 'Flowers',
-        checked: false
-      });
-      generated.push({
-        id: Date.now() + Math.random() + 1,
-        name: `📜 Wrappers & Ribbon for ${name}`,
-        qty: `${count * 3} sheets wrap`,
-        neededDate: dateLabel,
-        category: 'Packaging',
-        checked: false
-      });
-    });
-
-    // Add general supplies
-    generated.push({
-      id: Date.now() + Math.random() + 2,
-      name: `💌 Message Cards & Floral Foam`,
-      qty: `${scopedOrders.length} sets`,
-      neededDate: dateLabel,
-      category: 'Supplies',
-      checked: false
-    });
-
-    save([...items, ...generated]);
-    setShowAutoDrawer(false);
-    if (triggerToast) triggerToast(`✨ Auto-generated items for ${scopedOrders.length} order(s) (${dateLabel})!`);
-  };
-
-  const clearChecked = () => {
-    save(items.filter(i => !i.checked));
-    if (triggerToast) triggerToast('🧹 Checked items cleared!');
-  };
-
-  const handlePushToExpenses = () => {
-    const bought = items.filter(i => i.checked);
-    if (bought.length === 0) {
-      if (triggerToast) triggerToast('⚠️ Check/tick off the items you bought first!');
-      return;
-    }
-    const cost = parseFloat(expenseAmount);
-    if (!cost || isNaN(cost) || cost <= 0) {
-      if (triggerToast) triggerToast('⚠️ Please enter a valid total shopping expense amount!');
-      return;
-    }
-
-    if (addExpense) {
-      const desc = `Flower Market: ${bought.map(b => b.name).slice(0, 3).join(', ')}${bought.length > 3 ? ` (+${bought.length - 3} more)` : ''}`;
-      addExpense({
-        category: 'Supplies & Packaging',
-        amount: cost,
-        description: desc,
-        date: new Date().toISOString()
-      });
-      if (triggerToast) triggerToast(`💸 Saved ₱${cost.toLocaleString()} as an expense!`);
-      // Clear checked items
-      clearChecked();
-      setIsConvertingExpense(false);
-      setExpenseAmount('');
-    }
-  };
-
-  // Filter items by category & date
-  let filtered = filter === 'All' ? items : items.filter(i => i.category === filter);
-  if (dateViewFilter === 'Urgent') {
-    filtered = filtered.filter(i => {
-      const nd = (i.neededDate || '').toLowerCase();
-      return nd.includes('bukas') || nd.includes('urgent') || nd.includes('today') || nd.includes('tomorrow');
-    });
-  } else if (dateViewFilter === 'ThisWeek') {
-    filtered = filtered.filter(i => i.neededDate && i.neededDate.length > 0);
-  }
-
-  const checkedCount = items.filter(i => i.checked).length;
-  const pendingCount = items.length - checkedCount;
-
-  return (
-    <div className="fade-in" style={{ padding: '0 4px', maxWidth: '800px', margin: '0 auto 30px' }}>
-      {/* Header */}
-      <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-        <div>
-          <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)' }}>
-            🛒 Flower Market Shopping List
-          </h2>
-          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Auto-generate materials by delivery date or tick off items at Dangwa / Market.
-          </p>
-        </div>
-
-        {/* Action button: Toggle Auto-Generate Drawer */}
-        <button
-          onClick={() => setShowAutoDrawer(v => !v)}
-          style={{
-            background: 'linear-gradient(135deg, #ec4899, #db2777)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '14px',
-            padding: '10px 16px',
-            fontSize: '0.82rem',
-            fontWeight: '800',
-            cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(219,39,119,0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}
-        >
-          <span>✨</span>
-          <span>Auto-Fill from Orders</span>
-          <span style={{ fontSize: '0.75rem' }}>{showAutoDrawer ? '▲' : '▼'}</span>
-        </button>
-      </div>
-
-      {/* Auto-Generate Date Scoping Drawer */}
-      {showAutoDrawer && (
-        <div style={{
-          background: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
-          border: '1.5px solid #f472b6',
-          borderRadius: '20px',
-          padding: '16px',
-          marginBottom: '18px',
-          boxShadow: '0 6px 20px rgba(244,114,182,0.15)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#831843', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span>📅</span>
-              <span>Filter by Delivery Date para hindi malanta ang bulaklak</span>
-            </h4>
-            <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#be185d', background: '#fff', padding: '2px 10px', borderRadius: '10px' }}>
-              {scopedOrders.length} Order(s) matched
-            </span>
-          </div>
-          <p style={{ margin: '0 0 12px 0', fontSize: '0.78rem', color: '#9d174d', lineHeight: '1.4' }}>
-            Piliin kung anong delivery date ang bibilhin sa market para sariwa pa ang bulaklak pagdating ng delivery!
-          </p>
-
-          {/* Quick Date Scope Chips */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            {[
-              { id: 'tomorrow', label: '⚡ Para sa Bukas (Tomorrow)' },
-              { id: 'next3days', label: '📆 Susunod na 3 Araw' },
-              { id: 'thisweek', label: '🗓️ Ngayong Linggo' },
-              { id: 'specific', label: '🎯 Specific Date' },
-              { id: 'all', label: '🌟 Lahat ng Pending' }
-            ].map(s => (
-              <button
-                key={s.id}
-                onClick={() => setAutoScope(s.id)}
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontWeight: '800',
-                  fontSize: '0.78rem',
-                  background: autoScope === s.id ? '#be185d' : '#fff',
-                  color: autoScope === s.id ? '#fff' : '#831843',
-                  boxShadow: autoScope === s.id ? '0 2px 8px rgba(190,24,93,0.3)' : '0 1px 4px rgba(0,0,0,0.05)',
-                  transition: 'all 0.2s'
-                }}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Specific Date input if selected */}
-          {autoScope === 'specific' && (
-            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#831843' }}>Target Delivery Date:</span>
-              <input
-                type="date"
-                value={customAutoDate}
-                onChange={e => setCustomAutoDate(e.target.value)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '10px',
-                  border: '1.5px solid #f472b6',
-                  fontSize: '0.85rem',
-                  fontWeight: '700',
-                  background: '#fff',
-                  color: '#831843',
-                  outline: 'none'
-                }}
-              />
-            </div>
-          )}
-
-          {/* Generate Button */}
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={autoGenerateFromOrders}
-              style={{
-                flex: 1,
-                padding: '11px',
-                background: 'linear-gradient(135deg, #ec4899, #db2777)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '12px',
-                fontWeight: '800',
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(219,39,119,0.3)'
-              }}
-            >
-              ✨ Auto-Generate List ({scopedOrders.length} Orders)
-            </button>
-            <button
-              onClick={() => setShowAutoDrawer(false)}
-              style={{
-                padding: '11px 16px',
-                background: '#fff',
-                border: '1px solid #fbcfe8',
-                borderRadius: '12px',
-                fontWeight: '700',
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                color: '#831843'
-              }}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Stats Bar */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f472b6 0%, #ec4899 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(236,72,153,0.2)' }}>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{items.length}</div>
-          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>TOTAL ITEMS</div>
-        </div>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(16,185,129,0.2)' }}>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{checkedCount}</div>
-          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>NABILI NA (BOUGHT)</div>
-        </div>
-        <div style={{ flex: 1, minWidth: '100px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', borderRadius: '16px', padding: '12px 16px', color: '#fff', boxShadow: '0 4px 12px rgba(245,158,11,0.2)' }}>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900' }}>{pendingCount}</div>
-          <div style={{ fontSize: '0.7rem', opacity: 0.9, fontWeight: '700', letterSpacing: '0.5px' }}>BIBILHIN PA</div>
-        </div>
-      </div>
-
-      {/* Quick Market Preset Chips */}
-      <div style={{ marginBottom: '16px' }}>
-        <div style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          ⚡ 1-Tap Quick Add Market Presets:
-        </div>
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '6px', scrollbarWidth: 'none' }}>
-          {MARKET_PRESETS.map((p, idx) => (
-            <button
-              key={idx}
-              onClick={() => addPreset(p)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '20px',
-                border: '1px solid rgba(244,114,182,0.3)',
-                background: 'var(--card-bg)',
-                color: 'var(--text)',
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
-              }}
-            >
-              <span>{p.name}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Category Filter Tabs & Actions */}
-      <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', overflowX: 'auto', paddingBottom: '4px', alignItems: 'center' }}>
-        {CATEGORIES.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setFilter(cat)}
-            style={{
-              padding: '6px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '0.78rem', whiteSpace: 'nowrap',
-              background: filter === cat ? 'var(--primary)' : 'var(--card-bg)',
-              color: filter === cat ? '#fff' : 'var(--text-muted)',
-              boxShadow: filter === cat ? '0 3px 10px rgba(244,114,182,0.3)' : 'none',
-              transition: 'all 0.2s'
-            }}
-          >
-            {cat}
-          </button>
-        ))}
-
-        {checkedCount > 0 && (
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
-            <button
-              onClick={() => setIsConvertingExpense(v => !v)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '20px',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: '800',
-                fontSize: '0.76rem',
-                whiteSpace: 'nowrap',
-                background: '#dcfce7',
-                color: '#15803d'
-              }}
-            >
-              💸 Add to Expenses
-            </button>
-            <button
-              onClick={clearChecked}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '20px',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: '700',
-                fontSize: '0.76rem',
-                whiteSpace: 'nowrap',
-                background: '#fee2e2',
-                color: '#ef4444'
-              }}
-            >
-              🧹 Clear
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Date-specific Quick Filter Chips */}
-      <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', overflowX: 'auto', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--text-muted)' }}>Date Filter:</span>
-        {[
-          { id: 'All', label: 'All Dates' },
-          { id: 'Urgent', label: '⚡ Urgent / Bukas' },
-          { id: 'ThisWeek', label: '🗓️ Has Target Date' }
-        ].map(df => (
-          <button
-            key={df.id}
-            onClick={() => setDateViewFilter(df.id)}
-            style={{
-              padding: '4px 10px',
-              borderRadius: '12px',
-              border: dateViewFilter === df.id ? '1.5px solid var(--primary)' : '1px solid var(--border)',
-              background: dateViewFilter === df.id ? 'rgba(244,114,182,0.12)' : 'var(--card-bg)',
-              color: dateViewFilter === df.id ? 'var(--primary)' : 'var(--text-muted)',
-              fontSize: '0.72rem',
-              fontWeight: '700',
-              cursor: 'pointer'
-            }}
-          >
-            {df.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Convert to Expense Drawer */}
-      {isConvertingExpense && (
-        <div style={{
-          background: '#f0fdf4',
-          border: '1.5px solid #86efac',
-          borderRadius: '18px',
-          padding: '16px',
-          marginBottom: '16px',
-          boxShadow: '0 4px 14px rgba(34,197,94,0.12)'
-        }}>
-          <h4 style={{ margin: '0 0 6px 0', fontSize: '0.92rem', color: '#166534', fontWeight: '800' }}>
-            💸 Convert {checkedCount} Bought Item(s) to Sales Expense
-          </h4>
-          <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#15803d' }}>
-            Enter the total amount you spent at the market. This will automatically be logged in Sales Tracker under Expenses!
-          </p>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', fontWeight: '800', color: '#15803d' }}>₱</span>
-              <input
-                type="number"
-                value={expenseAmount}
-                onChange={e => setExpenseAmount(e.target.value)}
-                placeholder="Total Spent (e.g. 1500)"
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '10px 12px 10px 28px',
-                  borderRadius: '10px',
-                  border: '1.5px solid #86efac',
-                  fontSize: '0.88rem',
-                  fontWeight: '800',
-                  background: '#fff',
-                  color: '#166534',
-                  outline: 'none'
-                }}
-              />
-            </div>
-            <button
-              onClick={handlePushToExpenses}
-              style={{
-                padding: '10px 18px',
-                background: '#16a34a',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '10px',
-                fontWeight: '800',
-                fontSize: '0.85rem',
-                cursor: 'pointer'
-              }}
-            >
-              ✓ Save to Expenses
-            </button>
-            <button
-              onClick={() => setIsConvertingExpense(false)}
-              style={{
-                padding: '10px 14px',
-                background: '#fff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '10px',
-                fontWeight: '700',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                color: '#64748b'
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Items List */}
-      <div style={{
-        background: 'var(--card-bg)',
-        borderRadius: '22px',
-        border: '1px solid var(--border)',
-        overflow: 'hidden',
-        marginBottom: '16px',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
-      }}>
-        {filtered.length === 0 ? (
-          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🛒</div>
-            <div style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text)' }}>Walang laman ang shopping list!</div>
-            <div style={{ fontSize: '0.8rem', marginTop: '4px' }}>
-              I-click ang "Auto-Fill from Orders" o "+ Add Custom Item" para maglagay ng bibilhin.
-            </div>
-          </div>
-        ) : (
-          filtered.map((item, idx) => (
-            <div
-              key={item.id}
-              onClick={() => toggle(item.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '14px',
-                padding: '14px 18px',
-                borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none',
-                background: item.checked ? 'rgba(16,185,129,0.05)' : 'transparent',
-                transition: 'background 0.2s',
-                cursor: 'pointer'
-              }}
-            >
-              {/* Checkbox */}
-              <div
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '9px',
-                  border: `2px solid ${item.checked ? '#10b981' : 'var(--border)'}`,
-                  background: item.checked ? '#10b981' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  transition: 'all 0.2s',
-                  color: '#fff',
-                  fontSize: '0.9rem',
-                  fontWeight: '900'
-                }}
-              >
-                {item.checked ? '✓' : ''}
-              </div>
-
-              {/* Item Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{
-                  fontWeight: '800',
-                  fontSize: '0.92rem',
-                  color: item.checked ? 'var(--text-muted)' : 'var(--text)',
-                  textDecoration: item.checked ? 'line-through' : 'none',
-                  opacity: item.checked ? 0.6 : 1,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}>
-                  {item.name}
-                </div>
-                <div style={{ display: 'flex', gap: '6px', marginTop: '3px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  {item.qty && (
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: '700' }}>
-                      Qty: {item.qty}
-                    </span>
-                  )}
-                  {item.neededDate && (
-                    <span style={{
-                      fontSize: '0.7rem',
-                      fontWeight: '800',
-                      padding: '2px 8px',
-                      borderRadius: '12px',
-                      background: '#fef3c7',
-                      color: '#b45309',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '3px'
-                    }}>
-                      <span>📅</span>
-                      <span>{item.neededDate}</span>
-                    </span>
-                  )}
-                  <span style={{
-                    fontSize: '0.68rem',
-                    fontWeight: '800',
-                    padding: '2px 8px',
-                    borderRadius: '20px',
-                    background: item.category === 'Flowers' ? 'rgba(244,114,182,0.15)' :
-                      item.category === 'Packaging' ? 'rgba(59,130,246,0.12)' :
-                      item.category === 'Supplies' ? 'rgba(245,158,11,0.12)' : 'rgba(107,114,128,0.12)',
-                    color: item.category === 'Flowers' ? '#be185d' :
-                      item.category === 'Packaging' ? '#1d4ed8' :
-                      item.category === 'Supplies' ? '#b45309' : '#4b5563'
-                  }}>
-                    {item.category}
-                  </span>
-                </div>
-              </div>
-
-              {/* Delete */}
-              <button
-                onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }}
-                style={{
-                  padding: '6px 8px',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#ef4444',
-                  fontSize: '0.9rem',
-                  opacity: 0.6,
-                  flexShrink: 0
-                }}
-                title="Remove"
-              >
-                🗑️
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Add Custom Item Form */}
-      {isAdding ? (
-        <div style={{
-          background: 'var(--card-bg)',
-          borderRadius: '20px',
-          border: '1.5px solid var(--primary)',
-          padding: '16px',
-          boxShadow: '0 4px 20px rgba(244,114,182,0.1)',
-          marginBottom: '14px'
-        }}>
-          <div style={{ fontWeight: '800', fontSize: '0.9rem', color: 'var(--primary)', marginBottom: '12px' }}>
-            ➕ Add Item to Shopping List
-          </div>
-          <input
-            value={newName}
-            onChange={e => setNewName(e.target.value)}
-            placeholder="Item name (e.g. Red Ecuadorian Roses, Baby Pink Ribbons)"
-            style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              marginBottom: '10px',
-              padding: '11px 12px',
-              borderRadius: '10px',
-              border: '1.5px solid var(--border)',
-              fontSize: '0.85rem',
-              background: 'var(--bg)',
-              color: 'var(--text)',
-              outline: 'none'
-            }}
-            autoFocus
-            onKeyDown={e => e.key === 'Enter' && addItem()}
-          />
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-            <input
-              value={newQty}
-              onChange={e => setNewQty(e.target.value)}
-              placeholder="Quantity (e.g. 2 bundles)"
-              style={{
-                flex: 1,
-                padding: '11px 12px',
-                borderRadius: '10px',
-                border: '1.5px solid var(--border)',
-                fontSize: '0.82rem',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                outline: 'none'
-              }}
-            />
-            <input
-              value={newNeededDate}
-              onChange={e => setNewNeededDate(e.target.value)}
-              placeholder="Needed Date (e.g. Bukas, Sep 14)"
-              style={{
-                flex: 1,
-                padding: '11px 12px',
-                borderRadius: '10px',
-                border: '1.5px solid var(--border)',
-                fontSize: '0.82rem',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                outline: 'none'
-              }}
-            />
-            <select
-              value={newCat}
-              onChange={e => setNewCat(e.target.value)}
-              style={{
-                flex: 1,
-                padding: '11px 8px',
-                borderRadius: '10px',
-                border: '1.5px solid var(--border)',
-                fontSize: '0.82rem',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                outline: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              {CATEGORIES.filter(c => c !== 'All').map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={addItem}
-              style={{
-                flex: 1,
-                padding: '11px',
-                background: 'var(--primary)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '12px',
-                fontWeight: '800',
-                fontSize: '0.85rem',
-                cursor: 'pointer'
-              }}
-            >
-              ✓ Add to List
-            </button>
-            <button
-              onClick={() => { setIsAdding(false); setNewName(''); setNewQty(''); setNewNeededDate(''); }}
-              style={{
-                padding: '11px 18px',
-                background: 'var(--bg)',
-                border: '1px solid var(--border)',
-                borderRadius: '12px',
-                fontWeight: '700',
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                color: 'var(--text-muted)'
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setIsAdding(true)}
-          style={{
-            width: '100%',
-            padding: '14px',
-            border: '2px dashed var(--primary)',
-            borderRadius: '16px',
-            background: 'rgba(244,114,182,0.04)',
-            color: 'var(--primary)',
-            fontWeight: '800',
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            transition: 'all 0.2s'
-          }}
-        >
-          ➕ Add Custom Item
-        </button>
-      )}
-    </div>
-  );
-}
 
 // --- Schedule View (Calendar) ---
 function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDates = {}, saveCalendarNote, saveUnavailableDate, triggerToast }) {
@@ -5549,9 +4529,10 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                                   message: `Mark ${order.customer} as unpaid and restore their remaining balance of ₱${prevBal.toFixed(0)}?`,
                                   type: 'danger',
                                   confirmText: 'Yes, Revert Balance',
-                                  onConfirm: () => {
-                                    updateOrder(order.id, {
+                                  onConfirm: async () => {
+                                    await updateOrder(order.id, {
                                       balance: prevBal,
+                                      amountReceived: money(money(order.total) - prevBal),
                                       payment: order.previousPayment && order.previousPayment !== 'Fully Paid' ? order.previousPayment : 'Downpayment',
                                       previousBalance: 0
                                     });
@@ -5877,7 +4858,7 @@ const uploadToCloudinaryWithProgress = (file, onProgress) => {
   });
 };
 
-function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel, catalogBouquets = [], unavailableDates = {} }) {
+function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOrder, setEditingOrder, setFullscreenImage, triggerConfirm, triggerToast, setGlobalUploadProgress, setGlobalUploadLabel, catalogBouquets = [], unavailableDates = {}, onSavingChanged }) {
   const [formData, setFormData] = useState(createDefaultForm());
 
   const uniqueCustomers = useMemo(() => {
@@ -5942,6 +4923,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     if (editingOrder) {
       setFormData({
         ...editingOrder,
+        amountReceived: money(money(editingOrder.total) - money(editingOrder.balance)).toString(),
         items: editingOrder.items?.map(item =>
           typeof item === 'string' ? { name: item, details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null } : { ...item, isCustomized: item.isCustomized || false, referenceImagePreview: item.referenceImage || null, referenceImageFile: null }
         ) || [{ name: '', details: '', isCustomized: false, referenceImage: null, referenceImagePreview: null, referenceImageFile: null }],
@@ -5957,6 +4939,22 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [focusedItemIdx, setFocusedItemIdx] = useState(null);
   const isSubmittingRef = useRef(false);
+  const savedOrderIdRef = useRef(null);
+  const uploadedFilesRef = useRef(new Map());
+  const [saveError, setSaveError] = useState('');
+
+  useEffect(() => {
+    savedOrderIdRef.current = null;
+    uploadedFilesRef.current.clear();
+    setSaveError('');
+  }, [editingOrder]);
+
+  useEffect(() => {
+    if (!isSubmitting) return;
+    const warn = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isSubmitting]);
 
   const [magicPasteText, setMagicPasteText] = useState('');
 
@@ -6526,23 +5524,9 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   };
 
   useEffect(() => {
-    const total = parseFloat(formData.total) || 0;
-    // If amountReceived is empty, default to 50% of total for calculation
-    const received = formData.amountReceived === '' ? (total * 0.5) : (parseFloat(formData.amountReceived) || 0);
-
-    if (formData.payment === 'Fully Paid') {
-      setFormData(prev => ({ ...prev, balance: 0 }));
-    } else {
-      setFormData(prev => ({ ...prev, balance: Math.max(0, total - received) }));
-    }
+    setFormData(prev => ({ ...prev, balance: calculateBalance(prev) }));
   }, [formData.payment, formData.total, formData.amountReceived]);
 
-  const calcTotalFromItems = (items) => {
-    return items.reduce((sum, item) => {
-      const price = typeof item === 'object' ? (parseFloat(item.price) || 0) : 0;
-      return sum + price;
-    }, 0);
-  };
 
   const handleItemChange = (idx, field, value) => {
     const newItems = [...formData.items];
@@ -6554,6 +5538,9 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     // Auto-fill price if name matches — check LIVE catalog first, then fallback to hardcoded
     if (field === 'name') {
+      const entry = getCatalogEntryForLabel(value);
+      if (entry) updatedItem.catalogId = entry.id;
+      else delete updatedItem.catalogId;
       const livePrice = getBouquetPrice(value);
       if (livePrice !== null && livePrice !== undefined) {
         updatedItem.price = livePrice.toString();
@@ -6562,8 +5549,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
     newItems[idx] = updatedItem;
 
-    const itemsTotal = calcTotalFromItems(newItems);
-    const newTotal = itemsTotal + (parseFloat(formData.deliveryFee) || 0);
+    const newTotal = calculateOrderTotal(newItems, formData.deliveryFee);
 
     setFormData({
       ...formData,
@@ -6576,7 +5562,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
   const removeItem = (idx) => {
     if (formData.items.length > 1) {
       const newItems = formData.items.filter((_, i) => i !== idx);
-      const newTotal = calcTotalFromItems(newItems) + (parseFloat(formData.deliveryFee) || 0);
+      const newTotal = calculateOrderTotal(newItems, formData.deliveryFee);
       setFormData(prev => ({
         ...prev,
         items: newItems,
@@ -6662,189 +5648,101 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmittingRef.current || submitted || isProcessingImage) return;
 
     // ── Inner doSubmit: performs the actual save (called directly OR via confirm callback) ──
-    const doSubmit = (extraFields = {}) => {
-      // 1. Instant UI Feedback (Zero Delay)
-      setIsSubmitting(true);
+    const doSubmit = async (extraFields = {}) => {
+      if (isSubmittingRef.current) return;
       isSubmittingRef.current = true;
-
-      // Capture data immediately
-      const { formScreenshots, ...orderData } = formData;
-
-      // Also extract file objects from items to prevent them from being saved to Firestore
-      const itemFiles = formData.items.map(it => it.referenceImageFile);
-      // Save the catalog picture on each item, so the order keeps the picture it was made with
-      // even if the catalog picture is changed later. Unchanged items of an edited order keep theirs.
-      const originalItemNames = new Set((editingOrder?.items || []).map(it => typeof it === 'string' ? it : it.name));
-      orderData.items = orderData.items.map(it => {
-        const { referenceImageFile, referenceImagePreview, ...cleanItem } = it;
-        if (referenceImageFile) cleanItem.referenceImage = null;
-        if (!(editingOrder && originalItemNames.has(cleanItem.name))) {
-          delete cleanItem.catalogId;
-          delete cleanItem.catalogImage;
-          const entry = !cleanItem.isCustomized && cleanItem.name ? getCatalogEntryForLabel(cleanItem.name) : null;
-          if (entry && entry.image) {
-            cleanItem.catalogId = entry.id;
-            cleanItem.catalogImage = entry.image;
+      setIsSubmitting(true);
+      onSavingChanged?.(true);
+      setSaveError('');
+      setSubmitted(false);
+      try {
+        const { formScreenshots, id: ignoredId, isUploadingImage, ...orderData } = formData;
+        const itemFiles = formData.items.map(item => item.referenceImageFile);
+        const originalItemNames = new Set((editingOrder?.items || []).map(item => typeof item === 'string' ? item : item.name));
+        orderData.items = formData.items.map(item => {
+          const { referenceImageFile, referenceImagePreview, ...cleanItem } = item;
+          if (referenceImageFile) cleanItem.referenceImage = uploadedFilesRef.current.get(referenceImageFile) || null;
+          if (!(editingOrder && originalItemNames.has(cleanItem.name))) {
+            delete cleanItem.catalogId;
+            delete cleanItem.catalogImage;
+            const entry = !cleanItem.isCustomized && cleanItem.name ? getCatalogEntryForLabel(cleanItem.name) : null;
+            if (entry?.image) {
+              cleanItem.catalogId = entry.id;
+              cleanItem.catalogImage = entry.image;
+            }
           }
+          return cleanItem;
+        });
+        Object.assign(orderData, extraFields);
+        if (!Number.isFinite(Number(orderData.total)) || Number(orderData.total) < 0 ||
+            !Number.isFinite(Number(orderData.deliveryFee || 0)) || Number(orderData.deliveryFee || 0) < 0 ||
+            money(orderData.total) < money(orderData.deliveryFee)) {
+          throw new Error('Check the total and delivery fee. Total must include delivery.');
         }
-        return cleanItem;
-      });
-
-      // Merge extra fields (e.g. isSecondary: true)
-      Object.assign(orderData, extraFields);
-
-      const isEditing = !!editingOrder;
-      const orderId = editingOrder?.id;
-
-      // 2. Local Validation & Enrichment
-      // [AI DEV NOTE]: deliveryDate can be 'TBD', preferredTime can be 'TBD' — never pass to new Date() without checking.
-      if (orderData.deliveryDate && orderData.deliveryDate !== 'TBD' && orderData.preferredTime && orderData.preferredTime !== 'TBD') {
-        orderData.dueTimestamp = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`).toISOString();
-      } else {
-        orderData.dueTimestamp = null;
+        orderData.total = money(orderData.total);
+        orderData.deliveryFee = money(orderData.deliveryFee);
+        if (orderData.payment !== 'Fully Paid' && orderData.amountReceived !== '' && orderData.amountReceived != null &&
+            (!Number.isFinite(Number(orderData.amountReceived)) || Number(orderData.amountReceived) < 0 ||
+             money(orderData.amountReceived) > orderData.total)) {
+          throw new Error('Amount received must be between zero and the grand total.');
+        }
+        orderData.balance = calculateBalance(orderData);
+        orderData.amountReceived = money(orderData.total - orderData.balance);
+        if (orderData.deliveryDate && orderData.deliveryDate !== 'TBD' &&
+            orderData.preferredTime && orderData.preferredTime !== 'TBD') {
+          const due = new Date(`${orderData.deliveryDate}T${orderData.preferredTime}`);
+          if (Number.isNaN(due.getTime())) throw new Error('Check the delivery date and time.');
+          orderData.dueTimestamp = due.toISOString();
+        } else {
+          orderData.dueTimestamp = null;
+        }
+        await saveOrderWithUploads({
+          id: savedOrderIdRef.current || editingOrder?.id,
+          data: orderData,
+          screenshots: formScreenshots,
+          itemFiles,
+          cache: uploadedFilesRef.current,
+          upload: uploadToCloudinaryWithProgress,
+          onAdd,
+          onUpdate,
+          onSaved: docId => {
+            savedOrderIdRef.current = docId;
+            if (itemFiles.some(Boolean) || formScreenshots?.some(shot => shot.file)) {
+              setGlobalUploadLabel('Order saved. Uploading photos…');
+              setGlobalUploadProgress(2);
+            }
+          },
+          onProgress: (finished, total) => {
+            setGlobalUploadProgress(Math.round(finished / total * 95));
+            setGlobalUploadLabel(`Uploading photos ${finished}/${total}…`);
+          }
+        });
+        setSubmitted(true);
+        setFormData(createDefaultForm());
+        setMagicPasteText('');
+        if (editingOrder) setEditingOrder(null);
+        savedOrderIdRef.current = null;
+        uploadedFilesRef.current.clear();
+        triggerToast?.('✅ Order saved successfully!');
+        setTimeout(() => {
+          setSubmitted(false);
+          setActiveTab('dashboard');
+        }, 200);
+      } catch (error) {
+        const message = savedOrderIdRef.current
+          ? 'Order details are saved, but the update/photos could not finish. Your input is kept. Save again to retry the SAME order.'
+          : `Order not saved. Your input is kept. ${error.message || 'Please retry.'}`;
+        setSaveError(message);
+        triggerToast?.('❌ ' + message);
+      } finally {
+        setGlobalUploadProgress(null);
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+        onSavingChanged?.(false);
       }
-
-      // 3. Update UI state to "Saved" instantly
-      setSubmitted(true);
-      setFormData(createDefaultForm());
-      if (isEditing) setEditingOrder(null);
-      setIsSubmitting(false);
-      isSubmittingRef.current = false;
-
-      // 4. Redirect immediately
-      setTimeout(() => {
-        setSubmitted(false);
-        setActiveTab('dashboard');
-      }, 200);
-
-      // 5. Fire off the actual saving in the background (Non-blocking)
-      setTimeout(async () => {
-        try {
-          const savePromise = isEditing
-            ? onUpdate(orderId, orderData).then(() => orderId)
-            : onAdd(orderData);
-
-          const docId = await savePromise;
-          if (!docId) return;
-
-          // Background Image Upload Logic (Parallelized to prevent long "Finalizing" waits)
-          const uploadQueue = [];
-
-          // Add screenshots to queue if they are NEW files
-          const existingScreenshots = [];
-          (formScreenshots || []).forEach((shot, index) => {
-            if (shot.file) {
-              uploadQueue.push({ file: shot.file, type: 'screenshot', index });
-            } else if (shot.url) {
-              existingScreenshots.push(shot.url); // Preserve already uploaded ones
-            }
-          });
-
-          itemFiles.forEach((file, index) => {
-            if (file) uploadQueue.push({ file, type: 'item', index });
-          });
-
-          const totalUploads = uploadQueue.length;
-
-          let updates = {};
-          if (existingScreenshots.length > 0 || (isEditing && (formScreenshots || []).length === 0)) {
-            // Ensure we update firestore with the retained/deleted URLs even if there are no new uploads
-            updates.screenshots = existingScreenshots;
-          }
-
-          if (totalUploads === 0) {
-            if (Object.keys(updates).length > 0) {
-              await onUpdate(docId, updates);
-            }
-            return;
-          }
-
-          if (isEditing) {
-            onUpdate(docId, { isUploadingImage: true });
-          }
-
-          const progressTracker = new Array(totalUploads).fill({ loaded: 0, total: 0 });
-
-          const handleProgress = (idx, loaded, total) => {
-            progressTracker[idx] = { loaded, total };
-            const overallLoaded = progressTracker.reduce((acc, curr) => acc + curr.loaded, 0);
-            const overallTotal = progressTracker.reduce((acc, curr) => acc + curr.total, 0);
-
-            if (overallTotal > 0) {
-              const percent = (overallLoaded / overallTotal) * 95; // Cap at 95% until finalized
-              setGlobalUploadProgress(percent);
-
-              const totalMB = (overallTotal / (1024 * 1024)).toFixed(1);
-              const leftBytes = overallTotal - overallLoaded;
-
-              let leftStr = '';
-              if (leftBytes > 1024 * 1024) {
-                leftStr = `${(leftBytes / (1024 * 1024)).toFixed(1)}MB left`;
-              } else {
-                leftStr = `${(leftBytes / 1024).toFixed(0)}KB left`;
-              }
-
-              // Format will look like: Uploading 2.0MB • 50KB left • 85%
-              setGlobalUploadLabel(`Uploading ${totalMB}MB • ${leftStr} •`);
-            }
-          };
-
-          setGlobalUploadLabel(`Preparing ${totalUploads} file${totalUploads > 1 ? 's' : ''}...`);
-          setGlobalUploadProgress(2);
-
-          const uploadPromises = uploadQueue.map((item, idx) =>
-            uploadToCloudinaryWithProgress(item.file, (loaded, total) => handleProgress(idx, loaded, total))
-              .then(url => {
-                // Force 100% for this file when done to sync byte counters
-                const finalTotal = progressTracker[idx]?.total || 1;
-                handleProgress(idx, finalTotal, finalTotal);
-                return { ...item, url };
-              })
-          );
-
-          // Wait for all uploads to complete simultaneously
-          const results = await Promise.all(uploadPromises);
-
-          const updatedItems = [...orderData.items];
-          let hasItemUploads = false;
-
-          // Start with the existing ones retained from edit
-          const finalScreenshots = [...existingScreenshots];
-
-          results.forEach(res => {
-            if (res.type === 'screenshot') {
-              finalScreenshots.push(res.url);
-            } else if (res.type === 'item') {
-              updatedItems[res.index].referenceImage = res.url;
-              hasItemUploads = true;
-            }
-          });
-
-          if (finalScreenshots.length > 0) updates.screenshots = finalScreenshots;
-          if (hasItemUploads) updates.items = updatedItems;
-
-          if (Object.keys(updates).length > 0) {
-            setGlobalUploadLabel("Saving photos to database...");
-            if (isEditing) updates.isUploadingImage = false;
-            await onUpdate(docId, updates);
-            setGlobalUploadProgress(100);
-            setGlobalUploadLabel("All photos uploaded! ✅");
-            setTimeout(() => setGlobalUploadProgress(null), 1500);
-          } else if (isEditing) {
-            onUpdate(docId, { isUploadingImage: false });
-          }
-
-        } catch (err) {
-          if (isEditing && typeof orderId !== 'undefined') {
-            onUpdate(orderId, { isUploadingImage: false });
-          }
-          setGlobalUploadProgress(null);
-          console.error("Critical background error:", err);
-        }
-      }, 500);
     };
 
     const checkTimeConflictAndSubmit = () => {
@@ -6865,7 +5763,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
         const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
 
         const conflict = orders.find(o => {
-          if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
+          if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
           const oMins = getMins(o.preferredTime);
           const oDuration = getOrderDuration(o);
           const oEnd = oMins + oDuration;
@@ -6885,7 +5783,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
               const testEnd = testMins + newDuration;
 
               const hasConflict = orders.some(o => {
-                if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || o.status === 'Completed' || !o.preferredTime || o.preferredTime === 'TBD') return false;
+                if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
                 const oMins = getMins(o.preferredTime);
                 const oEnd = oMins + getOrderDuration(o);
                 return rangesOverlap(testMins, testEnd, oMins, oEnd);
@@ -7124,6 +6022,8 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
       )}
 
       <form className="card order-form" onSubmit={handleSubmit}>
+        {saveError && <p role="alert" style={{ color: '#b91c1c' }}>{saveError}</p>}
+        <fieldset disabled={isSubmitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
 
         <section className="form-section">
           <h4>👤 Customer Info</h4>
@@ -7580,12 +6480,12 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
               </select>
             </div>
             <div className="input-group">
-              <label>Total Price (₱)</label>
-              <input type="number" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: e.target.value })} />
+              <label>Total Price including Delivery (₱)</label>
+              <input type="number" step="0.01" min="0" value={formData.total} onChange={e => setFormData({ ...formData, total: e.target.value })} />
             </div>
             <div className="input-group">
               <label>Delivery Fee (₱) (Optional)</label>
-              <input type="number" min="0" value={formData.deliveryFee} onChange={e => setFormData({ ...formData, deliveryFee: e.target.value })} />
+              <input type="number" step="0.01" min="0" value={formData.deliveryFee} onChange={e => setFormData(prev => ({ ...prev, deliveryFee: e.target.value, total: money(money(prev.total) - money(prev.deliveryFee) + money(e.target.value)).toString() }))} />
             </div>
             <div className="input-group">
               <label>Amount Received / Downpayment (₱)</label>
@@ -7616,7 +6516,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || submitted || isProcessingImage}
           className={`submit-btn ${submitted ? 'success' : ''}`}
           onTouchEnd={(e) => {
             if (!isSubmitting) {
@@ -7627,6 +6527,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
         >
           {isSubmitting ? 'Saving Order...' : submitted ? '✅ Order Saved!' : 'Save Order'}
         </button>
+        </fieldset>
       </form>
     </div>
   );
@@ -8148,7 +7049,7 @@ function SessionsLog() {
   const [isLoading, setIsLoading] = useState(true);
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'active' | 'ended'
   const [searchTerm, setSearchTerm] = useState('');
-  const [, setTick] = useState(0);
+  const [sessionNow, setSessionNow] = useState(() => Date.now());
 
   useEffect(() => {
     const q = query(
@@ -8162,7 +7063,7 @@ function SessionsLog() {
     }, () => setIsLoading(false));
 
     // Force re-render every 15s to update ongoing status / duration
-    const interval = setInterval(() => setTick(t => t + 1), 15000);
+    const interval = setInterval(() => setSessionNow(Date.now()), 15000);
 
     return () => {
       unsub();
@@ -8170,10 +7071,8 @@ function SessionsLog() {
     };
   }, []);
 
-  const isSessionActive = (s) => {
-    if (s.endedAt) return false;
-    const lastSeen = new Date(s.lastActiveAt || s.startedAt).getTime();
-    return (Date.now() - lastSeen) < 60 * 1000; // Active if heartbeat in last 60s
+  const isSessionActive = (s, now = sessionNow) => {
+    return sessionIsActive(s, now);
   };
 
   const getEffectiveEndTime = (s) => {
@@ -8213,7 +7112,7 @@ function SessionsLog() {
   // Filtered & Searched sessions
   const filteredSessions = useMemo(() => {
     return sessions.filter(s => {
-      const active = isSessionActive(s);
+      const active = sessionIsActive(s, sessionNow);
       if (filterMode === 'active' && !active) return false;
       if (filterMode === 'ended' && active) return false;
 
@@ -8224,7 +7123,7 @@ function SessionsLog() {
       }
       return true;
     });
-  }, [sessions, filterMode, searchTerm]);
+  }, [sessions, filterMode, searchTerm, sessionNow]);
 
   // Grouped with ACTIVE ALWAYS AT THE TOP
   const grouped = useMemo(() => {
@@ -8232,7 +7131,7 @@ function SessionsLog() {
     const endedByDate = {};
 
     filteredSessions.forEach(s => {
-      const active = isSessionActive(s);
+      const active = sessionIsActive(s, sessionNow);
       if (active && filterMode !== 'ended') {
         activeItems.push(s);
       } else {
@@ -8253,7 +7152,7 @@ function SessionsLog() {
 
     Object.values(endedByDate).forEach(g => result.push(g));
     return result;
-  }, [filteredSessions, filterMode]);
+  }, [filteredSessions, filterMode, sessionNow]);
 
   const getBrowserIcon = (b) => ({ Chrome: '🌐', Firefox: '🦊', Safari: '🧭', Edge: '🔷', Opera: '🔴' }[b] || '💻');
   const getOSIcon = (o) => ({ Windows: '🪟', macOS: '🍎', iOS: '📱', Android: '🤖', Linux: '🐧' }[o] || '💻');
@@ -10105,14 +9004,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Order Pictures)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Reliability & Mobile Fixes)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🖼️ Picture ng Bouquet:</strong> Naka-save na sa order ang picture, kaya hindi na nagbabago ang lumang order kahit palitan ang picture sa Catalog.</li>
+                <li><strong>💰 Receipts:</strong> Tamang totals—hindi na doble ang delivery fee.</li>
+                <li><strong>✅ Saving:</strong> Confirmed order, expense at payment saves; safe photo retries.</li>
+                <li><strong>🛒 Shopping:</strong> Correct multi-bouquet counts at full-width mobile expense input.</li>
+                <li><strong>📱 Mobile & Payments:</strong> Walang header overlap; cleared ang old amount kapag reopened.</li>
               </ul>
             </div>
 
@@ -10294,39 +9196,41 @@ function UserProfileOnboardingModal({ user, onClose, sessionDocIdRef }) {
 function PaymentModal({ order, onClose, updateOrder, triggerToast }) {
   const [mode, setMode] = useState(null); // null | 'custom'
   const [customAmount, setCustomAmount] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const savingRef = useRef(false);
   const balance = parseFloat(order?.balance) || 0;
+
+  useEffect(() => {
+    setMode(null);
+    setCustomAmount('');
+    setError('');
+  }, [order?.id]);
 
   if (!order) return null;
 
-  const handleFullyPaid = () => {
-    updateOrder(order.id, {
-      balance: 0,
-      payment: 'Fully Paid',
-      previousBalance: order.balance,
-      previousPayment: order.payment
-    });
-    triggerToast('✅ Marked as Fully Paid!');
-    onClose();
+  const recordPayment = async amount => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+    setError('');
+    try {
+      const update = applyPayment(order, amount);
+      await updateOrder(order.id, update);
+      triggerToast(update.balance === 0 ? '✅ Fully Paid!' : `💸 Payment of ₱${money(amount).toFixed(2)} recorded! Remaining: ₱${update.balance.toFixed(2)}`);
+      onClose();
+    } catch (failure) {
+      setError(failure.message || 'Payment not saved. Please retry.');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
   };
-
-  const handleCustomPay = () => {
-    const amount = parseFloat(customAmount);
-    if (!amount || amount <= 0) { triggerToast('⚠️ Enter a valid amount.'); return; }
-    if (amount > balance) { triggerToast('⚠️ Amount exceeds remaining balance!'); return; }
-    const newBalance = parseFloat((balance - amount).toFixed(2));
-    const isNowFullyPaid = newBalance === 0;
-    updateOrder(order.id, {
-      balance: newBalance,
-      payment: isNowFullyPaid ? 'Fully Paid' : order.payment,
-      previousBalance: order.balance,
-      previousPayment: order.payment
-    });
-    triggerToast(isNowFullyPaid ? '✅ Fully Paid!' : `💸 Payment of ₱${amount.toFixed(2)} recorded! Remaining: ₱${newBalance.toFixed(2)}`);
-    onClose();
-  };
+  const handleFullyPaid = () => recordPayment(balance);
+  const handleCustomPay = () => recordPayment(customAmount);
 
   return (
-    <div className="confirm-modal-overlay fade-in" onClick={onClose}>
+    <div className="confirm-modal-overlay fade-in" onClick={() => !isSaving && onClose()}>
       <div className="payment-modal-content slide-up" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="payment-modal-header">
@@ -10335,7 +9239,7 @@ function PaymentModal({ order, onClose, updateOrder, triggerToast }) {
             <h3 className="payment-modal-title">Record Payment</h3>
             <p className="payment-modal-subtitle">{order.customer}</p>
           </div>
-          <button className="payment-modal-close" onClick={onClose}>×</button>
+          <button className="payment-modal-close" disabled={isSaving} onClick={onClose}>×</button>
         </div>
 
         {/* Balance info */}
@@ -10344,6 +9248,9 @@ function PaymentModal({ order, onClose, updateOrder, triggerToast }) {
           <span className="payment-modal-balance-amount">₱{balance.toFixed(2)}</span>
         </div>
 
+        {error && <p role="alert">{error}</p>}
+        {isSaving && <p role="status">Saving payment…</p>}
+        <fieldset disabled={isSaving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {/* Mode selection */}
         {mode === null && (
           <div className="payment-modal-choices">
@@ -10393,26 +9300,47 @@ function PaymentModal({ order, onClose, updateOrder, triggerToast }) {
             </button>
           </div>
         )}
+        </fieldset>
       </div>
     </div>
   );
 }
 
 function ConfirmModal({ config, onClose }) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const savingRef = useRef(false);
+  useEffect(() => { setError(''); }, [config]);
   if (!config) return null;
   const { title, message, onConfirm, type = 'primary', confirmText } = config;
+  const confirm = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+    setError('');
+    try {
+      await onConfirm();
+      onClose();
+    } catch (failure) {
+      setError(failure.message || 'Could not save. Please retry.');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+  };
   return (
-    <div className="confirm-modal-overlay fade-in" onClick={onClose}>
+    <div className="confirm-modal-overlay fade-in" onClick={() => !isSaving && onClose()}>
       <div className="confirm-modal-content" onClick={e => e.stopPropagation()}>
         <div className={`confirm-icon-container ${type}`}>
           {type === 'danger' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️'}
         </div>
         <h3 className="confirm-title">{title}</h3>
         <p className="confirm-message">{message}</p>
+        {error && <p role="alert">{error}</p>}
         <div className="confirm-actions">
-          <button className="confirm-btn cancel" onClick={onClose}>Cancel</button>
-          <button className={`confirm-btn proceed ${type}`} onClick={() => { onConfirm(); onClose(); }}>
-            {confirmText || (type === 'danger' ? 'Delete' : 'Confirm')}
+          <button className="confirm-btn cancel" disabled={isSaving} onClick={onClose}>Cancel</button>
+          <button className={`confirm-btn proceed ${type}`} disabled={isSaving} onClick={confirm}>
+            {isSaving ? 'Saving…' : confirmText || (type === 'danger' ? 'Delete' : 'Confirm')}
           </button>
         </div>
       </div>
@@ -10421,3 +9349,4 @@ function ConfirmModal({ config, onClose }) {
 }
 
 export default App;
+export { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal };

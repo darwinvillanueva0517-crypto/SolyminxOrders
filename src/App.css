@@ -3042,7 +3042,9 @@ button {
   }
 
   .mobile-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
     justify-content: space-between;
     align-items: center;
     padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
@@ -3056,15 +3058,51 @@ button {
   }
 
   .mobile-header h1 {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    position: static;
+    transform: none;
+    text-align: center;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 1.2rem !important;
     font-weight: 700;
     margin: 0;
     background: linear-gradient(to right, var(--primary), var(--primary-dark));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+  }
+
+  .mobile-header .mobile-user-info,
+  .mobile-header .mobile-user-details {
+    min-width: 0;
+  }
+
+  .mobile-header .mobile-avatar {
+    flex-shrink: 0;
+  }
+
+  .mobile-header .user-name,
+  .mobile-header .user-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-header .mobile-settings {
+    justify-self: end;
+  }
+
+  .shopping-expense-controls {
+    flex-wrap: wrap;
+  }
+
+  .shopping-expense-controls .shopping-expense-amount {
+    flex: 1 0 100% !important;
+  }
+
+  .shopping-expense-amount input {
+    font-size: 16px !important;
   }
 
   .sidebar {

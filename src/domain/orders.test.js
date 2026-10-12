@@ -1,0 +1,55 @@
+import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate } from './orders';
+
+test('shopping list reads every item and explicit quantities', () => {
+  expect(countShoppingBouquets([{ items: [{ name: 'A', qty: 2 }, { name: 'B' }] }, { items: ['A'] }]))
+    .toEqual({ A: 3, B: 1 });
+});
+
+test('catalog variant numbers do not become bouquet quantities', () => {
+  expect(getItemQuantity('Nami Bouquet (4)', ['Nami Bouquet (4)'])).toBe(1);
+  expect(getItemQuantity({ name: 'New Bouquet (8)', catalogId: 'new-id' })).toBe(1);
+  expect(getItemQuantity({ name: 'Custom Bouquet (3)' })).toBe(3);
+});
+
+test('computed live catalog names protect new variants without hardcoded prices', () => {
+  const names = getCatalogNames([{ name: 'New Bouquet' }, { name: 'New Bouquet' }]);
+  expect(getItemQuantity('New Bouquet (2)', names)).toBe(1);
+});
+
+test('legacy order fields are supported', () => {
+  expect(countShoppingBouquets([{ bouquetName: 'Legacy', quantity: 3 }, { item: 'Other' }])).toEqual({ Legacy: 3, Other: 1 });
+});
+
+test.each(['Incoming', 'Pending Orders', 'Preparing'])('%s needs preparation', status => {
+  expect(needsPreparation({ status })).toBe(true);
+});
+
+test.each(['Completed', 'Canceled', 'Did Not Reply', 'Did Not Get'])('%s does not occupy a slot', status => {
+  expect(needsPreparation({ status })).toBe(false);
+  expect(occupiesSchedule({ status })).toBe(false);
+});
+
+test('session status expires on clock updates, even without a new database snapshot', () => {
+  const session = { lastActiveAt: '2026-10-12T01:00:00Z' };
+  expect(sessionIsActive(session, Date.parse('2026-10-12T01:00:30Z'))).toBe(true);
+  expect(sessionIsActive(session, Date.parse('2026-10-12T01:01:00Z'))).toBe(false);
+  expect(sessionIsActive({ ...session, endedAt: session.lastActiveAt }, Date.parse(session.lastActiveAt))).toBe(false);
+});
+
+test('completion and reversal restore the exact previous payment and balance', () => {
+  const order = { total: 1100, balance: 350, payment: 'Downpayment' };
+  const completed = { ...order, ...completeOrderUpdate(order) };
+  expect(completed).toMatchObject({ status: 'Completed', balance: 0, amountReceived: 1100, previousBalance: 350 });
+  expect(restoreOrderUpdate(completed)).toMatchObject({ status: 'Incoming', balance: 350, payment: 'Downpayment', amountReceived: 750 });
+  expect(completeOrderUpdate(completed)).toEqual({});
+});
+
+test('restoring a canceled order without completion history preserves its actual balance', () => {
+  expect(restoreOrderUpdate({ status: 'Canceled', total: 1100, balance: 900, payment: 'Downpayment', previousBalance: null }))
+    .toMatchObject({ balance: 900, amountReceived: 200, payment: 'Downpayment' });
+});
+
+test('restoring a canceled order does not undo its last partial payment', () => {
+  expect(restoreOrderUpdate({ status: 'Canceled', total: 1100, balance: 350, payment: 'Downpayment', previousBalance: 550 }))
+    .toMatchObject({ balance: 350, amountReceived: 750 });
+});

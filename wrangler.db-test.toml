@@ -1,0 +1,9 @@
+name = "solyminx-db-test"
+main = "cloudflare-db-test-worker.js"
+compatibility_date = "2026-10-12"
+# No public workers.dev endpoint or routes by default. Keep this diagnostic disabled
+# unless needed; any route you add must also be protected with Cloudflare Access.
+workers_dev = false
+
+[vars]
+FIREBASE_PROJECT_ID = "solyminxorders"

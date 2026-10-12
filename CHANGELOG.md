@@ -6,6 +6,20 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.6 (Reliable Orders, Payments & Mobile Fixes)
+*   **Release Date:** October 12, 2026
+*   **Key Changes:**
+    *   **Receipt Totals:** Thermal receipts no longer add delivery fees twice; subtotal, paid amount and remaining balance use rounded money calculations.
+    *   **Reliable Saving:** Order, payment and expense success messages wait for confirmed persistence. Failed saves retain inputs, duplicate submissions are guarded, and photo retries reuse the saved order and successful uploads.
+    *   **Payments:** Editing delivery fees preserves received payments; completion/reversion keeps balances consistent; reopening the payment modal clears stale custom amounts.
+    *   **Shopping:** All items in multi-bouquet orders are counted, variant numbers are not quantities, legacy orders remain supported, and estimated wrapping materials are labeled clearly.
+    *   **Mobile:** Profile names no longer overlap header titles; shopping expense amounts have a readable full-width input.
+    *   **Maintenance:** Extracted shared calculation/persistence helpers and inventory component; corrected session refresh classification and added regression tests.
+*   **Verification:** 64 app tests and 13 worker tests passed; production build succeeded; browser checks at 375×667 and 390×844 passed. Physical iPhone Safari and live photo uploads remain unverified.
+*   **Separate Deployment Required:** Version-controlled Firestore rules and authenticated/deduplicated reminder worker sources are included, but Git push does not itself deploy those resources. Rules emulator verification requires Java 21+; credentials/IAM, worker configuration and live notifications remain pending. No existing orders are migrated or deleted by this release.
+
+---
+
 ### 🏷️ Solyminx App v1.2.5 (Order Pictures Stay With The Order)
 *   **Release Date:** October 8, 2026
 *   **Key Changes:**
