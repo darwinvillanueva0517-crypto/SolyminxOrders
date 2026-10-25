@@ -7707,6 +7707,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
+  const [isNovemberFeatured, setIsNovemberFeatured] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [existingImage, setExistingImage] = useState(null);
@@ -7769,6 +7770,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setMainFlowers('');
     setFillers('');
     setIsAvailable(true);
+    setIsNovemberFeatured(false);
     setImageFile(null);
     setImagePreview(null);
     setExistingImage(null);
@@ -7790,6 +7792,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
     setIsAvailable(b.isAvailable !== false);
+    setIsNovemberFeatured(!!b.isNovemberFeatured);
     setExistingImage(b.image);
     setImageFile(null);
     setImagePreview(null);
@@ -7898,6 +7901,15 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
       triggerToast("Please provide name, price, and an image.");
       return;
     }
+
+    const featuredElsewhere = bouquets.filter(
+      item => item.isNovemberFeatured && item.id !== editingId
+    ).length;
+    if (isNovemberFeatured && featuredElsewhere >= 4) {
+      triggerToast('The November 1 section already has 4 flowers. Remove one first.');
+      return;
+    }
+
     setIsUploading(true);
     let finalImageUrl = existingImage;
 
@@ -7920,6 +7932,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
         fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
         isAvailable,
+        isNovemberFeatured,
         image: finalImageUrl,
       };
 
@@ -8197,6 +8210,48 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             </div>
           </div>
           <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+            <label>November 1 Collection</label>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setIsNovemberFeatured(true)}
+                style={{
+                  flex: '1 1 210px',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: isNovemberFeatured ? '2px solid #8b5e3c' : '1.5px solid #cbd5e1',
+                  background: isNovemberFeatured ? 'linear-gradient(135deg, #f5e7d2, #ead2ae)' : 'transparent',
+                  color: isNovemberFeatured ? '#68432c' : 'var(--text-muted)',
+                  fontWeight: isNovemberFeatured ? '800' : '600',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                🕯️ Include in November 1
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsNovemberFeatured(false)}
+                style={{
+                  flex: '1 1 210px',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  border: !isNovemberFeatured ? '2px solid var(--primary)' : '1.5px solid #cbd5e1',
+                  background: !isNovemberFeatured ? 'var(--primary-light)' : 'transparent',
+                  color: !isNovemberFeatured ? 'var(--primary-dark)' : 'var(--text-muted)',
+                  fontWeight: !isNovemberFeatured ? '800' : '600',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                🌸 Regular Catalog Only
+              </button>
+            </div>
+            <small style={{ color: 'var(--text-muted)', marginTop: '6px' }}>
+              {bouquets.filter(item => item.isNovemberFeatured).length} of 4 November 1 slots currently selected.
+            </small>
+          </div>
+          <div className="input-group" style={{ gridColumn: '1 / -1' }}>
             <label>Upload Image</label>
             <label className="catalog-file-upload-btn">
               <input type="file" accept="image/*" onChange={handleImageChange} required={!existingImage} style={{ display: 'none' }} />
@@ -8291,6 +8346,45 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                     }}
                   >
                     🚫 Not Available
+                  </button>
+                </div>
+              </div>
+              <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+                <label>November 1 Collection</label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsNovemberFeatured(true)}
+                    style={{
+                      flex: '1 1 210px',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: isNovemberFeatured ? '2px solid #8b5e3c' : '1.5px solid #cbd5e1',
+                      background: isNovemberFeatured ? 'linear-gradient(135deg, #f5e7d2, #ead2ae)' : 'transparent',
+                      color: isNovemberFeatured ? '#68432c' : 'var(--text-muted)',
+                      fontWeight: isNovemberFeatured ? '800' : '600',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🕯️ Include in November 1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsNovemberFeatured(false)}
+                    style={{
+                      flex: '1 1 210px',
+                      padding: '11px 14px',
+                      borderRadius: '12px',
+                      border: !isNovemberFeatured ? '2px solid var(--primary)' : '1.5px solid #cbd5e1',
+                      background: !isNovemberFeatured ? 'var(--primary-light)' : 'transparent',
+                      color: !isNovemberFeatured ? 'var(--primary-dark)' : 'var(--text-muted)',
+                      fontWeight: !isNovemberFeatured ? '800' : '600',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🌸 Regular Catalog Only
                   </button>
                 </div>
               </div>
@@ -8397,6 +8491,11 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                     <div className="catalog-brochure-card-image-wrap">
                       {isBestSeller && (
                         <div className="catalog-brochure-badge-bestseller">🔥 Best Seller ({bestSellerData.count})</div>
+                      )}
+                      {b.isNovemberFeatured && (
+                        <div style={{ position: 'absolute', top: isBestSeller ? '48px' : '12px', left: '12px', zIndex: 6, padding: '6px 11px', borderRadius: '999px', background: 'linear-gradient(135deg, #6b4d3b, #9a6847)', color: '#fff8ed', boxShadow: '0 4px 14px rgba(54,37,30,0.3)', fontSize: '0.67rem', fontWeight: '800', letterSpacing: '0.05em' }}>
+                          🕯️ November 1
+                        </div>
                       )}
                       {!isItemAvailable && (
                         <div className="catalog-card-blocking-overlay">

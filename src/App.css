@@ -7670,13 +7670,14 @@ input:checked + .native-slider:before {
 .catalog-brochure-actions {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid rgba(192, 84, 106, 0.06);
 }
 
 .catalog-brochure-actions button {
-  flex: 1;
+  flex: 1 1 calc(50% - 4px);
   padding: 8px;
   border: none;
   border-radius: 10px;

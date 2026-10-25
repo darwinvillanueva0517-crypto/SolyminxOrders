@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.7 (November 1 Catalog Curation)
+*   **Release Date:** October 25, 2026
+*   **Key Changes:**
+    *   **November 1 Feature Control:** Add and Edit Flower forms include a clear November 1 collection choice that updates the public memorial collection in real time.
+    *   **Four-Item Limit:** Prevents more than four arrangements from being featured, keeping the public layout focused and consistent.
+    *   **Clear Catalog Marking:** Selected products display a visible November 1 badge in Catalog Manager.
+
+---
+
 ### 🏷️ Solyminx App v1.2.6 (Reliable Orders, Payments & Mobile Fixes)
 *   **Release Date:** October 12, 2026
 *   **Key Changes:**
