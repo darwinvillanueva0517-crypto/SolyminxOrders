@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.8 (Unlimited November 1 Curation)
+*   **Release Date:** October 25, 2026
+*   **Key Changes:**
+    *   **No Selection Limit:** Any number of catalog bouquets can now be included in the November 1 collection from the Add or Edit Flower form.
+    *   **Clear Live Count:** The Add Flower form shows the current number of selected November 1 arrangements without enforcing a maximum.
+
+---
+
 ### 🏷️ Solyminx App v1.2.7 (November 1 Catalog Curation)
 *   **Release Date:** October 25, 2026
 *   **Key Changes:**

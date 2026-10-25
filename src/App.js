@@ -7902,14 +7902,6 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
       return;
     }
 
-    const featuredElsewhere = bouquets.filter(
-      item => item.isNovemberFeatured && item.id !== editingId
-    ).length;
-    if (isNovemberFeatured && featuredElsewhere >= 4) {
-      triggerToast('The November 1 section already has 4 flowers. Remove one first.');
-      return;
-    }
-
     setIsUploading(true);
     let finalImageUrl = existingImage;
 
@@ -8248,7 +8240,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
               </button>
             </div>
             <small style={{ color: 'var(--text-muted)', marginTop: '6px' }}>
-              {bouquets.filter(item => item.isNovemberFeatured).length} of 4 November 1 slots currently selected.
+              {bouquets.filter(item => item.isNovemberFeatured).length} flower(s) currently selected for November 1. There is no selection limit.
             </small>
           </div>
           <div className="input-group" style={{ gridColumn: '1 / -1' }}>
