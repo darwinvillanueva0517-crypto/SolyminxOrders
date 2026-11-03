@@ -7432,6 +7432,68 @@ input:checked + .native-slider:before {
   margin-top: 20px;
 }
 
+.catalog-archive-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 220px;
+  padding: 11px 15px;
+  border: 1.5px solid #d8b98f;
+  border-radius: 15px;
+  color: #68432c;
+  background: linear-gradient(145deg, #fffaf2, #f4e4cb);
+  box-shadow: 0 7px 20px rgba(104, 67, 44, 0.1);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.catalog-archive-folder:hover {
+  transform: translateY(-2px);
+  border-color: #b8815a;
+  box-shadow: 0 10px 24px rgba(104, 67, 44, 0.16);
+}
+
+.catalog-archive-folder.is-open {
+  color: var(--primary-dark);
+  border-color: rgba(244, 114, 182, 0.35);
+  background: var(--primary-light);
+}
+
+.catalog-archive-folder-icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.catalog-archive-folder span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.catalog-archive-folder strong {
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.catalog-archive-folder small {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .catalog-archive-folder {
+    width: 100%;
+  }
+}
+
 /* Styled file upload button */
 .catalog-file-upload-btn {
   display: inline-flex;

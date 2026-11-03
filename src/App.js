@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.2.9 (November 1 Archive) - November 3, 2026
+ * - Moves completed November 1 arrangements into a dedicated Catalog archive folder.
+ * - Keeps every bouquet record and image available for viewing and editing without showing it publicly.
+ * - Excludes archived arrangements from new-order suggestions while preserving old order pictures.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.6 (Reliable Orders, Payments & Mobile Fixes) - October 12, 2026
  * - Correct receipt totals; confirmed order/expense/payment saves and safe photo retries.
  * - Preserve received payments; clear stale payment drafts; correct multi-item shopping quantities.
@@ -1374,7 +1379,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.6';
+const APP_VERSION = '1.2.9';
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -1892,7 +1897,7 @@ function App() {
     const q = query(collection(db, "bouquets"));
     const unsub = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs
-        .filter(d => !d.id.startsWith('_') && d.id !== 'catalog_status' && d.data().name)
+        .filter(d => !d.id.startsWith('_') && d.id !== 'catalog_status' && d.data().name && !d.data().isNovemberFeatured)
         .map(d => ({ id: d.id, ...d.data() }));
       data.sort((a, b) => {
         if (a.position !== undefined && b.position !== undefined) return a.position - b.position;
@@ -2578,10 +2583,10 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>💰 Receipts:</strong> Tamang totals—hindi na doble ang delivery fee.</li>
-                <li><strong>✅ Saving:</strong> Confirmed muna bago mag-success; retained ang input kapag failed.</li>
-                <li><strong>🛒 Shopping:</strong> Correct multi-bouquet counts at readable expense amount.</li>
-                <li><strong>📱 Mobile & Payments:</strong> Fixed header overlap; fresh payment input kapag reopened.</li>
+                <li><strong>📁 Archive Folder:</strong> Nasa hiwalay na folder na ang November 1 arrangements.</li>
+                <li><strong>🖼️ Images Preserved:</strong> Hindi dinelete ang bouquet records o pictures.</li>
+                <li><strong>🌐 Public Catalog:</strong> Hindi na nakikita ng customers ang archived flowers.</li>
+                <li><strong>✏️ Restorable:</strong> Puwedeng i-edit at ibalik sa public catalog anumang oras.</li>
               </ul>
             </div>
 
@@ -7714,6 +7719,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
 
   const [isUploading, setIsUploading] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [showNovemberArchive, setShowNovemberArchive] = useState(false);
 
   // Catalog Down / Maintenance State
   const [catalogStatus, setCatalogStatus] = useState({
@@ -7979,6 +7985,10 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     });
   }, [topBouquets, bouquets]);
 
+  const regularBouquets = bouquets.filter(item => !item.isNovemberFeatured);
+  const archivedNovemberBouquets = bouquets.filter(item => item.isNovemberFeatured);
+  const displayedBouquets = showNovemberArchive ? archivedNovemberBouquets : regularBouquets;
+
   return (
     <div className="fade-in settings-container-premium catalog-wide">
       <div className="settings-main-header-premium">
@@ -8202,48 +8212,6 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             </div>
           </div>
           <div className="input-group" style={{ gridColumn: '1 / -1' }}>
-            <label>November 1 Collection</label>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setIsNovemberFeatured(true)}
-                style={{
-                  flex: '1 1 210px',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: isNovemberFeatured ? '2px solid #8b5e3c' : '1.5px solid #cbd5e1',
-                  background: isNovemberFeatured ? 'linear-gradient(135deg, #f5e7d2, #ead2ae)' : 'transparent',
-                  color: isNovemberFeatured ? '#68432c' : 'var(--text-muted)',
-                  fontWeight: isNovemberFeatured ? '800' : '600',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer'
-                }}
-              >
-                🕯️ Include in November 1
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsNovemberFeatured(false)}
-                style={{
-                  flex: '1 1 210px',
-                  padding: '11px 14px',
-                  borderRadius: '12px',
-                  border: !isNovemberFeatured ? '2px solid var(--primary)' : '1.5px solid #cbd5e1',
-                  background: !isNovemberFeatured ? 'var(--primary-light)' : 'transparent',
-                  color: !isNovemberFeatured ? 'var(--primary-dark)' : 'var(--text-muted)',
-                  fontWeight: !isNovemberFeatured ? '800' : '600',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer'
-                }}
-              >
-                🌸 Regular Catalog Only
-              </button>
-            </div>
-            <small style={{ color: 'var(--text-muted)', marginTop: '6px' }}>
-              {bouquets.filter(item => item.isNovemberFeatured).length} flower(s) currently selected for November 1. There is no selection limit.
-            </small>
-          </div>
-          <div className="input-group" style={{ gridColumn: '1 / -1' }}>
             <label>Upload Image</label>
             <label className="catalog-file-upload-btn">
               <input type="file" accept="image/*" onChange={handleImageChange} required={!existingImage} style={{ display: 'none' }} />
@@ -8342,7 +8310,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 </div>
               </div>
               <div className="input-group" style={{ gridColumn: '1 / -1' }}>
-                <label>November 1 Collection</label>
+                <label>Catalog Location</label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
@@ -8359,7 +8327,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       cursor: 'pointer'
                     }}
                   >
-                    🕯️ Include in November 1
+                    🗂 Move to November 1 Archive
                   </button>
                   <button
                     type="button"
@@ -8376,7 +8344,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       cursor: 'pointer'
                     }}
                   >
-                    🌸 Regular Catalog Only
+                    🌸 Restore to Public Catalog
                   </button>
                 </div>
               </div>
@@ -8406,9 +8374,27 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
       <div className="card mt-20">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
-            <h3 style={{ marginBottom: '2px' }}>Current Catalog <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({bouquets.length} flowers)</span></h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>Drag cards to reorder. Changes sync to the brochure in real-time.</p>
+            <h3 style={{ marginBottom: '2px' }}>
+              {showNovemberArchive ? 'November 1 Archive' : 'Current Catalog'}{' '}
+              <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({displayedBouquets.length} flowers)</span>
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+              {showNovemberArchive
+                ? 'Saved arrangements and images are kept here but hidden from the public brochure.'
+                : 'Drag cards to reorder. Changes sync to the brochure in real-time.'}
+            </p>
           </div>
+          <button
+            type="button"
+            className={`catalog-archive-folder ${showNovemberArchive ? 'is-open' : ''}`}
+            onClick={() => { setShowNovemberArchive(value => !value); setCatalogSearch(''); }}
+          >
+            <span className="catalog-archive-folder-icon" aria-hidden="true">{showNovemberArchive ? '🌸' : '📁'}</span>
+            <span>
+              <strong>{showNovemberArchive ? 'Back to Current Catalog' : 'November 1 Archive'}</strong>
+              <small>{showNovemberArchive ? `${regularBouquets.length} active flowers` : `${archivedNovemberBouquets.length} saved flowers`}</small>
+            </span>
+          </button>
         </div>
         {/* Search bar */}
         <div className="search-input-container" style={{ marginBottom: '16px' }}>
@@ -8424,11 +8410,13 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             <button className="clear-search-btn" onClick={() => setCatalogSearch('')}>✕</button>
           )}
         </div>
-        {bouquets.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', marginTop: '15px' }}>No flowers added to the catalog yet.</p>
+        {displayedBouquets.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', marginTop: '15px' }}>
+            {showNovemberArchive ? 'The November 1 archive is empty.' : 'No flowers added to the catalog yet.'}
+          </p>
         ) : (() => {
           const nameCounts = {};
-          const bouquetsWithNumbers = bouquets.map(b => {
+          const bouquetsWithNumbers = displayedBouquets.map(b => {
             const n = (b.name || '').replace(' Bouquet', '').toLowerCase().trim();
             if (!nameCounts[n]) nameCounts[n] = 0;
             nameCounts[n]++;
@@ -8486,7 +8474,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       )}
                       {b.isNovemberFeatured && (
                         <div style={{ position: 'absolute', top: isBestSeller ? '48px' : '12px', left: '12px', zIndex: 6, padding: '6px 11px', borderRadius: '999px', background: 'linear-gradient(135deg, #6b4d3b, #9a6847)', color: '#fff8ed', boxShadow: '0 4px 14px rgba(54,37,30,0.3)', fontSize: '0.67rem', fontWeight: '800', letterSpacing: '0.05em' }}>
-                          🕯️ November 1
+                          📁 Archived
                         </div>
                       )}
                       {!isItemAvailable && (
@@ -9095,17 +9083,17 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Reliability & Mobile Fixes)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (November 1 Archive)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>💰 Receipts:</strong> Tamang totals—hindi na doble ang delivery fee.</li>
-                <li><strong>✅ Saving:</strong> Confirmed order, expense at payment saves; safe photo retries.</li>
-                <li><strong>🛒 Shopping:</strong> Correct multi-bouquet counts at full-width mobile expense input.</li>
-                <li><strong>📱 Mobile & Payments:</strong> Walang header overlap; cleared ang old amount kapag reopened.</li>
+                <li><strong>📁 Archive Folder:</strong> Nasa hiwalay na folder na ang completed November 1 arrangements.</li>
+                <li><strong>🖼️ Images Preserved:</strong> Hindi dinelete ang bouquet records o pictures.</li>
+                <li><strong>🌐 Public Catalog:</strong> Hidden na ang archived arrangements sa customer brochure.</li>
+                <li><strong>✏️ Restorable:</strong> Puwedeng i-edit at ibalik sa public catalog anumang oras.</li>
               </ul>
             </div>
 

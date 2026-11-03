@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.2.9 (November 1 Archive)
+*   **Release Date:** November 3, 2026
+*   **Key Changes:**
+    *   **Archive Folder:** Moves completed November 1 arrangements into a dedicated folder inside Catalog Manager.
+    *   **Images and Records Preserved:** Archived bouquets remain viewable and editable; no Firestore document or image is deleted.
+    *   **Public Catalog Cleanup:** Archived bouquets are excluded from the public brochure and from new-order bouquet suggestions.
+    *   **One-Click Restore:** Editing an archived bouquet can return it to the active public catalog at any time.
+
 ### 🏷️ Solyminx App v1.2.8 (Unlimited November 1 Curation)
 *   **Release Date:** October 25, 2026
 *   **Key Changes:**
