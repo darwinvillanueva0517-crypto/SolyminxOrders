@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.0 (Gallery Coming Soon) - November 3, 2026
+ * - Replaces the Shopping navigation tab with a new Gallery destination.
+ * - Adds a clean, responsive Coming Soon placeholder without gallery data or uploads yet.
+ * - Keeps the previous shopping implementation intact internally for regression coverage.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.2.9 (November 1 Archive) - November 3, 2026
  * - Moves completed November 1 arrangements into a dedicated Catalog archive folder.
  * - Keeps every bouquet record and image available for viewing and editing without showing it publicly.
@@ -1379,7 +1384,21 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.2.9';
+const APP_VERSION = '1.3.0';
+
+function GalleryComingSoon() {
+  return (
+    <section className="gallery-coming-soon fade-in" aria-labelledby="gallery-coming-soon-title">
+      <div className="gallery-coming-soon-card">
+        <div className="gallery-coming-soon-icon" aria-hidden="true">🖼️</div>
+        <span className="gallery-coming-soon-label">Solyminx Gallery</span>
+        <h1 id="gallery-coming-soon-title">Coming Soon</h1>
+        <p>A dedicated space for your flower arrangements and favorite creations is being prepared.</p>
+        <div className="gallery-coming-soon-divider" aria-hidden="true"><span />✦<span /></div>
+      </div>
+    </section>
+  );
+}
 
 const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   const isGallery = typeof fullscreenImage === 'object' && fullscreenImage !== null;
@@ -2320,6 +2339,7 @@ function App() {
       case 'orders': return 'New Order';
       case 'history': return 'History';
       case 'sales': return 'Sales & Finance';
+      case 'gallery': return 'Gallery';
       case 'calendar': return 'Calendar';
       case 'settings': return 'Settings';
       default: return 'Solyminx';
@@ -2361,8 +2381,8 @@ function App() {
         <button className={getButtonClass('history')} onClick={() => setActiveTab('history')}>
           <span>📜</span> History
         </button>
-        <button className={getButtonClass('inventory')} onClick={() => setActiveTab('inventory')}>
-          <span>🛒</span> Shopping
+        <button className={getButtonClass('gallery')} onClick={() => setActiveTab('gallery')}>
+          <span>🖼️</span> Gallery
         </button>
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
@@ -2452,8 +2472,8 @@ function App() {
             setActiveTab={setActiveTab}
           />
         )}
-        {activeTab === 'inventory' && (
-          <InventorySection orders={orders} addExpense={addExpense} triggerToast={triggerToast} catalogBouquets={catalogBouquets} onSavingChanged={setIsOrderSaving} />
+        {activeTab === 'gallery' && (
+          <GalleryComingSoon />
         )}
         {activeTab === 'sales' && (
           <SalesTracker
@@ -2583,10 +2603,9 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>📁 Archive Folder:</strong> Nasa hiwalay na folder na ang November 1 arrangements.</li>
-                <li><strong>🖼️ Images Preserved:</strong> Hindi dinelete ang bouquet records o pictures.</li>
-                <li><strong>🌐 Public Catalog:</strong> Hindi na nakikita ng customers ang archived flowers.</li>
-                <li><strong>✏️ Restorable:</strong> Puwedeng i-edit at ibalik sa public catalog anumang oras.</li>
+                <li><strong>🖼️ New Gallery Tab:</strong> Pinalitan na ang Shopping navigation ng Gallery.</li>
+                <li><strong>✨ Coming Soon:</strong> Malinis na placeholder muna habang wala pang gallery content.</li>
+                <li><strong>📱 Responsive:</strong> Maayos sa desktop at mobile screen sizes.</li>
               </ul>
             </div>
 
@@ -9083,17 +9102,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (November 1 Archive)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Gallery Coming Soon)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📁 Archive Folder:</strong> Nasa hiwalay na folder na ang completed November 1 arrangements.</li>
-                <li><strong>🖼️ Images Preserved:</strong> Hindi dinelete ang bouquet records o pictures.</li>
-                <li><strong>🌐 Public Catalog:</strong> Hidden na ang archived arrangements sa customer brochure.</li>
-                <li><strong>✏️ Restorable:</strong> Puwedeng i-edit at ibalik sa public catalog anumang oras.</li>
+                <li><strong>🖼️ Gallery Tab:</strong> Pinalitan na ang Shopping tab sa desktop at mobile navigation.</li>
+                <li><strong>✨ Coming Soon:</strong> Blank at malinis muna ang page habang wala pang content.</li>
+                <li><strong>📱 Responsive:</strong> Presentable ang placeholder sa desktop at mobile.</li>
               </ul>
             </div>
 

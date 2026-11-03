@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.0 (Gallery Coming Soon)
+*   **Release Date:** November 3, 2026
+*   **Key Changes:**
+    *   **Gallery Navigation:** Replaces the Shopping tab with Gallery across desktop and mobile layouts.
+    *   **Coming Soon Page:** Opens a clean, responsive placeholder without gallery content, uploads, or data yet.
+    *   **Safe Transition:** Keeps the previous shopping implementation internally while removing it from navigation and normal routing.
+
 ### 🏷️ Solyminx App v1.2.9 (November 1 Archive)
 *   **Release Date:** November 3, 2026
 *   **Key Changes:**

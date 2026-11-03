@@ -7488,9 +7488,132 @@ input:checked + .native-slider:before {
   font-weight: 600;
 }
 
+.gallery-coming-soon {
+  min-height: calc(100vh - 80px);
+  display: grid;
+  place-items: center;
+  padding: 42px 20px;
+}
+
+.gallery-coming-soon-card {
+  position: relative;
+  width: min(100%, 720px);
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 56px 42px;
+  text-align: center;
+  border: 1px solid rgba(244, 114, 182, 0.24);
+  border-radius: 32px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 216, 232, 0.58), transparent 36%),
+    radial-gradient(circle at 85% 80%, rgba(213, 207, 244, 0.42), transparent 34%),
+    rgba(255, 255, 255, 0.86);
+  box-shadow: 0 24px 70px rgba(103, 75, 105, 0.12);
+}
+
+.gallery-coming-soon-card::before,
+.gallery-coming-soon-card::after {
+  content: '';
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(244, 114, 182, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.gallery-coming-soon-card::before { top: -82px; left: -50px; }
+.gallery-coming-soon-card::after { right: -58px; bottom: -86px; }
+
+.gallery-coming-soon-icon {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(244, 114, 182, 0.25);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fff, #fde8f1);
+  box-shadow: 0 13px 30px rgba(244, 114, 182, 0.17);
+  font-size: 2rem;
+}
+
+.gallery-coming-soon-label {
+  margin-bottom: 11px;
+  color: var(--primary-dark);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.gallery-coming-soon h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(2.15rem, 6vw, 3.55rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+
+.gallery-coming-soon p {
+  max-width: 480px;
+  margin: 17px 0 0;
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  line-height: 1.7;
+}
+
+.gallery-coming-soon-divider {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 28px;
+  color: var(--primary);
+  font-size: 0.72rem;
+}
+
+.gallery-coming-soon-divider span {
+  width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244, 114, 182, 0.7));
+}
+
+.gallery-coming-soon-divider span:last-child { transform: rotate(180deg); }
+
+body.dark-theme .gallery-coming-soon-card {
+  border-color: rgba(244, 114, 182, 0.22);
+  background:
+    radial-gradient(circle at 20% 15%, rgba(244, 114, 182, 0.12), transparent 36%),
+    radial-gradient(circle at 85% 80%, rgba(162, 162, 208, 0.12), transparent 34%),
+    rgba(24, 20, 31, 0.94);
+}
+
+body.dark-theme .gallery-coming-soon-icon {
+  background: linear-gradient(145deg, rgba(244, 114, 182, 0.17), rgba(126, 126, 188, 0.12));
+}
+
 @media (max-width: 600px) {
   .catalog-archive-folder {
     width: 100%;
+  }
+
+  .gallery-coming-soon {
+    min-height: calc(100dvh - 155px);
+    padding: 24px 14px 110px;
+  }
+
+  .gallery-coming-soon-card {
+    min-height: 390px;
+    padding: 42px 24px;
+    border-radius: 25px;
+  }
+
+  .gallery-coming-soon p {
+    font-size: 0.9rem;
   }
 }
 
