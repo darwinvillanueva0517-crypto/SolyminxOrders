@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.2 (Full-Year Monthly Volume) - November 3, 2026
+ * - Expands Monthly Order Volume from the latest six months to January through December.
+ * - Keeps all 12 month labels visible on desktop and mobile, including zero-order months.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.1 (TikTok Customer Handles) - November 3, 2026
  * - Shows each returning customer's latest saved TikTok username when available.
  * - Keeps non-TikTok handles out of the TikTok badge and normalizes duplicate @ prefixes.
@@ -220,7 +224,7 @@ import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
-import { getTopReturningCustomers } from './domain/analytics';
+import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analytics';
 
 
 
@@ -1389,7 +1393,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 
 function GalleryComingSoon() {
   return (
@@ -2608,8 +2612,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🎵 TikTok Usernames:</strong> Makikita na sa Top Returning Customers kapag meron.</li>
-                <li><strong>🧹 Clean Handles:</strong> Isang @ lang at latest saved TikTok username ang ginagamit.</li>
+                <li><strong>📅 Full Year:</strong> Kita na ang January hanggang December sa Monthly Order Volume.</li>
+                <li><strong>📱 Responsive:</strong> Lahat ng 12 month labels ay visible sa desktop at mobile.</li>
               </ul>
             </div>
 
@@ -6811,26 +6815,13 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
       .slice(0, 8);
     const maxCount = bestSelling.length > 0 ? bestSelling[0][1] : 1;
 
-    // Monthly orders (last 6 months)
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const now = new Date();
-    const monthlyData = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const month = d.getMonth();
-      const year = d.getFullYear();
-      const count = completedOrders.filter(o => {
-        if (!o.deliveryDate || o.deliveryDate === 'TBD') return false;
-        const od = new Date(o.deliveryDate);
-        return od.getMonth() === month && od.getFullYear() === year;
-      }).length;
-      monthlyData.push({ label: monthNames[month], count, month, year });
-    }
+    const analyticsYear = new Date().getFullYear();
+    const monthlyData = getMonthlyOrderVolume(completedOrders, analyticsYear);
     const maxMonthly = Math.max(...monthlyData.map(m => m.count), 1);
 
     const topCustomers = getTopReturningCustomers(completedOrders);
 
-    return { totalRevenue, avgOrderValue, uniqueCustomers, bestSelling, maxCount, monthlyData, maxMonthly, topCustomers };
+    return { totalRevenue, avgOrderValue, uniqueCustomers, bestSelling, maxCount, monthlyData, maxMonthly, analyticsYear, topCustomers };
   }, [completedOrders]);
 
   const barColors = [
@@ -6912,7 +6903,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
           )}
 
           <div className="analytics-chart-section">
-            <h4>📅 Monthly Order Volume</h4>
+            <h4>📅 Monthly Order Volume <span className="monthly-chart-year">{analytics.analyticsYear}</span></h4>
             <div className="monthly-chart">
               {analytics.monthlyData.map((m, idx) => (
                 <div key={`${m.month}-${m.year}`} className="monthly-bar-wrapper">
@@ -9098,15 +9089,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (TikTok Customer Handles)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Full-Year Monthly Volume)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🎵 TikTok Usernames:</strong> Kasama na sa Top Returning Customers kapag available.</li>
-                <li><strong>🧹 Clean Handles:</strong> Latest TikTok handle ang ginagamit at walang dobleng @.</li>
+                <li><strong>📅 Full Year:</strong> January hanggang December na ang Monthly Order Volume chart.</li>
+                <li><strong>📱 Responsive:</strong> Visible ang lahat ng 12 months sa desktop at mobile.</li>
               </ul>
             </div>
 

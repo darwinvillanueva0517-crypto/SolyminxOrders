@@ -1,4 +1,20 @@
-import { getTopReturningCustomers } from './analytics';
+import { getMonthlyOrderVolume, getTopReturningCustomers } from './analytics';
+
+test('returns January through December for the selected year', () => {
+  const result = getMonthlyOrderVolume([
+    { deliveryDate: '2026-01-31' },
+    { deliveryDate: '2026-01-05' },
+    { deliveryDate: '2026-12-01' },
+    { deliveryDate: '2025-06-01' },
+    { deliveryDate: 'TBD' }
+  ], 2026);
+
+  expect(result).toHaveLength(12);
+  expect(result.map(month => month.label)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  expect(result[0].count).toBe(2);
+  expect(result[11].count).toBe(1);
+  expect(result.slice(1, 11).every(month => month.count === 0)).toBe(true);
+});
 
 test('includes the latest TikTok username for a returning customer', () => {
   const result = getTopReturningCustomers([

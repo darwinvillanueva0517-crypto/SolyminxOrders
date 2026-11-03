@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.2 (Full-Year Monthly Volume)
+*   **Release Date:** November 3, 2026
+*   **Key Changes:**
+    *   **All 12 Months:** Expands Monthly Order Volume from a rolling six-month view to January through December of the current year.
+    *   **Zero-Order Months Included:** Every month stays visible even when it has no completed orders.
+    *   **Responsive Annual Chart:** Keeps all month labels readable in one chart on both desktop and mobile without horizontal scrolling.
+
 ### 🏷️ Solyminx App v1.3.1 (TikTok Customer Handles)
 *   **Release Date:** November 3, 2026
 *   **Key Changes:**

@@ -8304,9 +8304,21 @@ body.dark-theme .catalog-brochure-card-image-wrap {
 .monthly-chart {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: clamp(2px, 0.7vw, 6px);
   height: 120px;
-  padding: 0 8px;
+  padding: 0 2px;
+}
+
+.monthly-chart-year {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 2px 7px;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  vertical-align: middle;
 }
 
 .monthly-bar-wrapper {
@@ -8472,6 +8484,12 @@ body.dark-theme .top-customer-tiktok {
   
   .monthly-chart {
     height: 90px;
+    gap: 2px;
+  }
+
+  .monthly-bar-label,
+  .monthly-bar-count {
+    font-size: 0.56rem;
   }
   
   .analytics-chart-section {
