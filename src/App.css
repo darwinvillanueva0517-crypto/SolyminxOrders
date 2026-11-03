@@ -8407,6 +8407,23 @@ body.dark-theme .catalog-brochure-card-image-wrap {
   font-weight: 500;
 }
 
+.top-customer-tiktok {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 3px 0 2px;
+  padding: 2px 8px;
+  overflow: hidden;
+  color: #ffffff;
+  background: linear-gradient(135deg, #171717, #3a2b3f);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .top-customer-revenue {
   font-size: 0.85rem;
   font-weight: 800;
@@ -8435,6 +8452,12 @@ body.dark-theme .top-customer-item {
 
 body.dark-theme .top-customer-item:hover {
   background: #222222;
+}
+
+body.dark-theme .top-customer-tiktok {
+  color: #ffd9e8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #050505;
 }
 
 @media (max-width: 768px) {

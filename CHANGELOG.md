@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.1 (TikTok Customer Handles)
+*   **Release Date:** November 3, 2026
+*   **Key Changes:**
+    *   **Returning Customer TikTok Names:** Shows a customer's saved TikTok username beneath their name in Top Returning Customers when available.
+    *   **Accurate Platform Matching:** Only usernames from TikTok orders receive the TikTok badge; Messenger and other handles are not mislabeled.
+    *   **Latest Clean Handle:** Uses the latest saved TikTok username and removes duplicate `@` prefixes before display.
+
 ### 🏷️ Solyminx App v1.3.0 (Gallery Coming Soon)
 *   **Release Date:** November 3, 2026
 *   **Key Changes:**

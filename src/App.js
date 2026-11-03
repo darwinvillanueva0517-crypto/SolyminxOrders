@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.1 (TikTok Customer Handles) - November 3, 2026
+ * - Shows each returning customer's latest saved TikTok username when available.
+ * - Keeps non-TikTok handles out of the TikTok badge and normalizes duplicate @ prefixes.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.0 (Gallery Coming Soon) - November 3, 2026
  * - Replaces the Shopping navigation tab with a new Gallery destination.
  * - Adds a clean, responsive Coming Soon placeholder without gallery data or uploads yet.
@@ -216,6 +220,7 @@ import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
+import { getTopReturningCustomers } from './domain/analytics';
 
 
 
@@ -1384,7 +1389,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 
 function GalleryComingSoon() {
   return (
@@ -2603,9 +2608,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🖼️ New Gallery Tab:</strong> Pinalitan na ang Shopping navigation ng Gallery.</li>
-                <li><strong>✨ Coming Soon:</strong> Malinis na placeholder muna habang wala pang gallery content.</li>
-                <li><strong>📱 Responsive:</strong> Maayos sa desktop at mobile screen sizes.</li>
+                <li><strong>🎵 TikTok Usernames:</strong> Makikita na sa Top Returning Customers kapag meron.</li>
+                <li><strong>🧹 Clean Handles:</strong> Isang @ lang at latest saved TikTok username ang ginagamit.</li>
               </ul>
             </div>
 
@@ -6824,18 +6828,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
     }
     const maxMonthly = Math.max(...monthlyData.map(m => m.count), 1);
 
-    // Top returning customers
-    const customerData = {};
-    completedOrders.forEach(o => {
-      const name = o.customer || 'Unknown';
-      if (!customerData[name]) customerData[name] = { count: 0, revenue: 0 };
-      customerData[name].count += 1;
-      customerData[name].revenue += (parseFloat(o.total) || 0);
-    });
-    const topCustomers = Object.entries(customerData)
-      .map(([name, data]) => ({ name, ...data }))
-      .sort((a, b) => b.count - a.count || b.revenue - a.revenue)
-      .slice(0, 5);
+    const topCustomers = getTopReturningCustomers(completedOrders);
 
     return { totalRevenue, avgOrderValue, uniqueCustomers, bestSelling, maxCount, monthlyData, maxMonthly, topCustomers };
   }, [completedOrders]);
@@ -6949,6 +6942,9 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                     </div>
                     <div className="top-customer-info">
                       <div className="top-customer-name">{c.name}</div>
+                      {c.tiktokUsername && (
+                        <div className="top-customer-tiktok">🎵 @{c.tiktokUsername}</div>
+                      )}
                       <div className="top-customer-orders">{c.count} order{c.count !== 1 ? 's' : ''}</div>
                     </div>
                     <div className="top-customer-revenue">₱{c.revenue.toLocaleString()}</div>
@@ -9102,16 +9098,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Gallery Coming Soon)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (TikTok Customer Handles)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🖼️ Gallery Tab:</strong> Pinalitan na ang Shopping tab sa desktop at mobile navigation.</li>
-                <li><strong>✨ Coming Soon:</strong> Blank at malinis muna ang page habang wala pang content.</li>
-                <li><strong>📱 Responsive:</strong> Presentable ang placeholder sa desktop at mobile.</li>
+                <li><strong>🎵 TikTok Usernames:</strong> Kasama na sa Top Returning Customers kapag available.</li>
+                <li><strong>🧹 Clean Handles:</strong> Latest TikTok handle ang ginagamit at walang dobleng @.</li>
               </ul>
             </div>
 
