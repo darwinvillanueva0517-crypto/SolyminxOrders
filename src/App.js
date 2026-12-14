@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.3 (iOS Safari & Web App Login Fix) - December 14, 2026
+ * - Proxies /__/auth/* and /__/firebase/* on Cloudflare Pages for same-origin Google Sign-In.
+ * - Eliminates Safari cross-site sessionStorage loss ("missing initial state") and iOS PWA network-request-failed errors.
+ * - Uses in-scope redirect sign-in for mobile standalone Web Apps with automatic popup-to-redirect fallback.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.2 (Full-Year Monthly Volume) - November 3, 2026
  * - Expands Monthly Order Volume from the latest six months to January through December.
  * - Keeps all 12 month labels visible on desktop and mobile, including zero-order months.
@@ -217,7 +222,7 @@ import './App.css';
 import './HackerTheme.css';
 import imageCompression from 'browser-image-compression';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, getDocs, query, where, deleteField, orderBy, limit } from "firebase/firestore";
-import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
+import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
 import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate } from './domain/orders';
@@ -1393,7 +1398,19 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
+
+const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
+
+const isMobileStandaloneWebApp = () => {
+  if (typeof window === 'undefined') return false;
+  if (window.navigator?.standalone === true) return true;
+  const isStandaloneDisplay = Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches);
+  const ua = window.navigator?.userAgent || '';
+  const isTouchMac = window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1;
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(ua) || isTouchMac;
+  return isStandaloneDisplay && isMobileDevice;
+};
 
 function GalleryComingSoon() {
   return (
@@ -1833,6 +1850,31 @@ function App() {
       setUser(currentUser);
       setLoading(false);
     });
+
+    let hasPendingRedirect = false;
+    try {
+      hasPendingRedirect = sessionStorage.getItem(AUTH_REDIRECT_PENDING_KEY) === '1';
+    } catch (e) {
+      // Ignore storage access errors
+    }
+
+    if (hasPendingRedirect) {
+      getRedirectResult(auth)
+        .then((result) => {
+          try { sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY); } catch (e) {}
+          if (result?.user) {
+            setUser(result.user);
+          }
+        })
+        .catch((error) => {
+          try { sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY); } catch (e) {}
+          console.error("Redirect Login Error:", error);
+          if (error?.code && error.code !== 'auth/no-auth-event' && error.code !== 'auth/popup-closed-by-user') {
+            alert("Login failed: " + error.message);
+          }
+        });
+    }
+
     return () => unsubscribe();
   }, []);
 
@@ -1846,11 +1888,40 @@ function App() {
       });
       return;
     }
+
+    const startRedirectSignIn = async () => {
+      try {
+        sessionStorage.setItem(AUTH_REDIRECT_PENDING_KEY, '1');
+      } catch (e) {}
+      await signInWithRedirect(auth, googleProvider);
+    };
+
     try {
+      if (isMobileStandaloneWebApp()) {
+        await startRedirectSignIn();
+        return;
+      }
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
       console.error("Login Error:", error);
-      if (error.code !== 'auth/popup-closed-by-user') {
+      const shouldFallbackToRedirect =
+        error?.code === 'auth/popup-blocked' ||
+        error?.code === 'auth/network-request-failed' ||
+        error?.code === 'auth/operation-not-supported-in-this-environment' ||
+        error?.code === 'auth/web-storage-unsupported';
+
+      if (shouldFallbackToRedirect) {
+        try {
+          await startRedirectSignIn();
+          return;
+        } catch (redirectError) {
+          console.error("Redirect Fallback Error:", redirectError);
+          alert("Login failed: " + redirectError.message);
+          return;
+        }
+      }
+
+      if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
         alert("Login failed: " + error.message);
       }
     }
@@ -9089,15 +9160,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Full-Year Monthly Volume)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (iOS Safari & Web App Login Fix)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📅 Full Year:</strong> January hanggang December na ang Monthly Order Volume chart.</li>
-                <li><strong>📱 Responsive:</strong> Visible ang lahat ng 12 months sa desktop at mobile.</li>
+                <li><strong>🔐 Same-Origin Google Sign-In:</strong> Gumagana na nang diretso ang Google Login sa bagong iPhone Safari nang walang cross-site sessionStorage error.</li>
+                <li><strong>📱 Home Screen Web App (PWA):</strong> Inayos ang `auth/network-request-failed` sa iOS standalone Web App gamit ang same-origin auth proxy at redirect flow.</li>
               </ul>
             </div>
 

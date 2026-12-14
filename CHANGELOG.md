@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.3 (iOS Safari & Web App Login Fix)
+*   **Release Date:** December 14, 2026
+*   **Key Changes:**
+    *   **Same-Origin Firebase Auth Proxy:** Added a Cloudflare Pages Function (`functions/__/[[path]].js`) and `_routes.json` to serve `/__/auth/*` and `/__/firebase/*` directly on `solyminxorders.pages.dev`, preventing iOS Safari cross-site `sessionStorage` partitioning (`missing initial state`).
+    *   **iOS Home Screen Web App Sign-In:** Automatically uses in-scope same-origin redirect authentication inside mobile standalone PWAs and falls back cleanly when popups or cross-origin iframes are blocked (`auth/network-request-failed`).
+    *   **PWA Manifest Scope:** Explicitly defined `start_url: "/"` and `scope: "/"` so iOS keeps OAuth callbacks inside the standalone Web App.
+
 ### 🏷️ Solyminx App v1.3.2 (Full-Year Monthly Volume)
 *   **Release Date:** November 3, 2026
 *   **Key Changes:**

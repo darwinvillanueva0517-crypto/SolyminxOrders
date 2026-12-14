@@ -4,6 +4,7 @@ import { authorizeManualRequest, firestoreClient } from './firestore.mjs';
 import { philippinesDate, reminderMinutes, shouldRemind, claimReminder } from './reminders.mjs';
 import notificationWorker from '../cloudflare-solyminx-notification.js';
 import dumpWorker from '../cloudflare-db-test-worker.js';
+import { onRequest as firebaseAuthProxy } from '../functions/__/[[path]].js';
 
 const fields = (date = '2026-10-12', time = '10:00', status = 'Incoming') => ({
   deliveryDate: { stringValue: date }, preferredTime: { stringValue: time }, status: { stringValue: status }
@@ -184,4 +185,48 @@ test('full worker runs query current dates, send once, deduplicate reruns, and p
     assert.match(await dump.text(), /Found 2 order/);
     assert.equal(pages, 2);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test('Cloudflare Pages Firebase Auth proxy forwards /__/auth/* and /__/firebase/* cleanly and blocks unknown /__/ paths', async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedUrl = null;
+  let capturedOptions = null;
+  globalThis.fetch = async (url, options) => {
+    capturedUrl = url;
+    capturedOptions = options;
+    return new Response('<html>auth handler</html>', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'X-Frame-Options': 'SAMEORIGIN',
+      },
+    });
+  };
+
+  try {
+    const blocked = await firebaseAuthProxy({
+      request: new Request('https://solyminxorders.pages.dev/__/other/secret'),
+    });
+    assert.equal(blocked.status, 404);
+
+    const proxied = await firebaseAuthProxy({
+      request: new Request('https://solyminxorders.pages.dev/__/auth/handler?apiKey=test&providerId=google.com', {
+        headers: {
+          Host: 'solyminxorders.pages.dev',
+          'x-fh-requested-host': 'solyminxorders.pages.dev',
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+        },
+      }),
+    });
+
+    assert.equal(proxied.status, 200);
+    assert.equal(capturedUrl, 'https://solyminxorders.firebaseapp.com/__/auth/handler?apiKey=test&providerId=google.com');
+    assert.equal(capturedOptions.headers.get('host'), null);
+    assert.equal(capturedOptions.headers.get('x-fh-requested-host'), null);
+    assert.match(capturedOptions.headers.get('user-agent'), /iPhone/);
+    assert.equal(proxied.headers.get('x-frame-options'), null);
+    assert.match(await proxied.text(), /auth handler/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
