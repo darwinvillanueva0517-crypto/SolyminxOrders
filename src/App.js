@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.7 (Upcoming & Tomorrow Card Printing) - December 17, 2026
+ * - Adds Today, Tomorrow, All Upcoming, and Date Picker filters inside Card Messages modal.
+ * - Adds direct "Print All" sheet button for printing tomorrow's or upcoming floral cards in one click.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.6 (Canva Floral Card Template & Playfair Display) - December 17, 2026
  * - Uses the official Solyminx Canva floral card template (card-template.png, 1800x1277) for printable card PNGs.
  * - Loads Playfair Display bold italic font to match the Canva greeting card typography.
@@ -241,7 +245,7 @@ import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuth
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
 import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages } from './domain/orders';
-import { cardMessageToPngBlob, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
+import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
@@ -1471,13 +1475,76 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, triggerToast }) {
-  const entries = useMemo(() => extractCardMessages(orders), [orders]);
+const getLocalDateOffsetStr = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, allOrders, initialDate, triggerToast }) {
+  const todayStr = getLocalDateOffsetStr(0);
+  const tomorrowStr = getLocalDateOffsetStr(1);
+  const hasAllOrders = Array.isArray(allOrders);
+
+  const [scopeMode, setScopeMode] = useState(() =>
+    initialDate && initialDate !== todayStr ? 'date' : 'today'
+  );
+  const [pickedDate, setPickedDate] = useState(() => initialDate || todayStr);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialDate) {
+      setPickedDate(initialDate);
+      setScopeMode(initialDate === todayStr ? 'today' : initialDate === tomorrowStr ? 'tomorrow' : 'date');
+    } else {
+      setScopeMode('today');
+    }
+  }, [isOpen, initialDate, todayStr, tomorrowStr]);
+
+  const { scopedOrders, activeLabel, activeStorageKey } = useMemo(() => {
+    if (!hasAllOrders) {
+      return {
+        scopedOrders: orders || [],
+        activeLabel: dateLabel,
+        activeStorageKey: storageKey
+      };
+    }
+    if (scopeMode === 'tomorrow') {
+      return {
+        scopedOrders: allOrders.filter(o => o.deliveryDate === tomorrowStr),
+        activeLabel: `Tomorrow (${tomorrowStr})`,
+        activeStorageKey: `solyminx_card_checks_${tomorrowStr}`
+      };
+    }
+    if (scopeMode === 'upcoming') {
+      return {
+        scopedOrders: allOrders.filter(o => o.deliveryDate && o.deliveryDate !== 'TBD' && o.deliveryDate >= todayStr),
+        activeLabel: 'All Upcoming',
+        activeStorageKey: `solyminx_card_checks_upcoming`
+      };
+    }
+    if (scopeMode === 'date') {
+      const targetDate = pickedDate || todayStr;
+      return {
+        scopedOrders: allOrders.filter(o => o.deliveryDate === targetDate),
+        activeLabel: targetDate,
+        activeStorageKey: `solyminx_card_checks_${targetDate}`
+      };
+    }
+    return {
+      scopedOrders: allOrders.filter(o => o.deliveryDate === todayStr),
+      activeLabel: `Today (${todayStr})`,
+      activeStorageKey: `solyminx_card_checks_${todayStr}`
+    };
+  }, [hasAllOrders, allOrders, orders, scopeMode, pickedDate, todayStr, tomorrowStr, dateLabel, storageKey]);
+
+  const entries = useMemo(() => extractCardMessages(scopedOrders), [scopedOrders]);
   const [filterMode, setFilterMode] = useState('all');
   const [isExportingCards, setIsExportingCards] = useState(false);
+  const [isPrintingCards, setIsPrintingCards] = useState(false);
   const [checkedMap, setCheckedMap] = useState(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      const saved = localStorage.getItem(activeStorageKey);
       return saved ? JSON.parse(saved) : {};
     } catch {
       return {};
@@ -1486,19 +1553,19 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      const saved = localStorage.getItem(activeStorageKey);
       setCheckedMap(saved ? JSON.parse(saved) : {});
     } catch {
       setCheckedMap({});
     }
-  }, [storageKey]);
+  }, [activeStorageKey]);
 
   if (!isOpen) return null;
 
   const persistChecked = (next) => {
     setCheckedMap(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(activeStorageKey, JSON.stringify(next));
     } catch {}
   };
 
@@ -1514,7 +1581,8 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
   const copyAllMessages = () => {
     if (entries.length === 0) return;
     const text = entries.map((entry, idx) => {
-      const timeLabel = entry.preferredTime ? ` (${formatTime(entry.preferredTime)})` : '';
+      const datePrefix = scopeMode === 'upcoming' && entry.deliveryDate ? `${entry.deliveryDate} ` : '';
+      const timeLabel = entry.preferredTime ? ` (${datePrefix}${formatTime(entry.preferredTime)})` : (datePrefix ? ` (${datePrefix.trim()})` : '');
       return `${idx + 1}. ${entry.customer}${timeLabel} - ${entry.bouquetName}\n"${entry.message}"`;
     }).join('\n\n');
     safeCopyToClipboard(text);
@@ -1542,7 +1610,8 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
       for (let idx = 0; idx < entries.length; idx++) {
         const entry = entries[idx];
         const blob = await cardMessageToPngBlob(entry.message);
-        const base = `${String(idx + 1).padStart(3, '0')}-${safeCardFileName(entry.customer, 'card')}`;
+        const datePart = scopeMode === 'upcoming' && entry.deliveryDate ? `${entry.deliveryDate}-` : '';
+        const base = `${String(idx + 1).padStart(3, '0')}-${datePart}${safeCardFileName(entry.customer, 'card')}`;
         let fileName = `${base}.png`;
         let suffix = 2;
         while (usedNames.has(fileName)) fileName = `${base}-${suffix++}.png`;
@@ -1550,7 +1619,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
         zip.file(fileName, blob);
       }
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      triggerBlobDownload(zipBlob, `solyminx-cards-${safeCardFileName(dateLabel, 'export')}.zip`);
+      triggerBlobDownload(zipBlob, `solyminx-cards-${safeCardFileName(activeLabel, 'export')}.zip`);
       if (triggerToast) triggerToast(`${entries.length} printable card${entries.length === 1 ? '' : 's'} downloaded! 🖼️`);
     } catch (err) {
       console.error('Card ZIP export failed:', err);
@@ -1560,16 +1629,87 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
     }
   };
 
+  const printAllCards = async () => {
+    if (entries.length === 0 || isPrintingCards) return;
+    setIsPrintingCards(true);
+    try {
+      const dataUrls = [];
+      for (const entry of entries) {
+        const canvas = await renderCardCanvas(entry.message);
+        dataUrls.push({
+          customer: entry.customer,
+          src: canvas.toDataURL('image/png')
+        });
+      }
+      const printWin = window.open('', '_blank');
+      if (!printWin) {
+        if (triggerToast) triggerToast('Pop-up blocked. Please allow pop-ups or use All Cards ZIP.');
+        return;
+      }
+      printWin.document.write(`<!DOCTYPE html><html><head><title>Solyminx Cards - ${activeLabel}</title><style>
+        @page { margin: 8mm; }
+        body { margin: 0; padding: 12px; font-family: sans-serif; background: #fff; }
+        .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .card-wrap { border: 1px dashed #e2e8f0; padding: 4px; break-inside: avoid; page-break-inside: avoid; }
+        .card-wrap img { width: 100%; height: auto; display: block; }
+        @media print { body { padding: 0; } .card-wrap { border-color: #cbd5e1; } }
+      </style></head><body><div class="sheet">${dataUrls.map(c => `<div class="card-wrap"><img src="${c.src}" alt="Card" /></div>`).join('')}</div><script>window.onload=function(){setTimeout(function(){window.print();},250);};</script></body></html>`);
+      printWin.document.close();
+    } catch (err) {
+      console.error('Card print failed:', err);
+      if (triggerToast) triggerToast('Could not prepare print sheet.');
+    } finally {
+      setIsPrintingCards(false);
+    }
+  };
+
   return (
     <div className="confirm-modal-overlay fade-in" onClick={onClose} style={{ zIndex: 10020 }}>
       <div className="confirm-modal-content slide-up card-messages-modal" onClick={e => e.stopPropagation()}>
         <div className="card-messages-header">
           <div>
             <h3>💌 Card Messages</h3>
-            <p>{dateLabel} • {writtenCount}/{entries.length} written</p>
+            <p>{activeLabel} • {writtenCount}/{entries.length} written</p>
           </div>
           <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close card messages">×</button>
         </div>
+
+        {hasAllOrders && (
+          <div className="card-messages-scope-bar">
+            <button
+              type="button"
+              className={`card-filter-pill ${scopeMode === 'today' ? 'active' : ''}`}
+              onClick={() => setScopeMode('today')}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className={`card-filter-pill ${scopeMode === 'tomorrow' ? 'active' : ''}`}
+              onClick={() => setScopeMode('tomorrow')}
+            >
+              Tomorrow
+            </button>
+            <button
+              type="button"
+              className={`card-filter-pill ${scopeMode === 'upcoming' ? 'active' : ''}`}
+              onClick={() => setScopeMode('upcoming')}
+            >
+              All Upcoming
+            </button>
+            <input
+              type="date"
+              aria-label="Pick card messages date"
+              className="card-scope-date-input"
+              value={pickedDate}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setPickedDate(e.target.value);
+                setScopeMode('date');
+              }}
+            />
+          </div>
+        )}
 
         <div className="card-messages-toolbar">
           <div className="card-messages-filters">
@@ -1601,6 +1741,15 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
             <button
               type="button"
               className="copy-mini-btn"
+              onClick={printAllCards}
+              disabled={entries.length === 0 || isPrintingCards}
+              title="Open print sheet for all cards"
+            >
+              {isPrintingCards ? '⏳ Printing...' : '🖨️ Print All'}
+            </button>
+            <button
+              type="button"
+              className="copy-mini-btn"
               onClick={downloadAllCardsZip}
               disabled={entries.length === 0 || isExportingCards}
               title="Download all cards as printable PNGs in a ZIP"
@@ -1622,7 +1771,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
           {visibleEntries.length === 0 ? (
             <div className="card-messages-empty">
               {entries.length === 0
-                ? 'Walang card dedication messages para sa araw na ito.'
+                ? 'Walang card dedication messages para sa napiling petsa.'
                 : '🎉 Lahat ng card messages ay na-check off na!'}
             </div>
           ) : (
@@ -1640,6 +1789,9 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
                   <div className="card-message-body" onClick={() => toggleItem(entry.key)}>
                     <div className="card-message-meta">
                       <strong>#{idx + 1} {entry.customer}</strong>
+                      {scopeMode === 'upcoming' && entry.deliveryDate && (
+                        <span className="card-message-time">📅 {entry.deliveryDate}</span>
+                      )}
                       {entry.preferredTime && (
                         <span className="card-message-time">⏰ {formatTime(entry.preferredTime)}</span>
                       )}
@@ -1682,7 +1834,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
   );
 }
 
-const APP_VERSION = '1.3.6';
+const APP_VERSION = '1.3.7';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2967,8 +3119,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🌸 Official Canva Card Template:</strong> Gamit na sa Save Card at All Cards ZIP ang eksaktong floral card design at Solyminx logo niyo!</li>
-                <li><strong>✍️ Playfair Display Font:</strong> Mas tugma na sa Canva card font with smart letter tabbing at right-aligned sign-off.</li>
+                <li><strong>📅 Tomorrow & Upcoming Cards:</strong> Pwede nang mag-switch sa Today, Tomorrow, All Upcoming, o pumili ng kahit anong date sa Card Messages!</li>
+                <li><strong>🖨️ Direct Print All:</strong> May Print All button na para diretsong mag-print ng floral cards sa isang click.</li>
               </ul>
             </div>
 
@@ -3243,15 +3395,13 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         <div className="timeline-header-container">
           <div className="timeline-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h3>📅 Today's Timeline</h3>
-            {todaysOrders.length > 0 && (
-              <button
-                type="button"
-                className="card-messages-trigger-btn"
-                onClick={() => setShowCardMessages(true)}
-              >
-                💌 Card Messages ({extractCardMessages(todaysOrders).length})
-              </button>
-            )}
+            <button
+              type="button"
+              className="card-messages-trigger-btn"
+              onClick={() => setShowCardMessages(true)}
+            >
+              💌 Card Messages ({extractCardMessages(todaysOrders).length})
+            </button>
           </div>
 
           {/* Unified 4-Column Segmented Timeline Filter Bar */}
@@ -3607,6 +3757,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         dateLabel={`Today (${todayStr})`}
         storageKey={`solyminx_card_checks_${todayStr}`}
         orders={todaysOrders}
+        allOrders={orders}
         triggerToast={triggerToast}
       />
     </div>
@@ -4725,6 +4876,8 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
         dateLabel={new Date(selectedDate).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
         storageKey={`solyminx_card_checks_${selectedDate}`}
         orders={selectedDayOrders}
+        allOrders={orders}
+        initialDate={selectedDate}
         triggerToast={triggerToast}
       />
 
@@ -9662,15 +9815,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Official Canva Card Template)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Tomorrow & Upcoming Card Printing)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🌸 Official Canva Card Template:</strong> Gamit na sa Save Card at All Cards ZIP ang eksaktong floral design at Solyminx logo niyo!</li>
-                <li><strong>✍️ Playfair Display Font:</strong> Naka-Playfair Display bold italic na with smart letter tabbing at right-aligned sign-off.</li>
+                <li><strong>📅 Tomorrow & Upcoming Cards:</strong> Pwede nang pumili ng Today, Tomorrow, All Upcoming, o specific date sa Card Messages modal.</li>
+                <li><strong>🖨️ Direct Print All:</strong> May Print All button na para i-print ang floral cards nang sabay-sabay.</li>
               </ul>
             </div>
 

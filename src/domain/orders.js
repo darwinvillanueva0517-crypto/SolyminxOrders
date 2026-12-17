@@ -94,7 +94,11 @@ const SKIPPED_CARD_STATUSES = ['Canceled', 'Did Not Reply', 'Did Not Get'];
 export const extractCardMessages = (orders = []) => {
   const sorted = [...orders]
     .filter(o => o && !SKIPPED_CARD_STATUSES.includes(o.status))
-    .sort((a, b) => (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99'));
+    .sort((a, b) => {
+      const dateCmp = String(a.deliveryDate || '9999-99-99').localeCompare(String(b.deliveryDate || '9999-99-99'));
+      if (dateCmp !== 0) return dateCmp;
+      return (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99');
+    });
 
   const entries = [];
   sorted.forEach(order => {
@@ -109,6 +113,7 @@ export const extractCardMessages = (orders = []) => {
         key: `${order.id}-item-${idx}`,
         orderId: order.id,
         customer: order.customer || 'Unnamed Customer',
+        deliveryDate: order.deliveryDate || '',
         preferredTime: order.preferredTime || '',
         bouquetName: (typeof item === 'string' ? item : item?.name) || 'Bouquet',
         message: msg,
@@ -126,6 +131,7 @@ export const extractCardMessages = (orders = []) => {
         key: `${order.id}-main`,
         orderId: order.id,
         customer: order.customer || 'Unnamed Customer',
+        deliveryDate: order.deliveryDate || '',
         preferredTime: order.preferredTime || '',
         bouquetName: bouquetLabel,
         message: topMsg,

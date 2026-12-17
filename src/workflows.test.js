@@ -359,3 +359,44 @@ test('card messages modal lists dedications, persists check-offs, and supports c
     });
   }
 });
+
+test('card messages modal switches between today, tomorrow, all upcoming, and picked dates', () => {
+  const today = new Date();
+  const fmt = (offset) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const allOrders = [
+    { id: 't1', status: 'Incoming', customer: 'TodayUser', deliveryDate: fmt(0), message: 'Msg Today', items: [] },
+    { id: 'tm1', status: 'Incoming', customer: 'TomorrowUser', deliveryDate: fmt(1), message: 'Msg Tomorrow', items: [] },
+    { id: 'up1', status: 'Incoming', customer: 'FutureUser', deliveryDate: fmt(5), message: 'Msg Future', items: [] }
+  ];
+
+  render(
+    <CardMessagesModal
+      isOpen={true}
+      onClose={jest.fn()}
+      dateLabel="Today"
+      storageKey="test_scope_checks"
+      allOrders={allOrders}
+      triggerToast={jest.fn()}
+    />
+  );
+
+  expect(screen.getByText(/Msg Today/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Msg Tomorrow/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+  expect(screen.getByText(/Msg Tomorrow/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Msg Today/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'All Upcoming' }));
+  expect(screen.getByText(/Msg Today/i)).toBeInTheDocument();
+  expect(screen.getByText(/Msg Tomorrow/i)).toBeInTheDocument();
+  expect(screen.getByText(/Msg Future/i)).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText('Pick card messages date'), { target: { value: fmt(5) } });
+  expect(screen.getByText(/Msg Future/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Msg Tomorrow/i)).not.toBeInTheDocument();
+});

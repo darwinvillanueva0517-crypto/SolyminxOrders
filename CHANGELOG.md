@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.7 (Tomorrow & Upcoming Card Printing)
+*   **Release Date:** December 17, 2026
+*   **Key Changes:**
+    *   **Date & Upcoming Scope Switcher:** Added `Today`, `Tomorrow`, `All Upcoming`, and a Date Picker right inside `CardMessagesModal` so upcoming or tomorrow's cards can be viewed, downloaded, or printed from Home or Calendar.
+    *   **Direct Print Sheet (`🖨️ Print All`):** Added a 1-click Print All button that renders printable Canva-style floral cards onto a clean 2-column print sheet.
+
 ### 🏷️ Solyminx App v1.3.6 (Official Canva Card Template & Playfair Display)
 *   **Release Date:** December 17, 2026
 *   **Key Changes:**

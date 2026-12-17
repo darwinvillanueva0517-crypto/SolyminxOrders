@@ -4689,6 +4689,25 @@ button {
   flex-wrap: wrap;
 }
 
+.card-messages-scope-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-scope-date-input {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .card-messages-filters,
 .card-messages-actions {
   display: flex;
@@ -10579,6 +10598,25 @@ body.dark-theme .payment-custom-input {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.card-messages-scope-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-scope-date-input {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .card-messages-filters,
