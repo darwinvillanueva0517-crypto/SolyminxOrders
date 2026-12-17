@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.8 (Card Checklist Sections & Mobile Polish) - December 17, 2026
+ * - Restricts card check-off to the checkbox itself so tapping names/text never checks cards accidentally.
+ * - Moves checked cards into a separate collapsible "Done / Printed" section below "To Print / Write".
+ * - Refines mobile and desktop responsiveness inside the Card Messages modal.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.7 (Upcoming & Tomorrow Card Printing) - December 17, 2026
  * - Adds Today, Tomorrow, All Upcoming, and Date Picker filters inside Card Messages modal.
  * - Adds direct "Print All" sheet button for printing tomorrow's or upcoming floral cards in one click.
@@ -1540,6 +1545,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
 
   const entries = useMemo(() => extractCardMessages(scopedOrders), [scopedOrders]);
   const [filterMode, setFilterMode] = useState('all');
+  const [isDoneExpanded, setIsDoneExpanded] = useState(true);
   const [isExportingCards, setIsExportingCards] = useState(false);
   const [isPrintingCards, setIsPrintingCards] = useState(false);
   const [checkedMap, setCheckedMap] = useState(() => {
@@ -1573,10 +1579,62 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
     persistChecked({ ...checkedMap, [key]: !checkedMap[key] });
   };
 
-  const writtenCount = entries.filter(e => checkedMap[e.key]).length;
-  const visibleEntries = filterMode === 'pending'
-    ? entries.filter(e => !checkedMap[e.key])
-    : entries;
+  const pendingEntries = entries.filter(e => !checkedMap[e.key]);
+  const doneEntries = entries.filter(e => !!checkedMap[e.key]);
+  const writtenCount = doneEntries.length;
+
+  const renderCardRow = (entry, idx) => {
+    const isChecked = !!checkedMap[entry.key];
+    return (
+      <div key={entry.key} className={`card-message-row ${isChecked ? 'checked' : ''}`}>
+        <label className="card-message-check" aria-label={`Mark ${entry.customer} as done`}>
+          <input
+            type="checkbox"
+            checked={isChecked}
+            onChange={() => toggleItem(entry.key)}
+          />
+        </label>
+        <div className="card-message-body">
+          <div className="card-message-meta">
+            <strong>#{idx + 1} {entry.customer}</strong>
+            {scopeMode === 'upcoming' && entry.deliveryDate && (
+              <span className="card-message-time">📅 {entry.deliveryDate}</span>
+            )}
+            {entry.preferredTime && (
+              <span className="card-message-time">⏰ {formatTime(entry.preferredTime)}</span>
+            )}
+            <span className="card-message-bouquet">💐 {entry.bouquetName}</span>
+          </div>
+          <p className="card-message-quote">"{entry.message}"</p>
+        </div>
+        <div className="card-row-actions">
+          <button
+            type="button"
+            className="copy-mini-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              downloadSingleCardImage(entry, idx);
+            }}
+            title="Download printable card image"
+          >
+            🖼️ Card
+          </button>
+          <button
+            type="button"
+            className="copy-mini-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              safeCopyToClipboard(entry.message);
+              if (triggerToast) triggerToast('Card message copied! 💌');
+            }}
+            title="Copy message"
+          >
+            📋 Copy
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   const copyAllMessages = () => {
     if (entries.length === 0) return;
@@ -1768,65 +1826,43 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
         </div>
 
         <div className="card-messages-list">
-          {visibleEntries.length === 0 ? (
+          {entries.length === 0 ? (
             <div className="card-messages-empty">
-              {entries.length === 0
-                ? 'Walang card dedication messages para sa napiling petsa.'
-                : '🎉 Lahat ng card messages ay na-check off na!'}
+              Walang card dedication messages para sa napiling petsa.
             </div>
           ) : (
-            visibleEntries.map((entry, idx) => {
-              const isChecked = !!checkedMap[entry.key];
-              return (
-                <div key={entry.key} className={`card-message-row ${isChecked ? 'checked' : ''}`}>
-                  <label className="card-message-check">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleItem(entry.key)}
-                    />
-                  </label>
-                  <div className="card-message-body" onClick={() => toggleItem(entry.key)}>
-                    <div className="card-message-meta">
-                      <strong>#{idx + 1} {entry.customer}</strong>
-                      {scopeMode === 'upcoming' && entry.deliveryDate && (
-                        <span className="card-message-time">📅 {entry.deliveryDate}</span>
-                      )}
-                      {entry.preferredTime && (
-                        <span className="card-message-time">⏰ {formatTime(entry.preferredTime)}</span>
-                      )}
-                      <span className="card-message-bouquet">💐 {entry.bouquetName}</span>
-                    </div>
-                    <p className="card-message-quote">"{entry.message}"</p>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}>
-                    <button
-                      type="button"
-                      className="copy-mini-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        downloadSingleCardImage(entry, idx);
-                      }}
-                      title="Download printable card image"
-                    >
-                      🖼️ Card
-                    </button>
-                    <button
-                      type="button"
-                      className="copy-mini-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        safeCopyToClipboard(entry.message);
-                        if (triggerToast) triggerToast('Card message copied! 💌');
-                      }}
-                      title="Copy message"
-                    >
-                      📋 Copy
-                    </button>
-                  </div>
+            <>
+              <div className="card-section-group">
+                <div className="card-section-label">
+                  <span>📝 To Print / Write ({pendingEntries.length})</span>
                 </div>
-              );
-            })
+                {pendingEntries.length === 0 ? (
+                  <div className="card-messages-empty compact">
+                    🎉 Lahat ng card messages ay na-check off na!
+                  </div>
+                ) : (
+                  pendingEntries.map((entry, idx) => renderCardRow(entry, idx))
+                )}
+              </div>
+
+              {filterMode === 'all' && doneEntries.length > 0 && (
+                <div className="card-section-group done-group">
+                  <button
+                    type="button"
+                    className="card-section-toggle"
+                    onClick={() => setIsDoneExpanded(prev => !prev)}
+                  >
+                    <span>✅ Done / Printed ({doneEntries.length})</span>
+                    <span>{isDoneExpanded ? '▼' : '►'}</span>
+                  </button>
+                  {isDoneExpanded && (
+                    <div className="card-done-list">
+                      {doneEntries.map((entry, idx) => renderCardRow(entry, idx))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -1834,7 +1870,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.3.7';
+const APP_VERSION = '1.3.8';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3119,8 +3155,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>📅 Tomorrow & Upcoming Cards:</strong> Pwede nang mag-switch sa Today, Tomorrow, All Upcoming, o pumili ng kahit anong date sa Card Messages!</li>
-                <li><strong>🖨️ Direct Print All:</strong> May Print All button na para diretsong mag-print ng floral cards sa isang click.</li>
+                <li><strong>☑️ Exact Checkbox Control:</strong> Sa mismong checkbox na lang nache-check ang card (hindi aksidente pag name ang na-click).</li>
+                <li><strong>📂 Separate Done Area:</strong> Awtomatikong lumilipat sa "Done / Printed" section ang na-check para kitang-kita agad ang next na ipi-print sa PC at phone!</li>
               </ul>
             </div>
 
@@ -9815,15 +9851,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Tomorrow & Upcoming Card Printing)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Card Checklist & Mobile Polish)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📅 Tomorrow & Upcoming Cards:</strong> Pwede nang pumili ng Today, Tomorrow, All Upcoming, o specific date sa Card Messages modal.</li>
-                <li><strong>🖨️ Direct Print All:</strong> May Print All button na para i-print ang floral cards nang sabay-sabay.</li>
+                <li><strong>☑️ Exact Checkbox Control:</strong> Sa mismong checkbox na lang nache-check ang card (hindi aksidente pag name ang na-click).</li>
+                <li><strong>📂 Separate Done Area:</strong> Lumilipat sa "Done / Printed" section ang na-check para kita agad ang susunod sa PC at mobile.</li>
               </ul>
             </div>
 

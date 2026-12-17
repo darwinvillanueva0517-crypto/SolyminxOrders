@@ -340,9 +340,17 @@ test('card messages modal lists dedications, persists check-offs, and supports c
     );
 
     expect(screen.getByText(/0\/2 written/i)).toBeInTheDocument();
+
+    // Clicking the customer name or quote must NOT check the card off
+    fireEvent.click(screen.getByText(/#1 Ana/i));
+    expect(screen.getByText(/0\/2 written/i)).toBeInTheDocument();
+
+    // Clicking the checkbox moves it to the separate Done / Printed section
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
     expect(screen.getByText(/1\/2 written/i)).toBeInTheDocument();
+    expect(screen.getByText(/To Print \/ Write \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Done \/ Printed \(1\)/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /To Write \(1\)/i }));
     expect(screen.queryByText(/Happy Valentine’s!/i)).not.toBeInTheDocument();

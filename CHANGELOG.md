@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.8 (Card Checklist Sections & Mobile Polish)
+*   **Release Date:** December 17, 2026
+*   **Key Changes:**
+    *   **Exact Checkbox Control:** Checking off a card now only triggers when clicking the checkbox itself (tapping customer names or card text no longer toggles completion).
+    *   **Separate Done / Printed Area:** Checked cards automatically move out of `To Print / Write` into a separate collapsible `Done / Printed` section below so the next card to print stays at the top.
+    *   **Responsive PC & Mobile Layout:** Improved mobile action button grid, date input sizing, and card row wrapping inside `CardMessagesModal`.
+
 ### 🏷️ Solyminx App v1.3.7 (Tomorrow & Upcoming Card Printing)
 *   **Release Date:** December 17, 2026
 *   **Key Changes:**
