@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.6 (Official Canva Card Template & Playfair Display)
+*   **Release Date:** December 17, 2026
+*   **Key Changes:**
+    *   **Official Canva Floral Card Background:** Replaced the fallback procedural floral border with the official Solyminx Canva floral card template (`public/card-template.png`, `1800 × 1277`).
+    *   **Playfair Display Typography:** Loaded `Playfair Display` bold italic in `public/index.html` to match Canva's greeting card aesthetic.
+
 ### 🏷️ Solyminx App v1.3.5 (Bulk Card Messages, Printable Card PNGs & Landmark Copy)
 *   **Release Date:** December 17, 2026
 *   **Key Changes:**

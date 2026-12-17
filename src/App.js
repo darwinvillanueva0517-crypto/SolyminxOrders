@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.6 (Canva Floral Card Template & Playfair Display) - December 17, 2026
+ * - Uses the official Solyminx Canva floral card template (card-template.png, 1800x1277) for printable card PNGs.
+ * - Loads Playfair Display bold italic font to match the Canva greeting card typography.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.5 (Bulk Card Messages, Printable Card PNGs & Landmark Copy) - December 17, 2026
  * - Adds Bulk Card Messages modal in Home and Calendar with check-off tracking, Copy All, and All Cards ZIP export.
  * - Generates printable Canva-style PNG gift cards with smart letter spacing, tabbing, and right-aligned sign-offs.
@@ -1678,7 +1682,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, tri
   );
 }
 
-const APP_VERSION = '1.3.5';
+const APP_VERSION = '1.3.6';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2963,9 +2967,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>💌 Bulk Card Messages & Printable PNGs:</strong> Tingnan at i-check off lahat ng card messages per date sa Home at Calendar, o i-download bilang printable floral card images (solo PNG o ZIP)!</li>
-                <li><strong>📍 Landmark Copy:</strong> May Copy button na rin para sa Google Maps link sa Order Details.</li>
-                <li><strong>📞 Cleaner Contact Parsing:</strong> Hindi na nakukuha ng blank Customer Contact ang street number sa Address.</li>
+                <li><strong>🌸 Official Canva Card Template:</strong> Gamit na sa Save Card at All Cards ZIP ang eksaktong floral card design at Solyminx logo niyo!</li>
+                <li><strong>✍️ Playfair Display Font:</strong> Mas tugma na sa Canva card font with smart letter tabbing at right-aligned sign-off.</li>
               </ul>
             </div>
 
@@ -9659,16 +9662,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Bulk Card Messages & Printable Cards)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Official Canva Card Template)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>💌 Bulk Card Messages & Printable PNGs:</strong> May check-off list na ng lahat ng card messages sa Home at Calendar, plus 1-click Save Card PNG at All Cards ZIP!</li>
-                <li><strong>📍 Landmark Copy:</strong> May Copy button na para sa Google Maps link sa Order Details.</li>
-                <li><strong>📞 Contact Parsing Fix:</strong> Hindi na nakukuha ng blank Customer Contact ang street number sa Address.</li>
+                <li><strong>🌸 Official Canva Card Template:</strong> Gamit na sa Save Card at All Cards ZIP ang eksaktong floral design at Solyminx logo niyo!</li>
+                <li><strong>✍️ Playfair Display Font:</strong> Naka-Playfair Display bold italic na with smart letter tabbing at right-aligned sign-off.</li>
               </ul>
             </div>
 
