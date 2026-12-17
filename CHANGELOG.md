@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.5 (Bulk Card Messages, Printable Card PNGs & Landmark Copy)
+*   **Release Date:** December 17, 2026
+*   **Key Changes:**
+    *   **Bulk Card Messages View:** Added a `💌 Card Messages` modal in Home (`Today's Timeline`) and Calendar (per date) with check-off tracking, `All` / `To Write` filters, `📋 Copy All`, and `🖼️ All Cards ZIP`.
+    *   **Printable Floral Card Generator:** Automatically renders card dedication messages onto a Canva-style printable PNG (`1200 × 850`) with bold italic serif typography, bottom floral border + Solyminx logo, and smart letter spacing/tabbing (greeting, indented body, right-aligned sign-off like `-Darwin`).
+    *   **Landmark Copy & Magic Paste Fix:** Added a `📋 Copy` button to Landmark links in Order Details, and guarded `normalizePhone` against short street numbers when `Contact Number (customer):` is left blank.
+
 ### 🏷️ Solyminx App v1.3.4 (Feedback Export, Lightbox Fix & Contact Copy)
 *   **Release Date:** December 17, 2026
 *   **Key Changes:**

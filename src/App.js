@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.5 (Bulk Card Messages, Printable Card PNGs & Landmark Copy) - December 17, 2026
+ * - Adds Bulk Card Messages modal in Home and Calendar with check-off tracking, Copy All, and All Cards ZIP export.
+ * - Generates printable Canva-style PNG gift cards with smart letter spacing, tabbing, and right-aligned sign-offs.
+ * - Adds Copy button on Landmark links in Order Details and prevents blank customer contacts from capturing address numbers.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.4 (Feedback Export, Lightbox Fix & Contact Copy) - December 17, 2026
  * - Adds Admin Feedback "Download reports" ZIP export (CSV, JSON, and attachments) and "Resolve all" bulk action.
  * - Fixes missing lightbox close (×) button on iPhone by adding safe-area-inset-top spacing and higher z-index.
@@ -231,7 +236,8 @@ import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getD
 import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
-import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries } from './domain/orders';
+import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages } from './domain/orders';
+import { cardMessageToPngBlob, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
@@ -1125,7 +1131,17 @@ THANK YOU FOR YOUR ORDER!
                   {order.landmark && (
                     <div className="classic-field full-width">
                       <span className="classic-label">Landmark:</span>
-                      <span className="classic-value italic">📍 {order.landmark}</span>
+                      <div className="classic-value-group">
+                        <span className="classic-value italic" style={{ wordBreak: 'break-all' }}>📍 {order.landmark}</span>
+                        <button
+                          type="button"
+                          className="copy-mini-btn"
+                          onClick={(e) => { e.stopPropagation(); handleCopy(order.landmark); }}
+                          title="Copy Landmark"
+                        >
+                          📋 Copy
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -1284,7 +1300,27 @@ THANK YOU FOR YOUR ORDER!
                   <div className="classic-section-header">
                     <span className="classic-section-icon">💌</span>
                     <h4>Card Dedication Message</h4>
-                    <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.message); }}>📋 Copy</button>
+                    <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto' }}>
+                      <button
+                        type="button"
+                        className="copy-mini-btn"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            const blob = await cardMessageToPngBlob(order.message);
+                            triggerBlobDownload(blob, `${safeCardFileName(order.customer, 'solyminx')}-card.png`);
+                            if (triggerToast) triggerToast('Printable card image saved! 🖼️');
+                          } catch (err) {
+                            console.error('Card image error:', err);
+                            if (triggerToast) triggerToast('Could not generate card image.');
+                          }
+                        }}
+                        title="Download printable card image"
+                      >
+                        🖼️ Save Card
+                      </button>
+                      <button type="button" className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.message); }}>📋 Copy</button>
+                    </div>
                   </div>
                   <p className="classic-quote-text">"{order.message}"</p>
                 </div>
@@ -1431,7 +1467,218 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.3.4';
+function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, triggerToast }) {
+  const entries = useMemo(() => extractCardMessages(orders), [orders]);
+  const [filterMode, setFilterMode] = useState('all');
+  const [isExportingCards, setIsExportingCards] = useState(false);
+  const [checkedMap, setCheckedMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setCheckedMap(saved ? JSON.parse(saved) : {});
+    } catch {
+      setCheckedMap({});
+    }
+  }, [storageKey]);
+
+  if (!isOpen) return null;
+
+  const persistChecked = (next) => {
+    setCheckedMap(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {}
+  };
+
+  const toggleItem = (key) => {
+    persistChecked({ ...checkedMap, [key]: !checkedMap[key] });
+  };
+
+  const writtenCount = entries.filter(e => checkedMap[e.key]).length;
+  const visibleEntries = filterMode === 'pending'
+    ? entries.filter(e => !checkedMap[e.key])
+    : entries;
+
+  const copyAllMessages = () => {
+    if (entries.length === 0) return;
+    const text = entries.map((entry, idx) => {
+      const timeLabel = entry.preferredTime ? ` (${formatTime(entry.preferredTime)})` : '';
+      return `${idx + 1}. ${entry.customer}${timeLabel} - ${entry.bouquetName}\n"${entry.message}"`;
+    }).join('\n\n');
+    safeCopyToClipboard(text);
+    if (triggerToast) triggerToast(`Copied ${entries.length} card message${entries.length === 1 ? '' : 's'}! 📋`);
+  };
+
+  const downloadSingleCardImage = async (entry, idx) => {
+    try {
+      const blob = await cardMessageToPngBlob(entry.message);
+      const fileName = `${String(idx + 1).padStart(3, '0')}-${safeCardFileName(entry.customer, 'card')}.png`;
+      triggerBlobDownload(blob, fileName);
+      if (triggerToast) triggerToast('Printable card image saved! 🖼️');
+    } catch (err) {
+      console.error('Card image error:', err);
+      if (triggerToast) triggerToast('Could not generate card image.');
+    }
+  };
+
+  const downloadAllCardsZip = async () => {
+    if (entries.length === 0 || isExportingCards) return;
+    setIsExportingCards(true);
+    try {
+      const zip = new JSZip();
+      const usedNames = new Set();
+      for (let idx = 0; idx < entries.length; idx++) {
+        const entry = entries[idx];
+        const blob = await cardMessageToPngBlob(entry.message);
+        const base = `${String(idx + 1).padStart(3, '0')}-${safeCardFileName(entry.customer, 'card')}`;
+        let fileName = `${base}.png`;
+        let suffix = 2;
+        while (usedNames.has(fileName)) fileName = `${base}-${suffix++}.png`;
+        usedNames.add(fileName);
+        zip.file(fileName, blob);
+      }
+      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      triggerBlobDownload(zipBlob, `solyminx-cards-${safeCardFileName(dateLabel, 'export')}.zip`);
+      if (triggerToast) triggerToast(`${entries.length} printable card${entries.length === 1 ? '' : 's'} downloaded! 🖼️`);
+    } catch (err) {
+      console.error('Card ZIP export failed:', err);
+      if (triggerToast) triggerToast('Could not export card images.');
+    } finally {
+      setIsExportingCards(false);
+    }
+  };
+
+  return (
+    <div className="confirm-modal-overlay fade-in" onClick={onClose} style={{ zIndex: 10020 }}>
+      <div className="confirm-modal-content slide-up card-messages-modal" onClick={e => e.stopPropagation()}>
+        <div className="card-messages-header">
+          <div>
+            <h3>💌 Card Messages</h3>
+            <p>{dateLabel} • {writtenCount}/{entries.length} written</p>
+          </div>
+          <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close card messages">×</button>
+        </div>
+
+        <div className="card-messages-toolbar">
+          <div className="card-messages-filters">
+            <button
+              type="button"
+              className={`card-filter-pill ${filterMode === 'all' ? 'active' : ''}`}
+              onClick={() => setFilterMode('all')}
+            >
+              All ({entries.length})
+            </button>
+            <button
+              type="button"
+              className={`card-filter-pill ${filterMode === 'pending' ? 'active' : ''}`}
+              onClick={() => setFilterMode('pending')}
+            >
+              To Write ({entries.length - writtenCount})
+            </button>
+          </div>
+          <div className="card-messages-actions">
+            {writtenCount > 0 && (
+              <button
+                type="button"
+                className="copy-mini-btn"
+                onClick={() => persistChecked({})}
+              >
+                ↺ Reset
+              </button>
+            )}
+            <button
+              type="button"
+              className="copy-mini-btn"
+              onClick={downloadAllCardsZip}
+              disabled={entries.length === 0 || isExportingCards}
+              title="Download all cards as printable PNGs in a ZIP"
+            >
+              {isExportingCards ? '⏳ Exporting...' : '🖼️ All Cards ZIP'}
+            </button>
+            <button
+              type="button"
+              className="copy-mini-btn"
+              onClick={copyAllMessages}
+              disabled={entries.length === 0}
+            >
+              📋 Copy All
+            </button>
+          </div>
+        </div>
+
+        <div className="card-messages-list">
+          {visibleEntries.length === 0 ? (
+            <div className="card-messages-empty">
+              {entries.length === 0
+                ? 'Walang card dedication messages para sa araw na ito.'
+                : '🎉 Lahat ng card messages ay na-check off na!'}
+            </div>
+          ) : (
+            visibleEntries.map((entry, idx) => {
+              const isChecked = !!checkedMap[entry.key];
+              return (
+                <div key={entry.key} className={`card-message-row ${isChecked ? 'checked' : ''}`}>
+                  <label className="card-message-check">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleItem(entry.key)}
+                    />
+                  </label>
+                  <div className="card-message-body" onClick={() => toggleItem(entry.key)}>
+                    <div className="card-message-meta">
+                      <strong>#{idx + 1} {entry.customer}</strong>
+                      {entry.preferredTime && (
+                        <span className="card-message-time">⏰ {formatTime(entry.preferredTime)}</span>
+                      )}
+                      <span className="card-message-bouquet">💐 {entry.bouquetName}</span>
+                    </div>
+                    <p className="card-message-quote">"{entry.message}"</p>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="copy-mini-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadSingleCardImage(entry, idx);
+                      }}
+                      title="Download printable card image"
+                    >
+                      🖼️ Card
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-mini-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        safeCopyToClipboard(entry.message);
+                        if (triggerToast) triggerToast('Card message copied! 💌');
+                      }}
+                      title="Copy message"
+                    >
+                      📋 Copy
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const APP_VERSION = '1.3.5';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2716,10 +2963,9 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🔐 iOS Safari & Web App Login:</strong> Mas smooth at same-origin na ang Google Sign-In sa bagong iPhone.</li>
-                <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
-                <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
-                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Customer buttons sa Order Details.</li>
+                <li><strong>💌 Bulk Card Messages & Printable PNGs:</strong> Tingnan at i-check off lahat ng card messages per date sa Home at Calendar, o i-download bilang printable floral card images (solo PNG o ZIP)!</li>
+                <li><strong>📍 Landmark Copy:</strong> May Copy button na rin para sa Google Maps link sa Order Details.</li>
+                <li><strong>📞 Cleaner Contact Parsing:</strong> Hindi na nakukuha ng blank Customer Contact ang street number sa Address.</li>
               </ul>
             </div>
 
@@ -2757,6 +3003,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
   const [timelineFilter, setTimelineFilter] = useState('All');
 
   const [activeFeePayerMenu, setActiveFeePayerMenu] = useState(null);
+  const [showCardMessages, setShowCardMessages] = useState(false);
 
   useEffect(() => {
     if (selectedOrder) {
@@ -2991,8 +3238,17 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
       {/* TIMELINE SECTION */}
       <div className="timeline-section card mt-20">
         <div className="timeline-header-container">
-          <div className="timeline-title-row">
+          <div className="timeline-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h3>📅 Today's Timeline</h3>
+            {todaysOrders.length > 0 && (
+              <button
+                type="button"
+                className="card-messages-trigger-btn"
+                onClick={() => setShowCardMessages(true)}
+              >
+                💌 Card Messages ({extractCardMessages(todaysOrders).length})
+              </button>
+            )}
           </div>
 
           {/* Unified 4-Column Segmented Timeline Filter Bar */}
@@ -3340,6 +3596,15 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         setEditingOrder={setEditingOrder}
         setActiveTab={setActiveTab}
         openPaymentModal={openPaymentModal}
+      />
+
+      <CardMessagesModal
+        isOpen={showCardMessages}
+        onClose={() => setShowCardMessages(false)}
+        dateLabel={`Today (${todayStr})`}
+        storageKey={`solyminx_card_checks_${todayStr}`}
+        orders={todaysOrders}
+        triggerToast={triggerToast}
       />
     </div>
   );
@@ -3957,6 +4222,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [fullscreenImage, setFullscreenImage] = useState(null);
+  const [showCardMessages, setShowCardMessages] = useState(false);
   const [dayNote, setDayNote] = useState('');
   const [isUnavailable, setIsUnavailable] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
@@ -4225,7 +4491,17 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
               {selectedDayOrders.length === 0 ? (
                 <p className="hint" style={{ fontSize: '1rem', color: 'var(--primary)', fontWeight: '600', textAlign: 'center', padding: '40px 20px' }}>✨ Open for Bookings! Perfect time to accept new orders.</p>
               ) : (
-                <div className="scheduled-list">
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+                    <button
+                      type="button"
+                      className="card-messages-trigger-btn"
+                      onClick={() => setShowCardMessages(true)}
+                    >
+                      💌 View All Card Messages ({extractCardMessages(selectedDayOrders).length})
+                    </button>
+                  </div>
+                  <div className="scheduled-list">
                   {[...selectedDayOrders].sort((a, b) => (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99')).map(o => {
                     const isExpanded = expandedOrderId === o.id;
                     const isDimmedCard = filter !== 'All' && !(
@@ -4432,12 +4708,22 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+                </>
               )}
             </div>
           </div>
         </div>
       )}
+
+      <CardMessagesModal
+        isOpen={showCardMessages}
+        onClose={() => setShowCardMessages(false)}
+        dateLabel={new Date(selectedDate).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+        storageKey={`solyminx_card_checks_${selectedDate}`}
+        orders={selectedDayOrders}
+        triggerToast={triggerToast}
+      />
 
       {/* Fullscreen Image Lightbox */}
       {fullscreenImage && (
@@ -5351,7 +5637,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
       if (clean.startsWith('+63')) clean = '0' + clean.slice(3);
       else if (clean.startsWith('63')) clean = '0' + clean.slice(2);
       else if (clean.length === 10 && clean.startsWith('9')) clean = '0' + clean;
-      return clean;
+      return clean.replace(/\D/g, '').length >= 7 ? clean : '';
     };
 
     const addressSynonyms = [
@@ -9373,16 +9659,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Feedback Export, Lightbox & Contact Copy)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Bulk Card Messages & Printable Cards)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
-                <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
-                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Customer buttons sa Order Details.</li>
+                <li><strong>💌 Bulk Card Messages & Printable PNGs:</strong> May check-off list na ng lahat ng card messages sa Home at Calendar, plus 1-click Save Card PNG at All Cards ZIP!</li>
+                <li><strong>📍 Landmark Copy:</strong> May Copy button na para sa Google Maps link sa Order Details.</li>
+                <li><strong>📞 Contact Parsing Fix:</strong> Hindi na nakukuha ng blank Customer Contact ang street number sa Address.</li>
               </ul>
             </div>
 
@@ -9717,4 +10003,4 @@ function ConfirmModal({ config, onClose }) {
 }
 
 export default App;
-export { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection };
+export { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection, CardMessagesModal };

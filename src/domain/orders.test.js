@@ -1,4 +1,4 @@
-import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries } from './orders';
+import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages } from './orders';
 
 test('shopping list reads every item and explicit quantities', () => {
   expect(countShoppingBouquets([{ items: [{ name: 'A', qty: 2 }, { name: 'B' }] }, { items: ['A'] }]))
@@ -66,4 +66,15 @@ test('parseContactEntries separates labeled and slash-delimited receiver and cus
   expect(parseContactEntries('09171234567')).toEqual([
     { label: 'Contact', number: '09171234567' }
   ]);
+});
+
+test('extractCardMessages collects non-empty card messages sorted by time and skips canceled orders', () => {
+  const entries = extractCardMessages([
+    { id: 'c1', status: 'Canceled', customer: 'Skip', preferredTime: '09:00', message: 'Ignore me' },
+    { id: 'o2', status: 'Incoming', customer: 'Late', preferredTime: '17:00', message: 'Happy Vday!', items: [{ name: 'Nami' }] },
+    { id: 'o1', status: 'Preparing', customer: 'Early', preferredTime: '10:00', items: [{ name: 'Mochi', message: 'Love you!' }] }
+  ]);
+  expect(entries).toHaveLength(2);
+  expect(entries[0]).toMatchObject({ customer: 'Early', bouquetName: 'Mochi', message: 'Love you!' });
+  expect(entries[1]).toMatchObject({ customer: 'Late', bouquetName: 'Nami', message: 'Happy Vday!' });
 });

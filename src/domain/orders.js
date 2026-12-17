@@ -88,3 +88,51 @@ export const parseContactEntries = (contactStr) => {
 
   return [{ label: 'Contact', number: raw }];
 };
+
+const SKIPPED_CARD_STATUSES = ['Canceled', 'Did Not Reply', 'Did Not Get'];
+
+export const extractCardMessages = (orders = []) => {
+  const sorted = [...orders]
+    .filter(o => o && !SKIPPED_CARD_STATUSES.includes(o.status))
+    .sort((a, b) => (a.preferredTime || '99:99').localeCompare(b.preferredTime || '99:99'));
+
+  const entries = [];
+  sorted.forEach(order => {
+    const items = Array.isArray(order.items) ? order.items : [];
+    const seenMessages = new Set();
+
+    items.forEach((item, idx) => {
+      const msg = typeof item === 'object' && item?.message ? String(item.message).trim() : '';
+      if (!msg) return;
+      seenMessages.add(msg);
+      entries.push({
+        key: `${order.id}-item-${idx}`,
+        orderId: order.id,
+        customer: order.customer || 'Unnamed Customer',
+        preferredTime: order.preferredTime || '',
+        bouquetName: (typeof item === 'string' ? item : item?.name) || 'Bouquet',
+        message: msg,
+        status: order.status || 'Incoming'
+      });
+    });
+
+    const topMsg = order.message ? String(order.message).trim() : '';
+    if (topMsg && !seenMessages.has(topMsg)) {
+      const bouquetLabel = items
+        .map(it => (typeof it === 'string' ? it : it?.name))
+        .filter(Boolean)
+        .join(', ') || order.bouquetName || 'Bouquet';
+      entries.push({
+        key: `${order.id}-main`,
+        orderId: order.id,
+        customer: order.customer || 'Unnamed Customer',
+        preferredTime: order.preferredTime || '',
+        bouquetName: bouquetLabel,
+        message: topMsg,
+        status: order.status || 'Incoming'
+      });
+    }
+  });
+
+  return entries;
+};

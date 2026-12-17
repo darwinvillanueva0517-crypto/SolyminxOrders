@@ -4626,6 +4626,189 @@ button {
   }
 }
 
+/* Bulk Card Messages Modal & Trigger */
+.card-messages-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.12);
+  color: #be185d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.card-messages-trigger-btn:hover {
+  background: rgba(244, 114, 182, 0.22);
+  transform: translateY(-1px);
+}
+
+.card-messages-modal {
+  max-width: 560px !important;
+  width: 95% !important;
+  max-height: 85vh !important;
+  padding: 22px !important;
+  border-radius: 24px !important;
+  text-align: left !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden !important;
+}
+
+.card-messages-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-messages-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.card-messages-header p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.card-messages-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.card-messages-filters,
+.card-messages-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-filter-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.card-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.card-message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 114, 182, 0.2);
+  background: rgba(244, 114, 182, 0.04);
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.card-message-row.checked {
+  opacity: 0.58;
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.card-message-check {
+  padding-top: 2px;
+  cursor: pointer;
+}
+
+.card-message-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.card-message-body {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.card-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.card-message-meta strong {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.card-message-time,
+.card-message-bouquet {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.card-message-quote {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.card-message-row.checked .card-message-quote {
+  text-decoration: line-through;
+}
+
+.card-messages-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+body.dark .card-messages-trigger-btn {
+  background: rgba(244, 114, 182, 0.18);
+  color: #f9a8d4;
+}
+
+body.dark .card-message-row {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+
 /* Marketing Insights Styles */
 .marketing-insights-card {
   border: 1px solid #e2e8f0;
@@ -10334,4 +10517,187 @@ body.dark-theme .payment-custom-input {
     justify-content: space-between;
   }
 }
+
+/* Bulk Card Messages Modal & Trigger */
+.card-messages-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.12);
+  color: #be185d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.card-messages-trigger-btn:hover {
+  background: rgba(244, 114, 182, 0.22);
+  transform: translateY(-1px);
+}
+
+.card-messages-modal {
+  max-width: 560px !important;
+  width: 95% !important;
+  max-height: 85vh !important;
+  padding: 22px !important;
+  border-radius: 24px !important;
+  text-align: left !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden !important;
+}
+
+.card-messages-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-messages-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.card-messages-header p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.card-messages-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.card-messages-filters,
+.card-messages-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-filter-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.card-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.card-message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 114, 182, 0.2);
+  background: rgba(244, 114, 182, 0.04);
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.card-message-row.checked {
+  opacity: 0.58;
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.card-message-check {
+  padding-top: 2px;
+  cursor: pointer;
+}
+
+.card-message-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.card-message-body {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.card-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.card-message-meta strong {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.card-message-time,
+.card-message-bouquet {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.card-message-quote {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.card-message-row.checked .card-message-quote {
+  text-decoration: line-through;
+}
+
+.card-messages-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+body.dark .card-messages-trigger-btn {
+  background: rgba(244, 114, 182, 0.18);
+  color: #f9a8d4;
+}
+
+body.dark .card-message-row {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
 

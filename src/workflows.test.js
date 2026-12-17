@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection } from './App';
+import { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection, CardMessagesModal } from './App';
 import JSZip from 'jszip';
 
 jest.mock('./firebase', () => ({ db: {}, auth: {}, googleProvider: {} }));
@@ -283,6 +283,7 @@ test('order details modal renders separate copy buttons for receiver and custome
           id: 'order-copy-1',
           customer: 'Maria',
           contact: '09171234567 (Receiver) / 09987654321 (Customer)',
+          landmark: 'https://maps.app.goo.gl/wKBarPZo8TxsWqRg8',
           deliveryDate: '2026-12-18',
           total: 1000,
           balance: 0,
@@ -302,6 +303,55 @@ test('order details modal renders separate copy buttons for receiver and custome
     fireEvent.click(screen.getByRole('button', { name: /Copy Customer/i }));
     expect(writeText).toHaveBeenCalledWith('09987654321');
     expect(triggerToast).toHaveBeenCalledWith('Customer number copied! 📋');
+
+    fireEvent.click(screen.getByTitle('Copy Landmark'));
+    expect(writeText).toHaveBeenCalledWith('https://maps.app.goo.gl/wKBarPZo8TxsWqRg8');
+  } finally {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: originalClipboard
+    });
+  }
+});
+
+test('card messages modal lists dedications, persists check-offs, and supports copy all', async () => {
+  const originalClipboard = navigator.clipboard;
+  const writeText = jest.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText }
+  });
+  const triggerToast = jest.fn();
+  const orders = [
+    { id: 'ord-1', status: 'Incoming', customer: 'Ana', preferredTime: '10:00', message: 'Happy Valentine’s!', items: [{ name: 'Nami Bouquet' }] },
+    { id: 'ord-2', status: 'Preparing', customer: 'Ben', preferredTime: '14:00', message: 'Miss you!', items: [{ name: 'Mochi Bouquet' }] }
+  ];
+
+  try {
+    render(
+      <CardMessagesModal
+        isOpen={true}
+        onClose={jest.fn()}
+        dateLabel="Feb 14, 2026"
+        storageKey="test_card_checks_2026_02_14"
+        orders={orders}
+        triggerToast={triggerToast}
+      />
+    );
+
+    expect(screen.getByText(/0\/2 written/i)).toBeInTheDocument();
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]);
+    expect(screen.getByText(/1\/2 written/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /To Write \(1\)/i }));
+    expect(screen.queryByText(/Happy Valentine’s!/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Miss you!/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy All/i }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('1. Ana'));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('2. Ben'));
+    expect(triggerToast).toHaveBeenCalledWith('Copied 2 card messages! 📋');
   } finally {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
