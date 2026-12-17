@@ -2716,8 +2716,10 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>📅 Full Year:</strong> Kita na ang January hanggang December sa Monthly Order Volume.</li>
-                <li><strong>📱 Responsive:</strong> Lahat ng 12 month labels ay visible sa desktop at mobile.</li>
+                <li><strong>🔐 iOS Safari & Web App Login:</strong> Mas smooth at same-origin na ang Google Sign-In sa bagong iPhone.</li>
+                <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
+                <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
+                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Nag-order buttons sa Order Details.</li>
               </ul>
             </div>
 
