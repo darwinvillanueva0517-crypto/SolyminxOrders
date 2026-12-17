@@ -1,5 +1,5 @@
-export const CARD_WIDTH = 1200;
-export const CARD_HEIGHT = 850;
+export const CARD_WIDTH = 1800;
+export const CARD_HEIGHT = 1277;
 
 const SIGN_OFF_LINE_RE = /^(?:[-–—~]\s*.+|(?:love|from|sincerely|yours|truly|nagmamahal|forever)\s*[:,]?\s*.+)$/i;
 const INLINE_SIGN_OFF_RE = /^(.*?[.!?…])\s+([-–—~]\s*[A-Za-z][A-Za-z0-9 .,'-]{0,30})$/;
@@ -115,7 +115,7 @@ export const wrapParagraphLines = (measureText, text, maxWidth, firstLineIndent 
 
 export const fitCardLayout = (measureTextForSize, message, maxWidth, maxHeight) => {
   const parts = parseCardLetterParts(message);
-  const candidateSizes = [46, 40, 36, 32, 28, 25, 22, 19, 17];
+  const candidateSizes = [68, 58, 50, 44, 38, 34, 30, 26, 22];
 
   for (const fontSize of candidateSizes) {
     const lineHeight = Math.round(fontSize * 1.38);
@@ -148,7 +148,7 @@ export const fitCardLayout = (measureTextForSize, message, maxWidth, maxHeight) 
     }
   }
 
-  return { fontSize: 17, lineHeight: 24, paraGap: 10, blocks: [], totalHeight: 0, parts };
+  return { fontSize: 22, lineHeight: 30, paraGap: 14, blocks: [], totalHeight: 0, parts };
 };
 
 const drawWatercolorFlower = (ctx, cx, cy, radius, petalColor, centerColor, petalCount = 6) => {
@@ -216,14 +216,14 @@ const drawBottomFloralBorder = (ctx, width, height) => {
   ctx.restore();
 };
 
-const loadPublicLogo = () =>
+const loadPublicImage = (src) =>
   new Promise((resolve) => {
     if (typeof Image === 'undefined') return resolve(null);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = '/1by1 logo orders app.png';
+    img.src = src;
   });
 
 export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = CARD_HEIGHT } = {}) => {
@@ -233,37 +233,42 @@ export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = C
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context is unavailable.');
 
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try { await document.fonts.ready; } catch {}
+  }
+
   // Clean white printable card background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle print trim guide border
-  ctx.strokeStyle = 'rgba(244, 114, 182, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, width - 48, height - 48);
-
-  // Draw bottom floral border + Solyminx logo on bottom-left
-  drawBottomFloralBorder(ctx, width, height);
-  const logoImg = await loadPublicLogo();
-  if (logoImg) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(128, height - 148, 66, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(logoImg, 62, height - 214, 132, 132);
-    ctx.restore();
+  // Use the user's exact Canva floral template if available; fall back to drawn border if offline/missing
+  const templateImg = await loadPublicImage('/card-template.png');
+  if (templateImg) {
+    ctx.drawImage(templateImg, 0, 0, width, height);
+  } else {
+    drawBottomFloralBorder(ctx, width, height);
+    const logoImg = await loadPublicImage('/1by1 logo orders app.png');
+    if (logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(170, height - 200, 88, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(logoImg, 82, height - 288, 176, 176);
+      ctx.restore();
+    }
   }
 
-  // Fit and draw message in the upper safe zone (above the bottom floral strip)
-  const boxLeft = 105;
-  const boxWidth = width - 210;
-  const boxTop = 76;
-  const boxHeight = height - 340; // keeps clear of bottom flowers & logo
+  // Fit and draw message in the upper safe zone (matching the Canva text box above the flowers & logo)
+  const boxLeft = Math.round(width * 0.088);
+  const boxWidth = Math.round(width * 0.824);
+  const boxTop = Math.round(height * 0.085);
+  const boxHeight = Math.round(height * 0.54);
 
+  const fontStack = '"Playfair Display", Georgia, "Times New Roman", serif';
   const layout = fitCardLayout(
     (size, str) => {
-      ctx.font = `italic 700 ${size}px Georgia, "Times New Roman", serif`;
+      ctx.font = `italic 700 ${size}px ${fontStack}`;
       return ctx.measureText(str).width;
     },
     message,
@@ -272,7 +277,7 @@ export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = C
   );
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = `italic 700 ${layout.fontSize}px Georgia, "Times New Roman", serif`;
+  ctx.font = `italic 700 ${layout.fontSize}px ${fontStack}`;
   ctx.textBaseline = 'middle';
 
   let y = boxTop + Math.max(0, (boxHeight - layout.totalHeight) / 2) + layout.lineHeight / 2;
