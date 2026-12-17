@@ -59,3 +59,32 @@ export const countShoppingBouquets = (orders, catalogNames = []) => {
   }));
   return counts;
 };
+
+export const parseContactEntries = (contactStr) => {
+  const raw = String(contactStr || '').trim();
+  if (!raw) return [];
+
+  const labeledMatches = [];
+  const labeledPattern = /([+0-9][0-9\s-]{5,}[0-9])\s*\(([^)]+)\)/g;
+  let match;
+  while ((match = labeledPattern.exec(raw)) !== null) {
+    const number = match[1].replace(/\s+/g, '');
+    const rawLabel = match[2].trim();
+    const lower = rawLabel.toLowerCase();
+    let label = rawLabel;
+    if (/receiver|recipient/.test(lower)) label = 'Receiver';
+    else if (/customer|sender|buyer|order/.test(lower)) label = 'Nag-order';
+    labeledMatches.push({ label, number });
+  }
+  if (labeledMatches.length > 0) return labeledMatches;
+
+  const parts = raw.split(/\s*[/|,]\s*/).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    return parts.map((number, idx) => ({
+      label: idx === 0 ? 'Receiver' : idx === 1 ? 'Nag-order' : `Contact ${idx + 1}`,
+      number
+    }));
+  }
+
+  return [{ label: 'Contact', number: raw }];
+};

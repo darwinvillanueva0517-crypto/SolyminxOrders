@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.4 (Feedback Export, Lightbox Fix & Contact Copy) - December 17, 2026
+ * - Adds Admin Feedback "Download reports" ZIP export (CSV, JSON, and attachments) and "Resolve all" bulk action.
+ * - Fixes missing lightbox close (×) button on iPhone by adding safe-area-inset-top spacing and higher z-index.
+ * - Adds separate "Copy Receiver" and "Copy Nag-order" buttons in Order Details when both numbers are present.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.3 (iOS Safari & Web App Login Fix) - December 14, 2026
  * - Proxies /__/auth/* and /__/firebase/* on Cloudflare Pages for same-origin Google Sign-In.
  * - Eliminates Safari cross-site sessionStorage loss ("missing initial state") and iOS PWA network-request-failed errors.
@@ -221,11 +226,12 @@ import './App.css';
 // 🚨 TO REVERT TO ORIGINAL THEME: Just comment out or delete the line below & delete src/HackerTheme.css!
 import './HackerTheme.css';
 import imageCompression from 'browser-image-compression';
+import JSZip from 'jszip';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getDoc, getDocs, query, where, deleteField, orderBy, limit } from "firebase/firestore";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
-import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate } from './domain/orders';
+import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries } from './domain/orders';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
@@ -999,11 +1005,38 @@ THANK YOU FOR YOUR ORDER!
 
                   <div className="classic-field">
                     <span className="classic-label">Contact #:</span>
-                    <div className="classic-value-group">
+                    <div className="classic-value-group" style={{ flexWrap: 'wrap', gap: '6px' }}>
                       <span className="classic-value">{order.contact || 'N/A'}</span>
-                      {order.contact && (
-                        <button className="copy-mini-btn" onClick={(e) => { e.stopPropagation(); handleCopy(order.contact); }} title="Copy Contact">📋 Copy</button>
-                      )}
+                      {order.contact && (() => {
+                        const contactEntries = parseContactEntries(order.contact);
+                        if (contactEntries.length > 1) {
+                          return contactEntries.map((entry, idx) => (
+                            <button
+                              key={`${entry.label}-${idx}`}
+                              type="button"
+                              className="copy-mini-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                safeCopyToClipboard(entry.number);
+                                triggerToast(`${entry.label} number copied! 📋`);
+                              }}
+                              title={`Copy ${entry.label}: ${entry.number}`}
+                            >
+                              📋 Copy {entry.label}
+                            </button>
+                          ));
+                        }
+                        return (
+                          <button
+                            type="button"
+                            className="copy-mini-btn"
+                            onClick={(e) => { e.stopPropagation(); handleCopy(contactEntries[0]?.number || order.contact); }}
+                            title="Copy Contact"
+                          >
+                            📋 Copy
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1398,7 +1431,7 @@ THANK YOU FOR YOUR ORDER!
   );
 }
 
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.3.4';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -1476,7 +1509,7 @@ const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
     // Failsafe in case of bad data
     return (
       <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
-        <button className="close-lightbox-btn">×</button>
+        <button type="button" aria-label="Close image preview" className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
         <p style={{ color: 'white', marginTop: 'auto', marginBottom: 'auto' }}>Image preview not available.</p>
       </div>
     );
@@ -1490,7 +1523,7 @@ const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
       onTouchEnd={handleTouchEnd}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
     >
-      <button className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
+      <button type="button" aria-label="Close image preview" className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
 
       {images.length > 1 && currentIndex > 0 && (
         <button className="lightbox-nav-btn prev" onClick={handlePrev}>‹</button>
@@ -7259,11 +7292,11 @@ function SessionsLog() {
   }
 
   return (
-    <div className="sessions-log-container" style={{ maxWidth: '780px', margin: '0 auto' }}>
+    <div className="sessions-log-container admin-panel-surface" style={{ maxWidth: '880px', margin: '0 auto' }}>
       {/* Search & Filter Header */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+      <div className="sessions-toolbar" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
         {/* Quick Filter Tabs */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="sessions-filter-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             onClick={() => setFilterMode('all')}
             style={{
@@ -7319,7 +7352,7 @@ function SessionsLog() {
             ⏹️ Past ({endedCount})
           </button>
 
-          <div style={{ flex: 1, minWidth: '160px' }}>
+          <div className="sessions-search" style={{ flex: 1, minWidth: '160px' }}>
             <input
               type="text"
               placeholder="🔍 Filter by user, IP, location..."
@@ -7351,7 +7384,7 @@ function SessionsLog() {
 
       {/* Clean Timeline Session List */}
       {grouped.map((group, gi) => (
-        <div key={gi} style={{ marginBottom: '24px' }}>
+        <div key={gi} className="session-group" style={{ marginBottom: '24px' }}>
           {/* Section Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
             <span
@@ -7385,6 +7418,7 @@ function SessionsLog() {
               return (
                 <div
                   key={s.id}
+                  className={`admin-session-card ${isActive ? 'is-active' : 'is-ended'}`}
                   style={{
                     background: isActive ? 'rgba(0, 255, 65, 0.06)' : 'rgba(255, 255, 255, 0.025)',
                     border: `1px solid ${isActive ? 'rgba(0, 255, 65, 0.35)' : 'rgba(255, 255, 255, 0.08)'}`,
@@ -7499,14 +7533,14 @@ function UserProfilesList() {
   }
 
   return (
-    <div className="sessions-log-container">
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+    <div className="sessions-log-container admin-panel-surface profiles-panel">
+      <div className="profiles-summary" style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
         <span className="session-stat-pill active-pill">👥 {profiles.length} REGISTERED PROFILES</span>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {profiles.map(p => (
-          <div key={p.id} className="session-card-item session-active" style={{ padding: '14px 18px' }}>
+          <div key={p.id} className="session-card-item session-active profile-card-admin" style={{ padding: '14px 18px' }}>
             <div className="session-accent-bar accent-active" />
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
@@ -7539,6 +7573,8 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
   const [isPendingExpanded, setIsPendingExpanded] = useState(true);
   const [isResolvedExpanded, setIsResolvedExpanded] = useState(false);
   const [adminTab, setAdminTab] = useState('feedback');
+  const [isDownloadingReports, setIsDownloadingReports] = useState(false);
+  const [isResolvingAll, setIsResolvingAll] = useState(false);
 
   const updateFeedbackStatus = async (id, status) => {
     await updateDoc(doc(db, "feedback", id), { status });
@@ -7547,6 +7583,149 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
   const handleCopyFeedback = (text) => {
     safeCopyToClipboard(text);
     if (triggerToast) triggerToast('Feedback text copied! 📋');
+  };
+
+  const downloadAllReports = async () => {
+    if (feedback.length === 0 || isDownloadingReports) return;
+    setIsDownloadingReports(true);
+
+    try {
+      const zip = new JSZip();
+      const attachments = zip.folder('attachments');
+      const imageErrors = [];
+      const usedFileNames = new Set();
+      const safeFilePart = (value, fallback = 'report') => {
+        const cleaned = String(value || fallback)
+          .normalize('NFKD')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60);
+        return cleaned || fallback;
+      };
+      const csvCell = (value) => {
+        let cell = String(value ?? '').replace(/\r?\n/g, ' ');
+        if (/^[=+\-@]/.test(cell)) cell = `'${cell}`;
+        return `"${cell.replace(/"/g, '""')}"`;
+      };
+
+      const reportRows = feedback.map((item, index) => ({
+        number: index + 1,
+        id: item.id,
+        status: item.status === 'resolved' ? 'Resolved' : 'Pending',
+        name: item.userName || '',
+        email: item.userEmail || '',
+        report: item.text || '',
+        submittedAt: item.createdAt || '',
+        imageUrl: item.imageUrl || ''
+      }));
+
+      const csvHeaders = ['No.', 'ID', 'Status', 'Name', 'Email', 'Report', 'Submitted At', 'Image URL'];
+      const csv = [
+        csvHeaders.map(csvCell).join(','),
+        ...reportRows.map(row => [row.number, row.id, row.status, row.name, row.email, row.report, row.submittedAt, row.imageUrl].map(csvCell).join(','))
+      ].join('\r\n');
+
+      zip.file('feedback-reports.csv', `\uFEFF${csv}`);
+      zip.file('feedback-reports.json', JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        totalReports: reportRows.length,
+        reports: reportRows
+      }, null, 2));
+
+      await Promise.all(feedback.filter(item => item.imageUrl).map(async (item, index) => {
+        try {
+          const response = await fetch(item.imageUrl);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          const mimeExtension = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'image/gif': 'gif',
+            'image/heic': 'heic',
+            'image/heif': 'heif'
+          }[blob.type];
+          const urlExtension = item.imageUrl.split('?')[0].match(/\.([a-zA-Z0-9]{2,5})$/)?.[1];
+          const extension = mimeExtension || urlExtension || 'jpg';
+          const datePart = item.createdAt ? new Date(item.createdAt).toISOString().slice(0, 10) : 'undated';
+          const baseName = `${String(index + 1).padStart(3, '0')}-${datePart}-${safeFilePart(item.userName, 'anonymous')}`;
+          let fileName = `${baseName}.${extension}`;
+          let duplicate = 2;
+          while (usedFileNames.has(fileName)) fileName = `${baseName}-${duplicate++}.${extension}`;
+          usedFileNames.add(fileName);
+          attachments.file(fileName, blob);
+        } catch (error) {
+          imageErrors.push(`${item.id || index + 1}: ${item.imageUrl} (${error.message})`);
+        }
+      }));
+
+      zip.file('README.txt', [
+        'SOLYMINX FEEDBACK REPORT EXPORT',
+        `Exported: ${new Date().toLocaleString()}`,
+        `Total reports: ${feedback.length}`,
+        `Attached images: ${usedFileNames.size}`,
+        '',
+        'feedback-reports.csv  - Spreadsheet-friendly report list',
+        'feedback-reports.json - Complete structured report data',
+        'attachments/          - Images attached to feedback reports'
+      ].join('\r\n'));
+      if (imageErrors.length > 0) {
+        zip.file('attachment-download-errors.txt', imageErrors.join('\r\n'));
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `solyminx-feedback-reports-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      if (triggerToast) {
+        triggerToast(imageErrors.length > 0
+          ? `Reports downloaded. ${imageErrors.length} image(s) could not be retrieved.`
+          : 'All reports and images downloaded! 📦');
+      }
+    } catch (error) {
+      console.error('Unable to export feedback reports:', error);
+      if (triggerToast) triggerToast('Unable to download reports. Please try again.');
+    } finally {
+      setIsDownloadingReports(false);
+    }
+  };
+
+  const allPendingFeedback = useMemo(
+    () => feedback.filter(f => f.status !== 'resolved'),
+    [feedback]
+  );
+
+  const resolveAllPending = () => {
+    const targets = allPendingFeedback;
+    if (targets.length === 0 || isResolvingAll) return;
+    triggerConfirm({
+      title: 'Resolve All Pending Reports?',
+      message: `This will mark all ${targets.length} pending report${targets.length === 1 ? '' : 's'} as resolved.`,
+      type: 'warning',
+      onConfirm: async () => {
+        setIsResolvingAll(true);
+        try {
+          const chunks = [];
+          for (let i = 0; i < targets.length; i += 25) chunks.push(targets.slice(i, i + 25));
+          for (const chunk of chunks) {
+            await Promise.all(chunk.map(item => updateDoc(doc(db, 'feedback', item.id), { status: 'resolved' })));
+          }
+          setIsPendingExpanded(false);
+          setIsResolvedExpanded(true);
+          if (triggerToast) triggerToast(`${targets.length} report${targets.length === 1 ? '' : 's'} resolved! ✓`);
+        } catch (error) {
+          console.error('Unable to resolve all feedback:', error);
+          if (triggerToast) triggerToast('Some reports could not be resolved. Please try again.');
+        } finally {
+          setIsResolvingAll(false);
+        }
+      }
+    });
   };
 
   const filteredFeedback = useMemo(() => {
@@ -7566,18 +7745,24 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
 
   return (
     <div className="fade-in admin-container-premium">
-      <div className="admin-header-premium" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: '900', marginBottom: '4px', color: 'var(--text)' }}>🛠️ Admin Dashboard</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>System feedback & feature requests overview</p>
+      <div className="admin-header-premium">
+        <div className="admin-heading-group">
+          <div className="admin-heading-icon" aria-hidden="true">✦</div>
+          <div>
+            <span className="admin-eyebrow">Solyminx control center</span>
+            <h2>Admin Dashboard</h2>
+            <p>Review feedback, active sessions, and registered user profiles.</p>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <span style={{ background: 'rgba(251, 191, 36, 0.15)', color: '#b45309', padding: '6px 12px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: '700' }}>
-            ⏳ {pendingFeedback.length} Pending
-          </span>
-          <span style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#065f46', padding: '6px 12px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: '700' }}>
-            ✓ {resolvedFeedback.length} Resolved
-          </span>
+        <div className="admin-overview-stats">
+          <div className="admin-overview-card pending">
+            <span className="admin-overview-icon">⏳</span>
+            <span><strong>{pendingFeedback.length}</strong><small>Pending</small></span>
+          </div>
+          <div className="admin-overview-card resolved">
+            <span className="admin-overview-icon">✓</span>
+            <span><strong>{resolvedFeedback.length}</strong><small>Resolved</small></span>
+          </div>
         </div>
       </div>
 
@@ -7587,7 +7772,7 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
           className={`admin-tab-btn ${adminTab === 'feedback' ? 'active' : ''}`}
           onClick={() => setAdminTab('feedback')}
         >
-          📬 Feedback
+          <span className="admin-tab-icon">📬</span><span>Feedback</span>
           {pendingFeedback.length > 0 && (
             <span className="admin-tab-badge">{pendingFeedback.length}</span>
           )}
@@ -7596,18 +7781,44 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
           className={`admin-tab-btn ${adminTab === 'sessions' ? 'active' : ''}`}
           onClick={() => setAdminTab('sessions')}
         >
-          🖥️ Sessions Log
+          <span className="admin-tab-icon">🖥️</span><span>Sessions</span>
         </button>
         <button
           className={`admin-tab-btn ${adminTab === 'profiles' ? 'active' : ''}`}
           onClick={() => setAdminTab('profiles')}
         >
-          👥 User Profiles
+          <span className="admin-tab-icon">👥</span><span>Profiles</span>
         </button>
       </div>
 
       {adminTab === 'feedback' ? (
         <>
+          <div className="admin-bulk-actions">
+            <div className="admin-bulk-copy">
+              <strong>Feedback reports</strong>
+              <span>Export all {feedback.length} report{feedback.length === 1 ? '' : 's'} or finish pending items in one action.</span>
+            </div>
+            <div className="admin-bulk-buttons">
+              <button
+                type="button"
+                className="admin-download-btn"
+                onClick={downloadAllReports}
+                disabled={feedback.length === 0 || isDownloadingReports}
+              >
+                <span>{isDownloadingReports ? '⏳' : '⬇'}</span>
+                {isDownloadingReports ? 'Preparing ZIP…' : 'Download reports'}
+              </button>
+              <button
+                type="button"
+                className="admin-resolve-all-btn"
+                onClick={resolveAllPending}
+                disabled={allPendingFeedback.length === 0 || isResolvingAll}
+              >
+                <span>{isResolvingAll ? '⏳' : '✓'}</span>
+                {isResolvingAll ? 'Resolving…' : `Resolve all (${allPendingFeedback.length})`}
+              </button>
+            </div>
+          </div>
           <div className="search-bar-wrapper" style={{ marginBottom: '24px' }}>
             <div className="search-input-container">
               <span className="search-icon">🔍</span>
@@ -8926,7 +9137,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
 
   if (activeSubView === 'admin') {
     return (
-      <div className="fade-in settings-container-premium">
+      <div className="fade-in settings-container-premium admin-settings-view">
         <div className="subview-header-premium">
           <div className="back-nav-premium" onClick={() => setActiveSubView(null)}>
             <button className="back-btn-premium">‹</button>
@@ -8934,7 +9145,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           </div>
           <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0 }}>Admin Dashboard</h2>
         </div>
-        <div className="subview-scroll-premium" style={{ paddingTop: '20px' }}>
+        <div className="subview-scroll-premium admin-subview-scroll" style={{ paddingTop: '20px' }}>
           <AdminSection feedback={adminFeedback} deleteFeedback={deleteFeedback} triggerConfirm={triggerConfirm} triggerToast={triggerToast} />
         </div>
       </div>
@@ -9160,15 +9371,16 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (iOS Safari & Web App Login Fix)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Feedback Export, Lightbox & Contact Copy)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🔐 Same-Origin Google Sign-In:</strong> Gumagana na nang diretso ang Google Login sa bagong iPhone Safari nang walang cross-site sessionStorage error.</li>
-                <li><strong>📱 Home Screen Web App (PWA):</strong> Inayos ang `auth/network-request-failed` sa iOS standalone Web App gamit ang same-origin auth proxy at redirect flow.</li>
+                <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
+                <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
+                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Nag-order buttons sa Order Details.</li>
               </ul>
             </div>
 
@@ -9503,4 +9715,4 @@ function ConfirmModal({ config, onClose }) {
 }
 
 export default App;
-export { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal };
+export { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection };

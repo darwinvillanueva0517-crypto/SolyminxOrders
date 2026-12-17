@@ -1,4 +1,4 @@
-import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate } from './orders';
+import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries } from './orders';
 
 test('shopping list reads every item and explicit quantities', () => {
   expect(countShoppingBouquets([{ items: [{ name: 'A', qty: 2 }, { name: 'B' }] }, { items: ['A'] }]))
@@ -52,4 +52,18 @@ test('restoring a canceled order without completion history preserves its actual
 test('restoring a canceled order does not undo its last partial payment', () => {
   expect(restoreOrderUpdate({ status: 'Canceled', total: 1100, balance: 350, payment: 'Downpayment', previousBalance: 550 }))
     .toMatchObject({ balance: 350, amountReceived: 750 });
+});
+
+test('parseContactEntries separates labeled and slash-delimited receiver and customer numbers', () => {
+  expect(parseContactEntries('09171234567 (Receiver) / 09987654321 (Customer)')).toEqual([
+    { label: 'Receiver', number: '09171234567' },
+    { label: 'Nag-order', number: '09987654321' }
+  ]);
+  expect(parseContactEntries('09171234567 / 09987654321')).toEqual([
+    { label: 'Receiver', number: '09171234567' },
+    { label: 'Nag-order', number: '09987654321' }
+  ]);
+  expect(parseContactEntries('09171234567')).toEqual([
+    { label: 'Contact', number: '09171234567' }
+  ]);
 });

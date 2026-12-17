@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal } from './App';
+import { OrderForm, InventorySection, OrderDetailModal, PaymentModal, ConfirmModal, AdminSection } from './App';
+import JSZip from 'jszip';
 
 jest.mock('./firebase', () => ({ db: {}, auth: {}, googleProvider: {} }));
+const mockUpdateDoc = jest.fn(() => Promise.resolve());
 jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(), query: jest.fn(), doc: jest.fn(), where: jest.fn(), orderBy: jest.fn(),
+  collection: jest.fn(), query: jest.fn(), doc: (...args) => args, where: jest.fn(), orderBy: jest.fn(),
+  updateDoc: (...args) => mockUpdateDoc(...args),
   onSnapshot: () => () => {}
 }));
 
@@ -185,4 +188,124 @@ test('confirmation keeps failed operations visible instead of closing as if succ
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('offline');
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test('admin feedback download exports all reports and available images into a zip', async () => {
+  const originalFetch = global.fetch;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+  let generatedBlob = null;
+  const triggerToast = jest.fn();
+
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, blob: async () => new Blob(['img-bytes'], { type: 'image/png' }) })
+    .mockResolvedValueOnce({ ok: false, status: 404 });
+  URL.createObjectURL = jest.fn((blob) => {
+    generatedBlob = blob;
+    return 'blob:test-zip';
+  });
+  URL.revokeObjectURL = jest.fn();
+  const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+  const feedback = [
+    { id: 'f1', status: 'pending', userName: 'Ana', userEmail: 'ana@example.com', text: 'Broken button', createdAt: '2026-12-17T10:00:00Z', imageUrl: 'https://example.com/a.png' },
+    { id: 'f2', status: 'resolved', userName: 'Ben', userEmail: 'ben@example.com', text: 'Missing image', createdAt: '2026-12-17T11:00:00Z', imageUrl: 'https://example.com/missing.jpg' }
+  ];
+
+  try {
+    render(<AdminSection feedback={feedback} deleteFeedback={jest.fn()} triggerConfirm={jest.fn()} triggerToast={triggerToast} />);
+    fireEvent.click(screen.getByRole('button', { name: /Download reports/i }));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
+
+    const zip = await JSZip.loadAsync(generatedBlob);
+    expect(Object.keys(zip.files)).toEqual(expect.arrayContaining([
+      'feedback-reports.csv',
+      'feedback-reports.json',
+      'README.txt',
+      'attachment-download-errors.txt',
+      'attachments/001-2026-12-17-Ana.png'
+    ]));
+    expect(triggerToast).toHaveBeenCalledWith('Reports downloaded. 1 image(s) could not be retrieved.');
+  } finally {
+    global.fetch = originalFetch;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+    clickSpy.mockRestore();
+  }
+});
+
+test('admin resolve all targets all pending reports regardless of search filter', async () => {
+  mockUpdateDoc.mockClear();
+  let confirmConfig = null;
+  const triggerToast = jest.fn();
+  const feedback = [
+    { id: 'f1', status: 'pending', userName: 'Ana', userEmail: 'ana@example.com', text: 'Alpha issue' },
+    { id: 'f2', status: 'pending', userName: 'Ben', userEmail: 'ben@example.com', text: 'Beta issue' },
+    { id: 'f3', status: 'resolved', userName: 'Cara', userEmail: 'cara@example.com', text: 'Done' }
+  ];
+
+  render(
+    <AdminSection
+      feedback={feedback}
+      deleteFeedback={jest.fn()}
+      triggerConfirm={(cfg) => { confirmConfig = cfg; }}
+      triggerToast={triggerToast}
+    />
+  );
+
+  fireEvent.change(screen.getByPlaceholderText(/Search feedback/i), { target: { value: 'Alpha' } });
+  const resolveBtn = screen.getByRole('button', { name: /Resolve all \(2\)/i });
+  fireEvent.click(resolveBtn);
+
+  expect(confirmConfig).not.toBeNull();
+  expect(confirmConfig.message).toContain('2 pending reports');
+  await act(async () => { await confirmConfig.onConfirm(); });
+
+  expect(mockUpdateDoc).toHaveBeenCalledTimes(2);
+  expect(mockUpdateDoc).toHaveBeenCalledWith([{}, 'feedback', 'f1'], { status: 'resolved' });
+  expect(mockUpdateDoc).toHaveBeenCalledWith([{}, 'feedback', 'f2'], { status: 'resolved' });
+  expect(triggerToast).toHaveBeenCalledWith('2 reports resolved! ✓');
+});
+
+test('order details modal renders separate copy buttons for receiver and nag-order numbers', async () => {
+  const originalClipboard = navigator.clipboard;
+  const writeText = jest.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText }
+  });
+  const triggerToast = jest.fn();
+
+  try {
+    render(
+      <OrderDetailModal
+        order={{
+          id: 'order-copy-1',
+          customer: 'Maria',
+          contact: '09171234567 (Receiver) / 09987654321 (Customer)',
+          deliveryDate: '2026-12-18',
+          total: 1000,
+          balance: 0,
+          payment: 'Fully Paid',
+          items: []
+        }}
+        viewPreference="classic"
+        onClose={jest.fn()}
+        triggerToast={triggerToast}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy Receiver/i }));
+    expect(writeText).toHaveBeenCalledWith('09171234567');
+    expect(triggerToast).toHaveBeenCalledWith('Receiver number copied! 📋');
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy Nag-order/i }));
+    expect(writeText).toHaveBeenCalledWith('09987654321');
+    expect(triggerToast).toHaveBeenCalledWith('Nag-order number copied! 📋');
+  } finally {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: originalClipboard
+    });
+  }
 });
