@@ -57,11 +57,11 @@ test('restoring a canceled order does not undo its last partial payment', () => 
 test('parseContactEntries separates labeled and slash-delimited receiver and customer numbers', () => {
   expect(parseContactEntries('09171234567 (Receiver) / 09987654321 (Customer)')).toEqual([
     { label: 'Receiver', number: '09171234567' },
-    { label: 'Nag-order', number: '09987654321' }
+    { label: 'Customer', number: '09987654321' }
   ]);
   expect(parseContactEntries('09171234567 / 09987654321')).toEqual([
     { label: 'Receiver', number: '09171234567' },
-    { label: 'Nag-order', number: '09987654321' }
+    { label: 'Customer', number: '09987654321' }
   ]);
   expect(parseContactEntries('09171234567')).toEqual([
     { label: 'Contact', number: '09171234567' }

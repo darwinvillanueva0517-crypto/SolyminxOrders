@@ -73,7 +73,7 @@ export const parseContactEntries = (contactStr) => {
     const lower = rawLabel.toLowerCase();
     let label = rawLabel;
     if (/receiver|recipient/.test(lower)) label = 'Receiver';
-    else if (/customer|sender|buyer|order/.test(lower)) label = 'Nag-order';
+    else if (/customer|sender|buyer|order/.test(lower)) label = 'Customer';
     labeledMatches.push({ label, number });
   }
   if (labeledMatches.length > 0) return labeledMatches;
@@ -81,7 +81,7 @@ export const parseContactEntries = (contactStr) => {
   const parts = raw.split(/\s*[/|,]\s*/).map(p => p.trim()).filter(Boolean);
   if (parts.length > 1) {
     return parts.map((number, idx) => ({
-      label: idx === 0 ? 'Receiver' : idx === 1 ? 'Nag-order' : `Contact ${idx + 1}`,
+      label: idx === 0 ? 'Receiver' : idx === 1 ? 'Customer' : `Contact ${idx + 1}`,
       number
     }));
   }

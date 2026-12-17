@@ -267,7 +267,7 @@ test('admin resolve all targets all pending reports regardless of search filter'
   expect(triggerToast).toHaveBeenCalledWith('2 reports resolved! ✓');
 });
 
-test('order details modal renders separate copy buttons for receiver and nag-order numbers', async () => {
+test('order details modal renders separate copy buttons for receiver and customer numbers', async () => {
   const originalClipboard = navigator.clipboard;
   const writeText = jest.fn().mockResolvedValue();
   Object.defineProperty(navigator, 'clipboard', {
@@ -299,9 +299,9 @@ test('order details modal renders separate copy buttons for receiver and nag-ord
     expect(writeText).toHaveBeenCalledWith('09171234567');
     expect(triggerToast).toHaveBeenCalledWith('Receiver number copied! 📋');
 
-    fireEvent.click(screen.getByRole('button', { name: /Copy Nag-order/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Copy Customer/i }));
     expect(writeText).toHaveBeenCalledWith('09987654321');
-    expect(triggerToast).toHaveBeenCalledWith('Nag-order number copied! 📋');
+    expect(triggerToast).toHaveBeenCalledWith('Customer number copied! 📋');
   } finally {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,

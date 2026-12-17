@@ -16,7 +16,7 @@
  * 🚀 VERSION 1.3.4 (Feedback Export, Lightbox Fix & Contact Copy) - December 17, 2026
  * - Adds Admin Feedback "Download reports" ZIP export (CSV, JSON, and attachments) and "Resolve all" bulk action.
  * - Fixes missing lightbox close (×) button on iPhone by adding safe-area-inset-top spacing and higher z-index.
- * - Adds separate "Copy Receiver" and "Copy Nag-order" buttons in Order Details when both numbers are present.
+ * - Adds separate "Copy Receiver" and "Copy Customer" buttons in Order Details when both numbers are present.
  * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.3 (iOS Safari & Web App Login Fix) - December 14, 2026
  * - Proxies /__/auth/* and /__/firebase/* on Cloudflare Pages for same-origin Google Sign-In.
@@ -2719,7 +2719,7 @@ function App() {
                 <li><strong>🔐 iOS Safari & Web App Login:</strong> Mas smooth at same-origin na ang Google Sign-In sa bagong iPhone.</li>
                 <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
                 <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
-                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Nag-order buttons sa Order Details.</li>
+                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Customer buttons sa Order Details.</li>
               </ul>
             </div>
 
@@ -9382,7 +9382,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
                 <li><strong>📦 Feedback Reports ZIP & Resolve All:</strong> Pwede nang i-download lahat ng feedback reports (kasama images) at i-resolve all sa Admin tab.</li>
                 <li><strong>🖼️ iPhone Lightbox × Fix:</strong> Kitang-kita at naki-click na ang × close button sa fullscreen image sa iPhone.</li>
-                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Nag-order buttons sa Order Details.</li>
+                <li><strong>📋 Separate Contact Copy:</strong> May hiwalay nang Copy Receiver at Copy Customer buttons sa Order Details.</li>
               </ul>
             </div>
 

@@ -11,7 +11,7 @@ Welcome to the official version history and release log for the **Solyminx Flora
 *   **Key Changes:**
     *   **Admin Feedback Export & Bulk Resolve:** Added "Download reports" ZIP export (`feedback-reports.csv`, `feedback-reports.json`, `attachments/`, and error log) and "Resolve all" bulk action with confirmation.
     *   **iPhone Lightbox Close Fix:** Added `safe-area-inset-top` positioning, higher `z-index`, and stronger button contrast so the `×` close button stays visible and clickable on iOS devices.
-    *   **Separate Contact Copy Buttons:** Order Details now renders separate **Copy Receiver** and **Copy Nag-order** buttons whenever both numbers are present.
+    *   **Separate Contact Copy Buttons:** Order Details now renders separate **Copy Receiver** and **Copy Customer** buttons whenever both numbers are present.
 
 ### 🏷️ Solyminx App v1.3.3 (iOS Safari & Web App Login Fix)
 *   **Release Date:** December 14, 2026
