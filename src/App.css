@@ -4855,6 +4855,85 @@ body.dark .receipt-btn.ready-msg-btn {
   border-color: rgba(244, 114, 182, 0.35);
 }
 
+.lalamove-quick-copy-box {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  background: rgba(255, 247, 237, 0.8);
+  margin-bottom: 10px;
+}
+
+.lalamove-quick-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #c2410c;
+}
+
+.lalamove-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.lalamove-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(249, 115, 22, 0.28);
+  background: #ffffff;
+  color: #9a3412;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.lalamove-pill-btn:hover {
+  transform: translateY(-1px);
+  background: #fff7ed;
+}
+
+.lalamove-pill-btn.copied {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #047857;
+}
+
+.lalamove-check {
+  font-size: 0.8rem;
+}
+
+body.dark .lalamove-quick-copy-box {
+  background: rgba(249, 115, 22, 0.1);
+  border-color: rgba(249, 115, 22, 0.28);
+}
+
+body.dark .lalamove-quick-header {
+  color: #fdba74;
+}
+
+body.dark .lalamove-pill-btn {
+  background: rgba(15, 23, 42, 0.65);
+  color: #fed7aa;
+  border-color: rgba(249, 115, 22, 0.3);
+}
+
+body.dark .lalamove-pill-btn.copied {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #6ee7b7;
+}
+
 @media (max-width: 640px) {
   .card-messages-modal {
     width: 96% !important;
@@ -10893,6 +10972,85 @@ body.dark .receipt-btn.ready-msg-btn {
   background: rgba(244, 114, 182, 0.16);
   color: #f9a8d4;
   border-color: rgba(244, 114, 182, 0.35);
+}
+
+.lalamove-quick-copy-box {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  background: rgba(255, 247, 237, 0.8);
+  margin-bottom: 10px;
+}
+
+.lalamove-quick-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #c2410c;
+}
+
+.lalamove-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.lalamove-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(249, 115, 22, 0.28);
+  background: #ffffff;
+  color: #9a3412;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.lalamove-pill-btn:hover {
+  transform: translateY(-1px);
+  background: #fff7ed;
+}
+
+.lalamove-pill-btn.copied {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #047857;
+}
+
+.lalamove-check {
+  font-size: 0.8rem;
+}
+
+body.dark .lalamove-quick-copy-box {
+  background: rgba(249, 115, 22, 0.1);
+  border-color: rgba(249, 115, 22, 0.28);
+}
+
+body.dark .lalamove-quick-header {
+  color: #fdba74;
+}
+
+body.dark .lalamove-pill-btn {
+  background: rgba(15, 23, 42, 0.65);
+  color: #fed7aa;
+  border-color: rgba(249, 115, 22, 0.3);
+}
+
+body.dark .lalamove-pill-btn.copied {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #6ee7b7;
 }
 
 @media (max-width: 640px) {

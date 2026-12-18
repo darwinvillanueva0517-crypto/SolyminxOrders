@@ -1,4 +1,4 @@
-import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage } from './orders';
+import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage, getLalamoveCopyFields } from './orders';
 
 test('shopping list reads every item and explicit quantities', () => {
   expect(countShoppingBouquets([{ items: [{ name: 'A', qty: 2 }, { name: 'B' }] }, { items: ['A'] }]))
@@ -100,4 +100,19 @@ test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages
   }, '3:00 PM');
   expect(paidPickupMsg).toContain('Fully paid na po ✅');
   expect(paidPickupMsg).toContain('around 3:00 PM');
+});
+
+test('getLalamoveCopyFields returns separate Lalamove fields with clean receiver phone', () => {
+  const fields = getLalamoveCopyFields({
+    customer: 'Guiselda Vicente',
+    contact: '09551943947 (Receiver) / 09511326388 (Customer)',
+    area: 'Santa Maria, Bulacan',
+    landmark: 'https://maps.app.goo.gl/wKBarPZo8TxsWqRg8'
+  });
+  expect(fields).toEqual([
+    { id: 'maps', label: '📍 Maps Link', value: 'https://maps.app.goo.gl/wKBarPZo8TxsWqRg8' },
+    { id: 'address', label: '🏠 Address', value: 'Santa Maria, Bulacan' },
+    { id: 'name', label: '👤 Receiver', value: 'Guiselda Vicente' },
+    { id: 'phone', label: '📞 Phone', value: '09551943947' }
+  ]);
 });

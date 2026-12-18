@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.0 (Lalamove 4-Box Quick Copy) - December 18, 2026
+ * - Adds a "Lalamove Quick Copy" panel in Order Details with separate tap-to-copy pills for Maps Link, Address, Receiver Name, and Receiver Phone (plus Copy All for driver chat).
+ * - Marks each copied pill with a green checkmark so you never lose track while pasting into Lalamove's separate input boxes.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.9 (1-Tap Ready / Balance Dispatch Message) - December 18, 2026
  * - Adds a 1-tap "Copy Ready / Balance Msg" button in Order Details pre-filled with customer name, bouquet, remaining balance, GCash details, and delivery/pick-up status.
  * ----------------------------------------------------------------------------
@@ -252,7 +256,7 @@ import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getD
 import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
-import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage } from './domain/orders';
+import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage, getLalamoveCopyFields } from './domain/orders';
 import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
@@ -554,8 +558,13 @@ function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, 
   const receiptRef = useRef(null);
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [copiedLalamove, setCopiedLalamove] = useState({});
+  useEffect(() => {
+    setCopiedLalamove({});
+  }, [order?.id]);
   if (!order) return null;
   const receiptAmounts = getReceiptAmounts(order);
+  const lalamoveFields = order.deliveryMethod === 'Lalamove' ? getLalamoveCopyFields(order) : [];
 
   const formatReceiptDate = (dateVal) => {
     let dateObj = null;
@@ -1445,6 +1454,46 @@ THANK YOU FOR YOUR ORDER!
             </div>
           </div>
 
+          {lalamoveFields.length > 0 && (
+            <div className="lalamove-quick-copy-box" onClick={e => e.stopPropagation()}>
+              <div className="lalamove-quick-header">
+                <span>🛵 Lalamove Quick Copy</span>
+                <button
+                  type="button"
+                  className="copy-mini-btn"
+                  onClick={() => {
+                    const allText = lalamoveFields.map(f => f.value).join('\n');
+                    safeCopyToClipboard(allText);
+                    if (triggerToast) triggerToast('All Lalamove details copied! 🛵');
+                  }}
+                >
+                  📋 Copy All
+                </button>
+              </div>
+              <div className="lalamove-quick-grid">
+                {lalamoveFields.map((field, idx) => {
+                  const isCopied = !!copiedLalamove[field.id];
+                  return (
+                    <button
+                      key={field.id}
+                      type="button"
+                      className={`lalamove-pill-btn ${isCopied ? 'copied' : ''}`}
+                      onClick={() => {
+                        safeCopyToClipboard(field.value);
+                        setCopiedLalamove(prev => ({ ...prev, [field.id]: true }));
+                        if (triggerToast) triggerToast(`${field.label} copied! 📋`);
+                      }}
+                      title={field.value}
+                    >
+                      <span>{idx + 1}. {field.label}</span>
+                      {isCopied && <span className="lalamove-check">✅</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
             <button
               type="button"
@@ -1890,7 +1939,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.3.9';
+const APP_VERSION = '1.4.0';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3175,7 +3224,7 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>💬 1-Tap Ready / Balance Msg:</strong> May button na sa Order Details para i-copy agad ang ready-for-dispatch message na naka-fill ang pangalan, bouquet, at remaining balance!</li>
+                <li><strong>🛵 Lalamove Quick Copy:</strong> Sa Order Details, magkakasama na ang separate buttons para sa Maps Link, Address, Receiver Name, at Phone (may ✅ checkmark pag na-copy na para sa bawat box ng Lalamove)!</li>
               </ul>
             </div>
 
@@ -9870,14 +9919,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (1-Tap Ready / Balance Message)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Lalamove 4-Box Quick Copy)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>💬 1-Tap Ready / Balance Msg:</strong> May button na sa Order Details para i-copy ang message na may pangalan, bouquet, at remaining balance!</li>
+                <li><strong>🛵 Lalamove Quick Copy:</strong> Separate tap-to-copy pills sa Order Details para sa Maps Link, Address, Receiver, at Phone with ✅ progress checkmarks!</li>
               </ul>
             </div>
 

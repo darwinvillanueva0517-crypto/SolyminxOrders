@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.0 (Lalamove 4-Box Quick Copy)
+*   **Release Date:** December 18, 2026
+*   **Key Changes:**
+    *   **🛵 Lalamove Quick Copy Panel:** Added a dedicated 2×2 tap-to-copy strip inside Order Details for Lalamove orders (`1. Maps Link`, `2. Address`, `3. Receiver`, `4. Phone`, plus `Copy All`), with green `✅` checkmarks tracking each field you've copied while filling out Lalamove's separate boxes.
+
 ### 🏷️ Solyminx App v1.3.9 (1-Tap Ready / Balance Dispatch Message)
 *   **Release Date:** December 18, 2026
 *   **Key Changes:**

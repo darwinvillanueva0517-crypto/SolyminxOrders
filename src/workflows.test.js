@@ -283,7 +283,9 @@ test('order details modal renders separate copy buttons for receiver and custome
           id: 'order-copy-1',
           customer: 'Maria',
           contact: '09171234567 (Receiver) / 09987654321 (Customer)',
+          area: '123 Rose St.',
           landmark: 'https://maps.app.goo.gl/wKBarPZo8TxsWqRg8',
+          deliveryMethod: 'Lalamove',
           deliveryDate: '2026-12-18',
           total: 1000,
           balance: 0,
@@ -306,6 +308,13 @@ test('order details modal renders separate copy buttons for receiver and custome
 
     fireEvent.click(screen.getByTitle('Copy Landmark'));
     expect(writeText).toHaveBeenCalledWith('https://maps.app.goo.gl/wKBarPZo8TxsWqRg8');
+
+    fireEvent.click(screen.getByRole('button', { name: /1\. 📍 Maps Link/i }));
+    expect(writeText).toHaveBeenCalledWith('https://maps.app.goo.gl/wKBarPZo8TxsWqRg8');
+    expect(screen.getByRole('button', { name: /1\. 📍 Maps Link/i })).toHaveClass('copied');
+
+    fireEvent.click(screen.getByRole('button', { name: /4\. 📞 Phone/i }));
+    expect(writeText).toHaveBeenCalledWith('09171234567');
 
     fireEvent.click(screen.getByRole('button', { name: /Copy Ready \/ Balance Msg/i }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hi Maria!'));

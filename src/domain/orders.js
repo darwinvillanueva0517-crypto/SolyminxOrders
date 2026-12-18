@@ -176,3 +176,16 @@ export const buildReadyDispatchMessage = (order = {}, formattedTime = '') => {
 
   return lines.join('\n');
 };
+
+export const getLalamoveCopyFields = (order = {}) => {
+  const contactEntries = parseContactEntries(order.contact);
+  const receiverEntry = contactEntries.find(e => e.label === 'Receiver') || contactEntries[0];
+  const receiverPhone = receiverEntry?.number || '';
+
+  const fields = [];
+  if (order.landmark) fields.push({ id: 'maps', label: '📍 Maps Link', value: String(order.landmark).trim() });
+  if (order.area) fields.push({ id: 'address', label: '🏠 Address', value: String(order.area).trim() });
+  if (order.customer) fields.push({ id: 'name', label: '👤 Receiver', value: String(order.customer).trim() });
+  if (receiverPhone) fields.push({ id: 'phone', label: '📞 Phone', value: receiverPhone });
+  return fields;
+};
