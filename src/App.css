@@ -4839,6 +4839,22 @@ body.dark .card-section-toggle {
   color: #6ee7b7;
 }
 
+.receipt-btn.ready-msg-btn {
+  background: linear-gradient(135deg, #fdf2f8, #fce7f3);
+  color: #be185d;
+  border: 1.5px solid #f9a8d4;
+}
+
+.receipt-btn.ready-msg-btn:hover {
+  background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+}
+
+body.dark .receipt-btn.ready-msg-btn {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f9a8d4;
+  border-color: rgba(244, 114, 182, 0.35);
+}
+
 @media (max-width: 640px) {
   .card-messages-modal {
     width: 96% !important;
@@ -10861,6 +10877,22 @@ body.dark-theme .payment-custom-input {
 body.dark .card-section-toggle {
   background: rgba(16, 185, 129, 0.14);
   color: #6ee7b7;
+}
+
+.receipt-btn.ready-msg-btn {
+  background: linear-gradient(135deg, #fdf2f8, #fce7f3);
+  color: #be185d;
+  border: 1.5px solid #f9a8d4;
+}
+
+.receipt-btn.ready-msg-btn:hover {
+  background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+}
+
+body.dark .receipt-btn.ready-msg-btn {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f9a8d4;
+  border-color: rgba(244, 114, 182, 0.35);
 }
 
 @media (max-width: 640px) {

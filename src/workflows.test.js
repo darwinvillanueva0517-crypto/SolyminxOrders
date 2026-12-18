@@ -306,6 +306,10 @@ test('order details modal renders separate copy buttons for receiver and custome
 
     fireEvent.click(screen.getByTitle('Copy Landmark'));
     expect(writeText).toHaveBeenCalledWith('https://maps.app.goo.gl/wKBarPZo8TxsWqRg8');
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy Ready \/ Balance Msg/i }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hi Maria!'));
+    expect(triggerToast).toHaveBeenCalledWith('Ready / Balance message copied! 💬');
   } finally {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,

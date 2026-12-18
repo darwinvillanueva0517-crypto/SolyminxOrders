@@ -13,6 +13,9 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.3.9 (1-Tap Ready / Balance Dispatch Message) - December 18, 2026
+ * - Adds a 1-tap "Copy Ready / Balance Msg" button in Order Details pre-filled with customer name, bouquet, remaining balance, GCash details, and delivery/pick-up status.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.3.8 (Card Checklist Sections & Mobile Polish) - December 17, 2026
  * - Restricts card check-off to the checkbox itself so tapping names/text never checks cards accidentally.
  * - Moves checked cards into a separate collapsible "Done / Printed" section below "To Print / Write".
@@ -249,7 +252,7 @@ import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, getD
 import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
-import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages } from './domain/orders';
+import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage } from './domain/orders';
 import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
@@ -1443,6 +1446,23 @@ THANK YOU FOR YOUR ORDER!
           </div>
 
           <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+            <button
+              type="button"
+              className="receipt-btn ready-msg-btn"
+              style={{ flex: 1 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                const formattedTime = order.preferredTime ? formatTime(order.preferredTime) : '';
+                const msg = buildReadyDispatchMessage(order, formattedTime);
+                safeCopyToClipboard(msg);
+                if (triggerToast) triggerToast('Ready / Balance message copied! 💬');
+              }}
+            >
+              💬 Copy Ready / Balance Msg
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
             <button className="receipt-btn secondary" style={{ flex: 1 }} onClick={copyReceiptToClipboard} disabled={isCopying || isDownloading}>
               {isCopying ? '⌛ Generating...' : isIOSDevice ? '📤 Share Image' : '📋 Copy Image'}
             </button>
@@ -1870,7 +1890,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.3.8';
+const APP_VERSION = '1.3.9';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3155,8 +3175,7 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>☑️ Exact Checkbox Control:</strong> Sa mismong checkbox na lang nache-check ang card (hindi aksidente pag name ang na-click).</li>
-                <li><strong>📂 Separate Done Area:</strong> Awtomatikong lumilipat sa "Done / Printed" section ang na-check para kitang-kita agad ang next na ipi-print sa PC at phone!</li>
+                <li><strong>💬 1-Tap Ready / Balance Msg:</strong> May button na sa Order Details para i-copy agad ang ready-for-dispatch message na naka-fill ang pangalan, bouquet, at remaining balance!</li>
               </ul>
             </div>
 
@@ -9851,15 +9870,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Card Checklist & Mobile Polish)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (1-Tap Ready / Balance Message)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>☑️ Exact Checkbox Control:</strong> Sa mismong checkbox na lang nache-check ang card (hindi aksidente pag name ang na-click).</li>
-                <li><strong>📂 Separate Done Area:</strong> Lumilipat sa "Done / Printed" section ang na-check para kita agad ang susunod sa PC at mobile.</li>
+                <li><strong>💬 1-Tap Ready / Balance Msg:</strong> May button na sa Order Details para i-copy ang message na may pangalan, bouquet, at remaining balance!</li>
               </ul>
             </div>
 

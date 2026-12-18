@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.3.9 (1-Tap Ready / Balance Dispatch Message)
+*   **Release Date:** December 18, 2026
+*   **Key Changes:**
+    *   **1-Tap Ready / Balance Msg:** Added a `💬 Copy Ready / Balance Msg` button in Order Details that copies a ready-to-send Messenger/TikTok message pre-filled with the customer's name, bouquet items, remaining balance + GCash details (or Fully Paid status), and delivery/pick-up info.
+
 ### 🏷️ Solyminx App v1.3.8 (Card Checklist Sections & Mobile Polish)
 *   **Release Date:** December 17, 2026
 *   **Key Changes:**

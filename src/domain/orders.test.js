@@ -1,4 +1,4 @@
-import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages } from './orders';
+import { countShoppingBouquets, getItemQuantity, getCatalogNames, needsPreparation, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage } from './orders';
 
 test('shopping list reads every item and explicit quantities', () => {
   expect(countShoppingBouquets([{ items: [{ name: 'A', qty: 2 }, { name: 'B' }] }, { items: ['A'] }]))
@@ -77,4 +77,27 @@ test('extractCardMessages collects non-empty card messages sorted by time and sk
   expect(entries).toHaveLength(2);
   expect(entries[0]).toMatchObject({ customer: 'Early', bouquetName: 'Mochi', message: 'Love you!' });
   expect(entries[1]).toMatchObject({ customer: 'Late', bouquetName: 'Nami', message: 'Happy Vday!' });
+});
+
+test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages accurately', () => {
+  const unpaidMsg = buildReadyDispatchMessage({
+    customer: 'Ana',
+    items: [{ name: 'Nami Bouquet (4)' }],
+    balance: 450,
+    deliveryMethod: 'Lalamove',
+    deliveryPayer: 'Paid by Recipient'
+  });
+  expect(unpaidMsg).toContain('Hi Ana! 🌸 Ready na po ang Nami Bouquet (4) niyo.');
+  expect(unpaidMsg).toContain('Remaining balance: ₱450.00 (before delivery).');
+  expect(unpaidMsg).toContain('GCash: 09953811294 (Shaina C.)');
+  expect(unpaidMsg).toContain('Lalamove fee to be paid by recipient');
+
+  const paidPickupMsg = buildReadyDispatchMessage({
+    customer: 'Ben',
+    items: [{ name: 'Mochi Bouquet' }],
+    balance: 0,
+    deliveryMethod: 'Home Pick-up'
+  }, '3:00 PM');
+  expect(paidPickupMsg).toContain('Fully paid na po ✅');
+  expect(paidPickupMsg).toContain('around 3:00 PM');
 });

@@ -142,3 +142,37 @@ export const extractCardMessages = (orders = []) => {
 
   return entries;
 };
+
+export const buildReadyDispatchMessage = (order = {}, formattedTime = '') => {
+  const customerName = (order.customer || 'there').trim();
+  const bouquetNames = getOrderItems(order)
+    .map(it => (typeof it === 'string' ? it : it?.name))
+    .filter(Boolean)
+    .join(', ') || 'bouquet';
+  const balance = money(order.balance);
+  const method = order.deliveryMethod || 'Lalamove';
+
+  const lines = [`Hi ${customerName}! 🌸 Ready na po ang ${bouquetNames} niyo.`];
+
+  if (balance > 0) {
+    const stageLabel = method === 'Home Pick-up' ? 'pick-up' : method === 'Meet-up' ? 'meet-up' : 'delivery';
+    lines.push(`Remaining balance: ₱${balance.toFixed(2)} (before ${stageLabel}).`);
+    lines.push('GCash: 09953811294 (Shaina C.)');
+  } else {
+    lines.push('Fully paid na po ✅');
+  }
+
+  if (method === 'Home Pick-up') {
+    const timeNote = formattedTime && formattedTime !== '⏰ Time TBD' ? ` around ${formattedTime}` : '';
+    lines.push(`Pwede na po i-pick up anytime${timeNote}! 💐`);
+  } else if (method === 'Meet-up') {
+    const locNote = order.area ? ` sa ${order.area}` : '';
+    lines.push(`Ready na po for meet-up${locNote}! 💐`);
+  } else if (order.deliveryPayer === 'Paid by Recipient') {
+    lines.push('Ready na po for Lalamove booking (Lalamove fee to be paid by recipient). 🛵💐');
+  } else {
+    lines.push('Ready na po for Lalamove booking! 🛵💐');
+  }
+
+  return lines.join('\n');
+};
