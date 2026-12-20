@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.3 (Quick Copy Images - Card & Sticker)
+*   **Release Date:** December 20, 2026
+*   **Key Changes:**
+    *   **Quick Copy Images Widget:** Added a collapsible widget directly below Quick Copy Messages on Home with separate **Cards** and **Stickers** tabs (pre-loaded with the official floral card template and Solyminx logo sticker).
+    *   **1-Tap Actions & Custom Uploads:** Supports tapping thumbnails to preview, 1-tap `Copy` image to clipboard, `Save` PNG, and uploading custom Cards or Stickers stored locally.
+
 ### 🏷️ Solyminx App v1.4.1 (UI & Usability Audit Fixes)
 *   **Release Date:** December 20, 2026
 *   **Key Changes:**

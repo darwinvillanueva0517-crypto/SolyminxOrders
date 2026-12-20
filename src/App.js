@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.3 (Quick Copy Images - Card & Sticker) - December 20, 2026
+ * - Adds a collapsible "Quick Copy Images" widget directly below Quick Copy Messages on Home.
+ * - Separates Card and Sticker categories with 1-tap Copy Image, Save PNG, Preview, and custom image upload support.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.1 (UI & Usability Audit Fixes) - December 20, 2026
  * - Fixes Dark Mode contrast across Settings, Home, Admin, Card Messages, and Lalamove Quick Copy by syncing both dark and dark-theme body classes.
  * - Eliminates FAB overlap on Orders, Sales, and Settings; prevents Calendar unpaid badge from occluding mobile day cell taps.
@@ -1944,7 +1948,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.3';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3231,8 +3235,7 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🌙 Dark Mode Fix:</strong> Malinaw na ang text contrast sa Settings, Home, Card Messages, at Lalamove Quick Copy!</li>
-                <li><strong>📱 Mobile & Desktop Polish:</strong> Inalis ang FAB overlaps, Calendar unpaid badge occlusion, cramped Settings/Card Messages buttons, sidebar email overflow, at pluralization/punctuation typos.</li>
+                <li><strong>🖼️ Quick Copy Images (Cards & Stickers):</strong> Sa baba ng Quick Copy Messages sa Home, may hiwalay nang <strong>Cards</strong> at <strong>Stickers</strong> tabs na may 1-tap Copy, Save PNG, Preview, at custom upload!</li>
               </ul>
             </div>
 
@@ -3847,6 +3850,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
       {/* ✏️ Quick Copy Messages Widget */}
       <QuickMessages triggerToast={triggerToast} />
 
+      {/* 🖼️ Quick Copy Images Widget (Cards & Stickers) */}
+      <QuickImages triggerToast={triggerToast} setFullscreenImage={setFullscreenImage} />
+
       {/* Consolidated Order Detail Modal */}
       <OrderDetailModal
         order={selectedOrder}
@@ -3872,6 +3878,231 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         allOrders={orders}
         triggerToast={triggerToast}
       />
+    </div>
+  );
+}
+
+// --- Quick Copy Images Component (Cards & Stickers) ---
+function QuickImages({ triggerToast, setFullscreenImage }) {
+  const STORAGE_KEY = 'solyminx_quick_images_v1';
+  const defaultImages = {
+    card: [
+      { id: 'default-card', label: 'Floral Thank You Card', src: '/card-template.png', isDefault: true }
+    ],
+    sticker: [
+      { id: 'default-sticker', label: 'Solyminx Logo Sticker', src: '/1by1 logo orders app.png', isDefault: true }
+    ]
+  };
+
+  const [store, setStore] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          card: Array.isArray(parsed.card) ? parsed.card : defaultImages.card,
+          sticker: Array.isArray(parsed.sticker) ? parsed.sticker : defaultImages.sticker
+        };
+      }
+    } catch {}
+    return defaultImages;
+  });
+  const [isOpen, setIsOpen] = useState(false);
+  const [category, setCategory] = useState('card');
+  const [copiedId, setCopiedId] = useState(null);
+  const [newLabel, setNewLabel] = useState('');
+  const fileInputRef = useRef(null);
+
+  const persistStore = (next) => {
+    setStore(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      if (triggerToast) triggerToast('Storage full. Try a smaller image or delete old items.');
+    }
+  };
+
+  const fetchAsPngBlob = async (src) => {
+    const res = await fetch(src);
+    const blob = await res.blob();
+    if (blob.type === 'image/png') return blob;
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob((pngBlob) => pngBlob ? resolve(pngBlob) : reject(new Error('PNG conversion failed')), 'image/png');
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(blob);
+    });
+  };
+
+  const handleCopyImage = async (item) => {
+    try {
+      const pngBlob = await fetchAsPngBlob(item.src);
+      if (navigator.clipboard && typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+        setCopiedId(item.id);
+        if (triggerToast) triggerToast(`Copied image: ${item.label} 🖼️`);
+        setTimeout(() => setCopiedId(null), 1500);
+        return;
+      }
+      // Fallback: share/download when ClipboardItem is unavailable
+      triggerBlobDownload(pngBlob, `${safeCardFileName(item.label, category)}.png`);
+      if (triggerToast) triggerToast('Saved image (direct copy not supported on this browser).');
+    } catch (err) {
+      console.error('Quick image copy error:', err);
+      if (triggerToast) triggerToast('Could not copy image. Use Save instead.');
+    }
+  };
+
+  const handleSaveImage = async (item) => {
+    try {
+      const res = await fetch(item.src);
+      const blob = await res.blob();
+      triggerBlobDownload(blob, `${safeCardFileName(item.label, category)}.png`);
+      if (triggerToast) triggerToast(`Saved: ${item.label} 💾`);
+    } catch (err) {
+      console.error('Quick image save error:', err);
+      if (triggerToast) triggerToast('Could not save image.');
+    }
+  };
+
+  const handleUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const label = newLabel.trim() || file.name.replace(/\.[^.]+$/, '');
+      const entry = { id: `${category}-${Date.now()}`, label, src: reader.result, isDefault: false };
+      persistStore({ ...store, [category]: [...store[category], entry] });
+      setNewLabel('');
+      if (triggerToast) triggerToast(`Added to ${category === 'card' ? 'Cards' : 'Stickers'}! ✨`);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDelete = (id) => {
+    persistStore({ ...store, [category]: store[category].filter(i => i.id !== id) });
+    if (triggerToast) triggerToast('Image removed 🗑️');
+  };
+
+  const items = store[category] || [];
+  const totalCount = (store.card?.length || 0) + (store.sticker?.length || 0);
+
+  return (
+    <div className="quick-images-widget">
+      <div
+        className={`quick-images-header ${isOpen ? 'open' : ''}`}
+        onClick={() => setIsOpen(v => !v)}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ fontSize: '1.2rem' }}>🖼️</span>
+          <div>
+            <strong className="quick-images-title">Quick Copy Images</strong>
+            <div className="quick-images-sub">{store.card.length} card{store.card.length === 1 ? '' : 's'} • {store.sticker.length} sticker{store.sticker.length === 1 ? '' : 's'}</div>
+          </div>
+        </div>
+        <span className="quick-images-toggle">{isOpen ? 'Close ▲' : `Open (${totalCount}) ▼`}</span>
+      </div>
+
+      {isOpen && (
+        <div className="quick-images-body fade-in">
+          <div className="quick-images-tabs">
+            <button
+              type="button"
+              className={`quick-img-tab ${category === 'card' ? 'active' : ''}`}
+              onClick={() => setCategory('card')}
+            >
+              💌 Cards ({store.card.length})
+            </button>
+            <button
+              type="button"
+              className={`quick-img-tab ${category === 'sticker' ? 'active' : ''}`}
+              onClick={() => setCategory('sticker')}
+            >
+              🏷️ Stickers ({store.sticker.length})
+            </button>
+          </div>
+
+          <div className="quick-images-grid">
+            {items.length === 0 ? (
+              <div className="quick-images-empty">
+                No {category === 'card' ? 'cards' : 'stickers'} saved yet. Add one below!
+              </div>
+            ) : (
+              items.map(item => (
+                <div key={item.id} className="quick-image-card">
+                  <div
+                    className="quick-image-thumb-wrap"
+                    onClick={() => setFullscreenImage && setFullscreenImage(item.src)}
+                    title="Tap to preview"
+                  >
+                    <img src={item.src} alt={item.label} className="quick-image-thumb" />
+                  </div>
+                  <div className="quick-image-label">{item.label}</div>
+                  <div className="quick-image-actions">
+                    <button
+                      type="button"
+                      className="copy-mini-btn"
+                      onClick={() => handleCopyImage(item)}
+                    >
+                      {copiedId === item.id ? '✅ Copied' : '📋 Copy'}
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-mini-btn"
+                      onClick={() => handleSaveImage(item)}
+                    >
+                      💾 Save
+                    </button>
+                    {!item.isDefault && (
+                      <button
+                        type="button"
+                        className="copy-mini-btn danger"
+                        onClick={() => handleDelete(item.id)}
+                        title="Delete image"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="quick-images-upload-row">
+            <input
+              type="text"
+              placeholder={`Optional ${category === 'card' ? 'card' : 'sticker'} label...`}
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              className="quick-images-label-input"
+            />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleUpload}
+            />
+            <button
+              type="button"
+              className="quick-images-add-btn"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              + Add {category === 'card' ? 'Card' : 'Sticker'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -9938,15 +10169,14 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (UI & Usability Audit Fixes)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Quick Copy Images - Card & Sticker)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🌙 Dark Mode Fix:</strong> Synced dark theme contrast across Settings, Home, Card Messages, and Lalamove Quick Copy.</li>
-                <li><strong>📱 Mobile & Desktop Polish:</strong> Fixed FAB overlaps, Calendar unpaid badge clicks, cramped buttons, sidebar email overflow, and pluralization.</li>
+                <li><strong>🖼️ Quick Copy Images:</strong> Separate <strong>Cards</strong> and <strong>Stickers</strong> widget below Quick Copy Messages with 1-tap Copy, Save, Preview, and custom uploads!</li>
               </ul>
             </div>
 
