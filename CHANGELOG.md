@@ -6,12 +6,6 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
-### 🏷️ Solyminx App v1.4.2 (100% Digital Loyalty Card)
-*   **Release Date:** December 20, 2026
-*   **Key Changes:**
-    *   **🪪 Digital Loyalty Card Panel:** Added a Loyalty Card tracker inside Order Details that auto-counts each customer's qualifying orders (`5 Blooms → FREE Mini Bouquet on the 6th order`), excluding canceled/terminal orders.
-    *   **1-Click PNG & Message Export:** Generates a pastel floral **Solyminx Digital Loyalty Card** PNG (`1080 × 620`) and a ready-to-send Messenger/TikTok payment thank-you message showing earned stamps and reward status.
-
 ### 🏷️ Solyminx App v1.4.1 (UI & Usability Audit Fixes)
 *   **Release Date:** December 20, 2026
 *   **Key Changes:**

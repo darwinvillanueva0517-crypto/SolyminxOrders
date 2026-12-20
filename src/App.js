@@ -13,10 +13,6 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
- * 🚀 VERSION 1.4.2 (100% Digital Loyalty Card) - December 20, 2026
- * - Adds a Digital Loyalty Card panel in Order Details (5 Blooms -> FREE Mini Bouquet on the 6th order).
- * - Automatically counts qualifying orders per customer and generates a downloadable pastel floral PNG card + ready-to-send Messenger/TikTok message.
- * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.1 (UI & Usability Audit Fixes) - December 20, 2026
  * - Fixes Dark Mode contrast across Settings, Home, Admin, Card Messages, and Lalamove Quick Copy by syncing both dark and dark-theme body classes.
  * - Eliminates FAB overlap on Orders, Sales, and Settings; prevents Calendar unpaid badge from occluding mobile day cell taps.
@@ -267,8 +263,6 @@ import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
 import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage, getLalamoveCopyFields } from './domain/orders';
 import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
-import { getCustomerLoyaltyStatus, buildLoyaltyMessage } from './domain/loyalty';
-import { loyaltyCardToPngBlob } from './domain/loyaltyCardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
@@ -565,19 +559,17 @@ const safeCopyToClipboard = (text) => {
 
 // --- Order Detail Modal Component ---
 // --- Order Detail Modal Component ---
-function OrderDetailModal({ order, allOrders, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast, setEditingOrder, setActiveTab, openPaymentModal }) {
+function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, setReschedulingOrder, updateOrder, completeOrder, triggerConfirm, triggerToast, setEditingOrder, setActiveTab, openPaymentModal }) {
   const receiptRef = useRef(null);
   const [isCopying, setIsCopying] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [copiedLalamove, setCopiedLalamove] = useState({});
-  const [isSavingLoyalty, setIsSavingLoyalty] = useState(false);
   useEffect(() => {
     setCopiedLalamove({});
   }, [order?.id]);
   if (!order) return null;
   const receiptAmounts = getReceiptAmounts(order);
   const lalamoveFields = order.deliveryMethod === 'Lalamove' ? getLalamoveCopyFields(order) : [];
-  const loyaltyStatus = getCustomerLoyaltyStatus(order, allOrders || [order]);
 
   const formatReceiptDate = (dateVal) => {
     let dateObj = null;
@@ -1467,60 +1459,6 @@ THANK YOU FOR YOUR ORDER!
             </div>
           </div>
 
-          <div className="loyalty-panel-box" onClick={e => e.stopPropagation()}>
-            <div className="loyalty-panel-header">
-              <span>
-                {loyaltyStatus.isEligible ? '🎁 ' : '🌸 '}
-                <strong>Loyalty Card:</strong> {loyaltyStatus.displayStamps} / {loyaltyStatus.target} Blooms
-              </span>
-              <span className={`loyalty-status-pill ${loyaltyStatus.isEligible ? 'eligible' : ''}`}>
-                {loyaltyStatus.isEligible
-                  ? 'FREE Mini Bouquet Unlocked!'
-                  : `${loyaltyStatus.remaining} more`}
-              </span>
-            </div>
-            <div className="loyalty-panel-dots" aria-label={`${loyaltyStatus.displayStamps} of ${loyaltyStatus.target} blooms collected`}>
-              {Array.from({ length: loyaltyStatus.target }).map((_, i) => (
-                <span key={i} className={`loyalty-dot ${i < loyaltyStatus.displayStamps ? 'filled' : ''}`}>
-                  {i < loyaltyStatus.displayStamps ? '✿' : i + 1}
-                </span>
-              ))}
-              <span className={`loyalty-dot reward ${loyaltyStatus.isEligible ? 'filled' : ''}`} title="FREE Mini Bouquet">🎁</span>
-            </div>
-            <div className="loyalty-panel-actions">
-              <button
-                type="button"
-                className="copy-mini-btn"
-                disabled={isSavingLoyalty}
-                onClick={async () => {
-                  setIsSavingLoyalty(true);
-                  try {
-                    const blob = await loyaltyCardToPngBlob(loyaltyStatus);
-                    triggerBlobDownload(blob, `${safeCardFileName(loyaltyStatus.customerName, 'customer')}-loyalty-card.png`);
-                    if (triggerToast) triggerToast('Digital Loyalty Card saved! 🪪');
-                  } catch (err) {
-                    console.error('Loyalty card error:', err);
-                    if (triggerToast) triggerToast('Could not generate loyalty card.');
-                  } finally {
-                    setIsSavingLoyalty(false);
-                  }
-                }}
-              >
-                {isSavingLoyalty ? '⏳ Saving...' : '🪪 Save Loyalty Card'}
-              </button>
-              <button
-                type="button"
-                className="copy-mini-btn"
-                onClick={() => {
-                  safeCopyToClipboard(buildLoyaltyMessage(loyaltyStatus));
-                  if (triggerToast) triggerToast('Loyalty message copied! 💬');
-                }}
-              >
-                📋 Copy Loyalty Msg
-              </button>
-            </div>
-          </div>
-
           {lalamoveFields.length > 0 && (
             <div className="lalamove-quick-copy-box" onClick={e => e.stopPropagation()}>
               <div className="lalamove-quick-header">
@@ -2006,7 +1944,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.1';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3293,7 +3231,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🪪 100% Digital Loyalty Card:</strong> Sa Order Details, kita na ang stamps ng customer (<code>X / 5 Blooms</code>) at may 1-click <strong>Save Loyalty Card PNG</strong> + <strong>Copy Loyalty Msg</strong> para i-send pagkabayad!</li>
+                <li><strong>🌙 Dark Mode Fix:</strong> Malinaw na ang text contrast sa Settings, Home, Card Messages, at Lalamove Quick Copy!</li>
+                <li><strong>📱 Mobile & Desktop Polish:</strong> Inalis ang FAB overlaps, Calendar unpaid badge occlusion, cramped Settings/Card Messages buttons, sidebar email overflow, at pluralization/punctuation typos.</li>
               </ul>
             </div>
 
@@ -3911,7 +3850,6 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
       {/* Consolidated Order Detail Modal */}
       <OrderDetailModal
         order={selectedOrder}
-        allOrders={orders}
         onClose={() => setSelectedOrder(null)}
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
@@ -5521,7 +5459,6 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
       {/* Consolidated Order Detail Modal */}
       <OrderDetailModal
         order={selectedOrder}
-        allOrders={orders}
         onClose={() => setSelectedOrder(null)}
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
@@ -7509,7 +7446,6 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
         isOpen={!!selectedOrder}
         onClose={() => setSelectedOrder(null)}
         order={selectedOrder}
-        allOrders={allOrders}
         viewPreference={viewPreference}
         setFullscreenImage={setFullscreenImage}
         setReschedulingOrder={setReschedulingOrder}
@@ -10002,14 +9938,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (100% Digital Loyalty Card)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (UI & Usability Audit Fixes)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🪪 100% Digital Loyalty Card:</strong> Auto-counts customer orders (5 Blooms → FREE Mini Bouquet) with 1-click PNG card export and Messenger/TikTok message!</li>
+                <li><strong>🌙 Dark Mode Fix:</strong> Synced dark theme contrast across Settings, Home, Card Messages, and Lalamove Quick Copy.</li>
+                <li><strong>📱 Mobile & Desktop Polish:</strong> Fixed FAB overlaps, Calendar unpaid badge clicks, cramped buttons, sidebar email overflow, and pluralization.</li>
               </ul>
             </div>
 
