@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.1 (UI & Usability Audit Fixes) - December 20, 2026
+ * - Fixes Dark Mode contrast across Settings, Home, Admin, Card Messages, and Lalamove Quick Copy by syncing both dark and dark-theme body classes.
+ * - Eliminates FAB overlap on Orders, Sales, and Settings; prevents Calendar unpaid badge from occluding mobile day cell taps.
+ * - Fixes Settings App Theme Style label crushing, Card Messages modal button wrapping & date picker styling, sidebar email overflow, mobile timeline pills, stray address pins, and pluralization.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.0 (Lalamove 4-Box Quick Copy) - December 18, 2026
  * - Adds a "Lalamove Quick Copy" panel in Order Details with separate tap-to-copy pills for Maps Link, Address, Receiver Name, and Receiver Phone (plus Copy All for driver chat).
  * - Marks each copied pill with a green checkmark so you never lose track while pasting into Lalamove's separate input boxes.
@@ -1827,7 +1832,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
             <input
               type="date"
               aria-label="Pick card messages date"
-              className="card-scope-date-input"
+              className={`card-scope-date-input ${scopeMode === 'date' ? 'active' : ''}`}
               value={pickedDate}
               onChange={(e) => {
                 if (!e.target.value) return;
@@ -1897,7 +1902,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
         <div className="card-messages-list">
           {entries.length === 0 ? (
             <div className="card-messages-empty">
-              Walang card dedication messages para sa napiling petsa.
+              No card dedication messages for the selected date.
             </div>
           ) : (
             <>
@@ -1907,7 +1912,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
                 </div>
                 {pendingEntries.length === 0 ? (
                   <div className="card-messages-empty compact">
-                    🎉 Lahat ng card messages ay na-check off na!
+                    🎉 All card messages have been checked off!
                   </div>
                 ) : (
                   pendingEntries.map((entry, idx) => renderCardRow(entry, idx))
@@ -1939,7 +1944,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2331,6 +2336,7 @@ function App() {
 
   useEffect(() => {
     document.body.classList.toggle('dark-theme', darkMode);
+    document.body.classList.toggle('dark', darkMode);
     localStorage.setItem('darkMode', darkMode);
   }, [darkMode]);
 
@@ -2959,9 +2965,10 @@ function App() {
       case 'dashboard': return 'Orders';
       case 'orders': return 'New Order';
       case 'history': return 'History';
-      case 'sales': return 'Sales & Finance';
+      case 'sales': return 'Sales';
       case 'gallery': return 'Gallery';
       case 'calendar': return 'Calendar';
+      case 'catalog': return 'Catalog';
       case 'settings': return 'Settings';
       default: return 'Solyminx';
     }
@@ -3158,7 +3165,7 @@ function App() {
         )}
       </div>
 
-      {activeTab !== 'orders' && (
+      {!['orders', 'dashboard', 'settings', 'sales', 'home'].includes(activeTab) && (
         <button
           className="fab-btn"
           onClick={() => { setActiveTab('orders'); setEditingOrder(null); }}
@@ -3224,7 +3231,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🛵 Lalamove Quick Copy:</strong> Sa Order Details, magkakasama na ang separate buttons para sa Maps Link, Address, Receiver Name, at Phone (may ✅ checkmark pag na-copy na para sa bawat box ng Lalamove)!</li>
+                <li><strong>🌙 Dark Mode Fix:</strong> Malinaw na ang text contrast sa Settings, Home, Card Messages, at Lalamove Quick Copy!</li>
+                <li><strong>📱 Mobile & Desktop Polish:</strong> Inalis ang FAB overlaps, Calendar unpaid badge occlusion, cramped Settings/Card Messages buttons, sidebar email overflow, at pluralization/punctuation typos.</li>
               </ul>
             </div>
 
@@ -3470,7 +3478,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         <div className="stat-box clickable" onClick={() => setActiveTab('calendar')}>
           <span className="stat-label">ALL UPCOMING</span>
           <span className="stat-value amber" style={{ fontSize: '2.5rem' }}>{pendingOrders.length}</span>
-          <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>orders still pending</p>
+          <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>{pendingOrders.length === 1 ? 'order' : 'orders'} still pending</p>
           <div style={{ position: 'absolute', bottom: '10px', right: '12px', fontSize: '1.4rem', opacity: 0.12 }}>🗂️</div>
         </div>
 
@@ -3699,7 +3707,7 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
 
                       {/* Footer Details: Area, Method Badge, Balance, Compact 1-Click Fee Payer Pill */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', flexWrap: 'wrap', gap: '6px' }}>
-                        <div className="area-label">📍 {o.area}</div>
+                        {o.area ? <div className="area-label">📍 {o.area}</div> : <div className="area-label" />}
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                           <span className="timeline-badge-pill method">
                             {o.deliveryMethod === 'Home Pick-up' ? '🏠 Pick-up' : o.deliveryMethod === 'Meet-up' ? '🤝 Meet-up' : '🛵 Lalamove'}
@@ -4681,7 +4689,8 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                   marginBottom: '15px',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'space-between',
+                  justifyContent: 'space-between',
+                  gap: '14px',
                   transition: 'all 0.25s ease'
                 }}
               >
@@ -4696,14 +4705,14 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                     </div>
                   </div>
                 </div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: '700', color: isUnavailable ? '#ef4444' : 'var(--text-muted)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: '700', whiteSpace: 'nowrap', flexShrink: 0, color: isUnavailable ? '#ef4444' : 'var(--text-muted)' }}>
                   <input
                     type="checkbox"
                     checked={isUnavailable}
                     onChange={e => setIsUnavailable(e.target.checked)}
                     style={{ accentColor: '#ef4444', width: '18px', height: '18px', cursor: 'pointer' }}
                   />
-                  {isUnavailable ? 'Blocked' : 'Available'}
+                  {isUnavailable ? 'Blocked' : 'Block date'}
                 </label>
               </div>
 
@@ -5080,7 +5089,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
       <div className="dashboard-header">
         <div>
           <h2>Active Orders</h2>
-          <p className="subtitle">{pendingCount} orders in progress</p>
+          <p className="subtitle">{pendingCount} {pendingCount === 1 ? 'order' : 'orders'} in progress</p>
         </div>
         <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
       </div>
@@ -5169,7 +5178,10 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                               order.deliveryDate === tomorrowStr ? 'Tomorrow' :
                                 new Date(order.deliveryDate).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
                         </span>
-                        <span className="date-count">{filteredOrders.filter(o => o.deliveryDate === order.deliveryDate).length} orders</span>
+                        {(() => {
+                          const cnt = filteredOrders.filter(o => o.deliveryDate === order.deliveryDate).length;
+                          return <span className="date-count">{cnt} {cnt === 1 ? 'order' : 'orders'}</span>;
+                        })()}
                       </div>
                     </div>
                   )}
@@ -5246,7 +5258,11 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                             </div>
                           )}
                         </div>
-                        <span className="order-area">📍 {order.area} {order.landmark && `(${order.landmark})`} · 📞 {order.contact || 'N/A'} · 📱 {order.platform || 'Messenger'}</span>
+                        <span className="order-area">{[
+                          order.area ? `📍 ${order.area}${order.landmark ? ` (${order.landmark})` : ''}` : (order.landmark ? `📍 ${order.landmark}` : ''),
+                          `📞 ${order.contact || 'N/A'}`,
+                          `📱 ${order.platform || 'Messenger'}`
+                        ].filter(Boolean).join(' · ')}</span>
                       </div>
                       <div className="delivery-date-badge">
                         📅 {order.deliveryDate} {order.preferredTime && <span style={{ display: 'block', fontSize: '0.7rem', opacity: 0.9 }}>⏰ {formatTime(order.preferredTime)}</span>}
@@ -7350,7 +7366,10 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                       <span className="returning-badge">✨ Returning</span>
                     )}
                   </div>
-                  <span className="order-area">📍 {order.area} · 📅 {order.deliveryDate === 'TBD' ? 'Date TBD' : `${order.status === 'Completed' ? 'Delivered on' : 'Scheduled on'} ${order.deliveryDate}`} {order.deliveryDate !== 'TBD' && order.preferredTime && `at ${order.preferredTime}`}</span>
+                  <span className="order-area">{[
+                    order.area ? `📍 ${order.area}` : '',
+                    `📅 ${order.deliveryDate === 'TBD' ? 'Date TBD' : `${order.status === 'Completed' ? 'Delivered on' : 'Scheduled on'} ${order.deliveryDate}`}${order.deliveryDate !== 'TBD' && order.preferredTime ? ` at ${order.preferredTime}` : ''}`
+                  ].filter(Boolean).join(' · ')}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
                   <span className={`status-tag-${order.status === 'Completed' ? 'completed' : order.status === 'Canceled' ? 'cancelled' : order.status === 'Did Not Reply' ? 'unresponsive' : 'unclaimed'}`}
@@ -7566,7 +7585,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                       height: `${Math.max((m.count / analytics.maxMonthly) * 100, 5)}%`,
                       background: monthBarColors[idx % monthBarColors.length]
                     }}
-                    title={`${m.label}: ${m.count} orders`}
+                    title={`${m.label}: ${m.count} ${m.count === 1 ? 'order' : 'orders'}`}
                   />
                   <span className="monthly-bar-label">{m.label}</span>
                 </div>
@@ -7633,7 +7652,7 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
                         platform === 'Instagram' ? '📸 Instagram' :
                           platform === 'Walk-in' ? '🚶 Walk-in' : `📱 ${platform}`}
                   </span>
-                  <span className="platform-count">{data.count} orders</span>
+                  <span className="platform-count">{data.count} {data.count === 1 ? 'order' : 'orders'}</span>
                 </div>
                 <div className="platform-bar-wrapper">
                   <div
@@ -9212,7 +9231,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
           <div>
             <h3 style={{ marginBottom: '2px' }}>
               {showNovemberArchive ? 'November 1 Archive' : 'Current Catalog'}{' '}
-              <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({displayedBouquets.length} flowers)</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({displayedBouquets.length} {displayedBouquets.length === 1 ? 'flower' : 'flowers'})</span>
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
               {showNovemberArchive
@@ -9919,14 +9938,15 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Lalamove 4-Box Quick Copy)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (UI & Usability Audit Fixes)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🛵 Lalamove Quick Copy:</strong> Separate tap-to-copy pills sa Order Details para sa Maps Link, Address, Receiver, at Phone with ✅ progress checkmarks!</li>
+                <li><strong>🌙 Dark Mode Fix:</strong> Synced dark theme contrast across Settings, Home, Card Messages, and Lalamove Quick Copy.</li>
+                <li><strong>📱 Mobile & Desktop Polish:</strong> Fixed FAB overlaps, Calendar unpaid badge clicks, cramped buttons, sidebar email overflow, and pluralization.</li>
               </ul>
             </div>
 

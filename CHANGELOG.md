@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.1 (UI & Usability Audit Fixes)
+*   **Release Date:** December 20, 2026
+*   **Key Changes:**
+    *   **Dark Mode Contrast Fix:** Synced `dark` and `dark-theme` body classes so Settings, Card Messages, Admin, and Lalamove Quick Copy cards render with proper dark surfaces and crisp contrast.
+    *   **FAB & Calendar Overlap Fixes:** Hidden redundant floating `+ New Order` FAB on Orders, Sales, and Settings; made Calendar `💰` unpaid badge non-blocking and repositioned it cleanly on mobile.
+    *   **Layout & Copy Polish:** Fixed crushed `App Theme Style` label on desktop Settings, widened `CardMessagesModal` (`680px`) with `nowrap` buttons and styled date picker, fixed sidebar email overflow, mobile timeline pill labels, `Lalamove: Payer Pending` wrapping, 2-column Home stats row, `Catalog` / `Sales` top bar titles, Calendar day modal spacing (`justifyContent` typo fix), stray `📍` pins, and singular/plural order counts.
+
 ### 🏷️ Solyminx App v1.4.0 (Lalamove 4-Box Quick Copy)
 *   **Release Date:** December 18, 2026
 *   **Key Changes:**
