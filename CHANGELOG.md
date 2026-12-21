@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.6 (Chronological Returning Order Rank)
+*   **Release Date:** December 21, 2026
+*   **Key Changes:**
+    *   **Exact Order Rank Fix:** Updated `getCustomerOrderBadge` in `src/App.js` to sort each customer's orders chronologically (`deliveryDate` → `preferredTime` → `createdAt` → `id`) so History and Orders show **`✨ 1st Order`**, **`✨ Returning (2nd)`**, **`✨ Returning (3rd)`**, **`✨ Returning (4th)`**, **`✨ Returning (5th)`** instead of repeating the total count on every row.
+
 ### 🏷️ Solyminx App v1.4.5 (Card Message Font Picker & Live Preview)
 *   **Release Date:** December 21, 2026
 *   **Key Changes:**

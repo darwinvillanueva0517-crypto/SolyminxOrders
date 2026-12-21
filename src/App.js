@@ -13,6 +13,9 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.6 (Chronological Returning Order Rank) - December 21, 2026
+ * - Fixes Returning badges in Orders & History so each order shows its true chronological rank (1st, 2nd, 3rd, 4th, 5th) instead of repeating the customer's total count on every row.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.5 (Card Message Font Picker & Live Preview) - December 21, 2026
  * - Adds a Card Message Font selector in Settings > Preferences with 6 printable Google Fonts.
  * - Includes an interactive live floral card preview (with editable sample text) so you can see how each font looks before printing.
@@ -295,15 +298,29 @@ const getOrdinalSuffix = (n) => {
   return `${num}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
-const getCustomerOrderBadge = (allOrders, customerName) => {
-  if (!Array.isArray(allOrders) || !customerName) return null;
-  const norm = customerName.trim().toLowerCase();
+const getCustomerOrderBadge = (allOrders, targetOrder) => {
+  if (!Array.isArray(allOrders) || !targetOrder?.customer) return null;
+  const norm = targetOrder.customer.trim().toLowerCase();
   if (!norm) return null;
-  const count = allOrders.filter(
-    (o) => o && o.customer && o.customer.trim().toLowerCase() === norm
-  ).length;
-  if (count <= 1) return null;
-  return `✨ Returning (${getOrdinalSuffix(count)})`;
+  const customerOrders = allOrders
+    .filter((o) => o && o.customer && o.customer.trim().toLowerCase() === norm)
+    .sort((a, b) => {
+      const aDate = a.deliveryDate && a.deliveryDate !== 'TBD' ? a.deliveryDate : '9999-99-99';
+      const bDate = b.deliveryDate && b.deliveryDate !== 'TBD' ? b.deliveryDate : '9999-99-99';
+      if (aDate !== bDate) return aDate.localeCompare(bDate);
+      const aTime = a.preferredTime && a.preferredTime !== 'TBD' ? a.preferredTime : '99:99';
+      const bTime = b.preferredTime && b.preferredTime !== 'TBD' ? b.preferredTime : '99:99';
+      if (aTime !== bTime) return aTime.localeCompare(bTime);
+      const aCreated = String(a.createdAt || '');
+      const bCreated = String(b.createdAt || '');
+      if (aCreated !== bCreated) return aCreated.localeCompare(bCreated);
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+  if (customerOrders.length <= 1) return null;
+  const idx = customerOrders.findIndex((o) => (targetOrder.id ? o.id === targetOrder.id : o === targetOrder));
+  const rank = idx >= 0 ? idx + 1 : customerOrders.length;
+  if (rank === 1) return '✨ 1st Order';
+  return `✨ Returning (${getOrdinalSuffix(rank)})`;
 };
 
 const getCatalogPicture = (item) => {
@@ -1989,7 +2006,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.5';
+const APP_VERSION = '1.4.6';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3276,8 +3293,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🔤 Card Message Font Picker:</strong> Sa <strong>Settings → Preferences</strong>, pwede ka nang pumili sa 6 na romantic printable fonts at i-preview agad sa actual floral card template!</li>
-                <li><strong>✍️ Editable Live Preview:</strong> Pwede mong i-type ang sarili mong sample message para makita kung paano lalabas ang font bago mag-print o mag-download.</li>
+                <li><strong>🔢 Exact Order Rank (1st, 2nd, 3rd...):</strong> Inayos na ang Returning badge sa Orders & History para ipakita ang tamang sunod-sunod na order number ng customer imbes na pare-parehong total count!</li>
+                <li><strong>🔤 Card Message Font Picker:</strong> Pwede ka pa ring pumili sa 6 na printable fonts at i-preview agad sa <strong>Settings → Preferences</strong>.</li>
               </ul>
             </div>
 
@@ -5473,7 +5490,7 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <h3 style={{ margin: 0 }}>{order.customer}</h3>
                               {(() => {
-                                const badge = getCustomerOrderBadge(allOrders, order.customer);
+                                const badge = getCustomerOrderBadge(allOrders, order);
                                 return badge ? <span className="returning-badge">{badge}</span> : null;
                               })()}
                             </div>
@@ -7637,7 +7654,7 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <h3 style={{ margin: 0 }}>{order.customer}</h3>
                     {(() => {
-                      const badge = getCustomerOrderBadge(allOrders, order.customer);
+                      const badge = getCustomerOrderBadge(allOrders, order);
                       return badge ? <span className="returning-badge">{badge}</span> : null;
                     })()}
                   </div>
@@ -10293,8 +10310,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🔤 Card Message Font Picker:</strong> Choose from 6 printable Google Fonts in <strong>Settings → Preferences</strong> with an editable live floral card preview!</li>
-                <li><strong>💾 Saved Preference:</strong> Automatically applied to all generated Card PNGs, ZIP exports, and Print All sheets.</li>
+                <li><strong>🔢 Exact Order Rank:</strong> Fixed Returning badges in Orders & History to show each order's chronological rank (1st, 2nd, 3rd...) instead of repeating the customer's total count.</li>
+                <li><strong>🔤 Card Message Font Picker:</strong> 6 printable Google Fonts with editable live floral card preview in <strong>Settings → Preferences</strong>.</li>
               </ul>
             </div>
 
