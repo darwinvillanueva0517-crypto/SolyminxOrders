@@ -278,7 +278,13 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 10px;
   margin-bottom: 12px;
+}
+
+.order-header > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .order-header h3 {
@@ -286,9 +292,13 @@ button {
 }
 
 .order-area {
+  display: block;
+  max-width: 100%;
   font-size: 0.8rem;
   color: var(--text-muted);
   margin-top: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .rush-badge {
@@ -9785,12 +9795,26 @@ body.dark-theme .top-customer-tiktok {
 }
 
 /* Inline Copy Button */
+.copy-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.copy-btn-row .copy-mini-btn {
+  margin-left: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
 .copy-mini-btn {
   background: rgba(255, 107, 139, 0.1);
   border: 1px solid rgba(255, 107, 139, 0.25);
   color: var(--primary, #f472b6);
   border-radius: 6px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
@@ -9798,6 +9822,7 @@ body.dark-theme .top-customer-tiktok {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
 }
 
 .copy-mini-btn:hover {
@@ -9805,6 +9830,18 @@ body.dark-theme .top-customer-tiktok {
   color: #ffffff;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(255, 107, 139, 0.3);
+}
+
+.classic-value-group {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.classic-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Platform Badge Pill */

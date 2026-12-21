@@ -13,6 +13,12 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.4 (Feedback Reports Fixes & Mobile Polish) - December 21, 2026
+ * - Syncs Card Messages date picker with Today / Tomorrow tabs so switching tabs never leaves yesterday's date showing.
+ * - Fixes mobile overflow on long Google Maps links in Orders/History/Order Details and neatly wraps Copy Receiver / Copy Customer buttons.
+ * - Prevents lonely single-word widows on the last line of printed card messages.
+ * - Shows exact customer order count ordinal on Returning badges in Orders & History (e.g. "✨ Returning (2nd)").
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.3 (Quick Copy Images - Card & Sticker) - December 20, 2026
  * - Adds a collapsible "Quick Copy Images" widget directly below Quick Copy Messages on Home.
  * - Separates Card and Sticker categories with 1-tap Copy Image, Save PNG, Preview, and custom image upload support.
@@ -277,6 +283,24 @@ import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analyt
 // Picture of the bouquet in an order: the catalog picture saved on the item when the order
 // was made (so old orders keep their old picture even if the catalog picture changes later),
 // then the legacy /flowers file for orders made before that was saved.
+const getOrdinalSuffix = (n) => {
+  const num = Number(n) || 0;
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = num % 100;
+  return `${num}${s[(v - 20) % 10] || s[v] || s[0]}`;
+};
+
+const getCustomerOrderBadge = (allOrders, customerName) => {
+  if (!Array.isArray(allOrders) || !customerName) return null;
+  const norm = customerName.trim().toLowerCase();
+  if (!norm) return null;
+  const count = allOrders.filter(
+    (o) => o && o.customer && o.customer.trim().toLowerCase() === norm
+  ).length;
+  if (count <= 1) return null;
+  return `✨ Returning (${getOrdinalSuffix(count)})`;
+};
+
 const getCatalogPicture = (item) => {
   if (!item) return null;
   if (typeof item === 'object' && item.catalogImage) return item.catalogImage;
@@ -1045,31 +1069,36 @@ THANK YOU FOR YOUR ORDER!
 
                   <div className="classic-field">
                     <span className="classic-label">Contact #:</span>
-                    <div className="classic-value-group" style={{ flexWrap: 'wrap', gap: '6px' }}>
+                    <div className="classic-value-group" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
                       <span className="classic-value">{order.contact || 'N/A'}</span>
                       {order.contact && (() => {
                         const contactEntries = parseContactEntries(order.contact);
                         if (contactEntries.length > 1) {
-                          return contactEntries.map((entry, idx) => (
-                            <button
-                              key={`${entry.label}-${idx}`}
-                              type="button"
-                              className="copy-mini-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                safeCopyToClipboard(entry.number);
-                                triggerToast(`${entry.label} number copied! 📋`);
-                              }}
-                              title={`Copy ${entry.label}: ${entry.number}`}
-                            >
-                              📋 Copy {entry.label}
-                            </button>
-                          ));
+                          return (
+                            <div className="copy-btn-row">
+                              {contactEntries.map((entry, idx) => (
+                                <button
+                                  key={`${entry.label}-${idx}`}
+                                  type="button"
+                                  className="copy-mini-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    safeCopyToClipboard(entry.number);
+                                    triggerToast(`${entry.label} number copied! 📋`);
+                                  }}
+                                  title={`Copy ${entry.label}: ${entry.number}`}
+                                >
+                                  📋 Copy {entry.label}
+                                </button>
+                              ))}
+                            </div>
+                          );
                         }
                         return (
                           <button
                             type="button"
                             className="copy-mini-btn"
+                            style={{ marginLeft: 0 }}
                             onClick={(e) => { e.stopPropagation(); handleCopy(contactEntries[0]?.number || order.contact); }}
                             title="Copy Contact"
                           >
@@ -1580,6 +1609,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
       setPickedDate(initialDate);
       setScopeMode(initialDate === todayStr ? 'today' : initialDate === tomorrowStr ? 'tomorrow' : 'date');
     } else {
+      setPickedDate(todayStr);
       setScopeMode('today');
     }
   }, [isOpen, initialDate, todayStr, tomorrowStr]);
@@ -1815,14 +1845,20 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
             <button
               type="button"
               className={`card-filter-pill ${scopeMode === 'today' ? 'active' : ''}`}
-              onClick={() => setScopeMode('today')}
+              onClick={() => {
+                setScopeMode('today');
+                setPickedDate(todayStr);
+              }}
             >
               Today
             </button>
             <button
               type="button"
               className={`card-filter-pill ${scopeMode === 'tomorrow' ? 'active' : ''}`}
-              onClick={() => setScopeMode('tomorrow')}
+              onClick={() => {
+                setScopeMode('tomorrow');
+                setPickedDate(tomorrowStr);
+              }}
             >
               Tomorrow
             </button>
@@ -1837,7 +1873,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
               type="date"
               aria-label="Pick card messages date"
               className={`card-scope-date-input ${scopeMode === 'date' ? 'active' : ''}`}
-              value={pickedDate}
+              value={scopeMode === 'tomorrow' ? tomorrowStr : scopeMode === 'today' ? todayStr : pickedDate}
               onChange={(e) => {
                 if (!e.target.value) return;
                 setPickedDate(e.target.value);
@@ -1948,7 +1984,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3235,7 +3271,10 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🖼️ Quick Copy Images (Cards & Stickers):</strong> Sa baba ng Quick Copy Messages sa Home, may hiwalay nang <strong>Cards</strong> at <strong>Stickers</strong> tabs na may 1-tap Copy, Save PNG, Preview, at custom upload!</li>
+                <li><strong>📅 Card Messages Date Sync:</strong> Kapag pinindot ang Today / Tomorrow, automatic na nag-uupdate ang date picker sa tamang petsa.</li>
+                <li><strong>📱 Mobile Overflow Fixes:</strong> Hindi na lumalampas ang mahahabang Google Maps link sa Orders at naka-wrap nang maayos ang <strong>Copy Receiver</strong> / <strong>Copy Customer</strong> buttons.</li>
+                <li><strong>💌 Card Message Word Balance:</strong> Iniiwasan na ng printable cards ang isang naiwang salita (widow word) sa pinakahuling linya.</li>
+                <li><strong>✨ Returning Order Count:</strong> Makikita na sa Returning badge kung pang-ilang order na ng customer (e.g. <strong>2nd</strong>, <strong>3rd</strong>).</li>
               </ul>
             </div>
 
@@ -5430,9 +5469,10 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <h3 style={{ margin: 0 }}>{order.customer}</h3>
-                              {allOrders && allOrders.filter(o => o.customer === order.customer).length > 1 && (
-                                <span className="returning-badge">✨ Returning</span>
-                              )}
+                              {(() => {
+                                const badge = getCustomerOrderBadge(allOrders, order.customer);
+                                return badge ? <span className="returning-badge">{badge}</span> : null;
+                              })()}
                             </div>
                             {order.username && <span className="card-username">@{order.username}</span>}
                             {order.isSecondary && (
@@ -7593,9 +7633,10 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <h3 style={{ margin: 0 }}>{order.customer}</h3>
-                    {allOrders && allOrders.filter(o => o.customer === order.customer).length > 1 && (
-                      <span className="returning-badge">✨ Returning</span>
-                    )}
+                    {(() => {
+                      const badge = getCustomerOrderBadge(allOrders, order.customer);
+                      return badge ? <span className="returning-badge">{badge}</span> : null;
+                    })()}
                   </div>
                   <span className="order-area">{[
                     order.area ? `📍 ${order.area}` : '',
@@ -10176,7 +10217,10 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🖼️ Quick Copy Images:</strong> Separate <strong>Cards</strong> and <strong>Stickers</strong> widget below Quick Copy Messages with 1-tap Copy, Save, Preview, and custom uploads!</li>
+                <li><strong>📅 Card Messages Date Sync:</strong> Syncs the date picker cleanly when switching between Today and Tomorrow.</li>
+                <li><strong>📱 Mobile Overflow Fixes:</strong> Wraps long Google Maps links inside Orders/History/Order Details and places Copy Receiver / Copy Customer buttons in a clean wrapping row.</li>
+                <li><strong>💌 Balanced Card Wrapping:</strong> Prevents single lonely words from being stranded on the last line of printed card messages.</li>
+                <li><strong>✨ Returning Order Count:</strong> Displays the customer's ordinal order count on Returning badges (e.g. 2nd, 3rd).</li>
               </ul>
             </div>
 

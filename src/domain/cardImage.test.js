@@ -49,6 +49,16 @@ test('wrapParagraphLines wraps long lines within maxWidth', () => {
   expect(lines[1].indent).toBe(0);
 });
 
+test('wrapParagraphLines prevents lonely single-word widows on the last line', () => {
+  // Exact width where naive greedy wrap leaves only "respect." on the last line
+  const measure = (s) => s.length * 10;
+  const text = 'Please accept this simple gift as a token of respect.';
+  const lines = wrapParagraphLines(measure, text, 260, 0);
+  expect(lines.length).toBeGreaterThanOrEqual(2);
+  const lastLineWords = lines[lines.length - 1].text.split(/\s+/).filter(Boolean);
+  expect(lastLineWords.length).toBeGreaterThanOrEqual(2);
+});
+
 test('safeCardFileName produces clean cross-platform filenames', () => {
   expect(safeCardFileName('Ana / Maria ❤️')).toBe('Ana-Maria');
   expect(safeCardFileName('   ', 'fallback')).toBe('fallback');

@@ -110,6 +110,24 @@ export const wrapParagraphLines = (measureText, text, maxWidth, firstLineIndent 
     lines.push({ text: current, indent: isFirstLine ? firstLineIndent : 0 });
   }
 
+  // Prevent lonely single-word widows on the last line of a wrapped paragraph
+  if (lines.length >= 2) {
+    const lastIdx = lines.length - 1;
+    const prevIdx = lastIdx - 1;
+    const lastWords = lines[lastIdx].text.split(/\s+/).filter(Boolean);
+    const prevWords = lines[prevIdx].text.split(/\s+/).filter(Boolean);
+
+    if (lastWords.length === 1 && prevWords.length >= 2) {
+      const movedWord = prevWords[prevWords.length - 1];
+      const nextLastText = `${movedWord} ${lastWords[0]}`;
+      const nextPrevText = prevWords.slice(0, -1).join(' ');
+      if (measureText(nextLastText) <= maxWidth && nextPrevText.length > 0) {
+        lines[prevIdx] = { ...lines[prevIdx], text: nextPrevText };
+        lines[lastIdx] = { ...lines[lastIdx], text: nextLastText };
+      }
+    }
+  }
+
   return lines;
 };
 

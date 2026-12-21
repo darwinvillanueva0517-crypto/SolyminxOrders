@@ -6,6 +6,15 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.4 (Feedback Reports Fixes & Mobile Polish)
+*   **Release Date:** December 21, 2026
+*   **Key Changes:**
+    *   **Card Messages Date Sync (Report #4):** Synced the date picker inside `CardMessagesModal` whenever switching between `Today` and `Tomorrow` (or reopening the modal) so it never displays the previous date.
+    *   **Mobile Copy Buttons Row (Report #5):** Placed `Copy Receiver` / `Copy Customer` buttons in a clean wrapping `.copy-btn-row` inside `OrderDetailModal` with zero left-margin overflow on narrow phones.
+    *   **Google Maps Link Overflow Fix (Report #6):** Added `overflow-wrap: anywhere`, `word-break: break-word`, and flex `min-width: 0` on `.order-area`, `.order-header`, `.classic-value`, and `.classic-value-group`.
+    *   **Card Message Orphan/Widow Prevention (Report #7):** Balanced `wrapParagraphLines` in `src/domain/cardImage.js` so a single lonely word is no longer stranded on the last line of a paragraph.
+    *   **Returning Customer Order Count (Report #1):** Updated Returning badges in Orders and History to display the customer's ordinal order count (e.g., `✨ Returning (2nd)`).
+
 ### 🏷️ Solyminx App v1.4.3 (Quick Copy Images - Card & Sticker)
 *   **Release Date:** December 20, 2026
 *   **Key Changes:**
