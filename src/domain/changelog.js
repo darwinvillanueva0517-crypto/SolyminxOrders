@@ -1,0 +1,211 @@
+// Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
+export const RELEASE_NOTES = [
+  {
+    version: '1.4.7',
+    date: 'Dec 21, 2026',
+    title: "Cumulative What's New Popup",
+    items: [
+      {
+        label: "✨ What's New Since Last Open",
+        text: 'Kapag ilang updates ang na-miss mo, ipapakita na ng popup lahat ng nabago mula sa huling version na nabuksan mo (hindi lang yung pinakabagong version)!'
+      }
+    ]
+  },
+  {
+    version: '1.4.6',
+    date: 'Dec 21, 2026',
+    title: 'Chronological Returning Order Rank',
+    items: [
+      {
+        label: '🔢 Exact Order Rank (1st, 2nd, 3rd...)',
+        text: 'Inayos na ang Returning badge sa Orders & History para ipakita ang tamang sunod-sunod na order number ng customer imbes na pare-parehong total count.'
+      }
+    ]
+  },
+  {
+    version: '1.4.5',
+    date: 'Dec 21, 2026',
+    title: 'Card Message Font Picker & Live Preview',
+    items: [
+      {
+        label: '🔤 Card Message Font Picker',
+        text: 'Sa Settings → Preferences, pwede ka nang pumili sa 6 na printable fonts at i-preview agad sa actual floral card template na may editable sample text!'
+      }
+    ]
+  },
+  {
+    version: '1.4.4',
+    date: 'Dec 21, 2026',
+    title: 'Feedback Reports Fixes & Mobile Polish',
+    items: [
+      {
+        label: '📅 Card Messages Date Sync',
+        text: 'Automatic na nag-uupdate ang date picker kapag pinindot ang Today / Tomorrow tabs.'
+      },
+      {
+        label: '📱 Mobile Overflow Fixes',
+        text: 'Hindi na lumalampas ang mahahabang Google Maps link sa Orders at naka-wrap nang maayos ang Copy Receiver / Copy Customer buttons.'
+      },
+      {
+        label: '💌 Balanced Card Wrapping',
+        text: 'Iniiwasan na ng printable cards ang isang naiwang word (widow word) sa pinakahuling linya.'
+      }
+    ]
+  },
+  {
+    version: '1.4.3',
+    date: 'Dec 20, 2026',
+    title: 'Quick Copy Images (Card & Sticker)',
+    items: [
+      {
+        label: '🖼️ Quick Copy Images Widget',
+        text: 'Sa baba ng Quick Copy Messages sa Home, may hiwalay nang Cards at Stickers tabs na may 1-tap Copy, Save PNG, Preview, at custom upload!'
+      }
+    ]
+  },
+  {
+    version: '1.4.1',
+    date: 'Dec 20, 2026',
+    title: 'UI & Usability Audit Fixes',
+    items: [
+      {
+        label: '🌙 Dark Mode & Layout Polish',
+        text: 'Naayos ang Dark Mode contrast, FAB overlap sa Orders/Sales/Settings, Calendar unpaid badge, Copy button sizing, at mobile spacing.'
+      }
+    ]
+  },
+  {
+    version: '1.4.0',
+    date: 'Dec 18, 2026',
+    title: 'Lalamove 4-Box Quick Copy',
+    items: [
+      {
+        label: '🛵 Lalamove Quick Copy Panel',
+        text: 'Hiwalay na tap-to-copy pills sa Order Details para sa Maps Link, Address, Receiver, at Phone (may green ✅ checkmark pag na-copy na).'
+      }
+    ]
+  },
+  {
+    version: '1.3.9',
+    date: 'Dec 18, 2026',
+    title: '1-Tap Ready / Balance Dispatch Message',
+    items: [
+      {
+        label: '💬 Ready / Balance Message',
+        text: 'Isang pindot sa Order Details para i-copy ang ready-to-send message na may pangalan, bouquet, at remaining balance.'
+      }
+    ]
+  },
+  {
+    version: '1.3.8',
+    date: 'Dec 17, 2026',
+    title: 'Card Messages Checkbox & Done Section',
+    items: [
+      {
+        label: '✅ Separate Done / Printed Section',
+        text: 'Sa checkbox na lang na-checheck off ang cards at kusa itong lilipat sa collapsible Done / Printed section.'
+      }
+    ]
+  },
+  {
+    version: '1.3.7',
+    date: 'Dec 17, 2026',
+    title: 'Upcoming Card Messages & Print All',
+    items: [
+      {
+        label: '🖨️ Upcoming Scope & Print All',
+        text: 'Pwede nang i-print o i-export ang cards para sa Today, Tomorrow, All Upcoming, o kahit anong date.'
+      }
+    ]
+  },
+  {
+    version: '1.3.6',
+    date: 'Dec 17, 2026',
+    title: 'Official Canva Floral Card Template',
+    items: [
+      {
+        label: '🌸 Official Floral Card Template',
+        text: 'Ginamit na ang official Canva pastel watercolor template sa lahat ng printable card PNGs.'
+      }
+    ]
+  },
+  {
+    version: '1.3.5',
+    date: 'Dec 17, 2026',
+    title: 'Bulk Card Messages & Landmark Copy',
+    items: [
+      {
+        label: '💌 Bulk Card Messages Modal',
+        text: 'Listahan ng lahat ng card messages na may 1-click printable card PNG generator at Copy button sa Landmark.'
+      }
+    ]
+  },
+  {
+    version: '1.3.4',
+    date: 'Dec 16, 2026',
+    title: 'Feedback ZIP Export, Lightbox & Separate Copy',
+    items: [
+      {
+        label: '📦 Reports ZIP & Mobile Fixes',
+        text: 'May Download Reports ZIP + Resolve All sa Admin Feedback, naayos ang missing × sa iPhone lightbox, at hiwalay na Copy Receiver / Copy Customer buttons.'
+      }
+    ]
+  },
+  {
+    version: '1.3.3',
+    date: 'Dec 14, 2026',
+    title: 'iOS Safari & PWA Login Fix',
+    items: [
+      {
+        label: '🔐 iPhone Login Fix',
+        text: 'Naayos ang Google sign-in redirect sa iOS Safari at Home Screen Web App.'
+      }
+    ]
+  }
+];
+
+const parseVersionParts = (version) => {
+  const cleaned = String(version || '').trim().replace(/^v/i, '');
+  if (!/^\d+(\.\d+)*$/.test(cleaned)) return null;
+  return cleaned.split('.').map((n) => parseInt(n, 10));
+};
+
+export const compareVersions = (a, b) => {
+  const pa = parseVersionParts(a);
+  const pb = parseVersionParts(b);
+  if (!pa || !pb) return 0;
+  const maxLen = Math.max(pa.length, pb.length);
+  for (let i = 0; i < maxLen; i++) {
+    const na = pa[i] || 0;
+    const nb = pb[i] || 0;
+    if (na !== nb) return na - nb;
+  }
+  return 0;
+};
+
+export const getReleaseNotesSince = (lastSeenVersion, currentVersion, notes = RELEASE_NOTES) => {
+  const hasValidLast = Boolean(parseVersionParts(lastSeenVersion));
+  const hasValidCurrent = Boolean(parseVersionParts(currentVersion));
+
+  if (hasValidLast && hasValidCurrent && compareVersions(lastSeenVersion, currentVersion) >= 0) {
+    return [];
+  }
+
+  return notes.filter((entry) => {
+    if (hasValidCurrent && compareVersions(entry.version, currentVersion) > 0) return false;
+    if (hasValidLast && compareVersions(entry.version, lastSeenVersion) <= 0) return false;
+    return true;
+  });
+};
+
+export const getUpdateHeading = (lastSeenVersion, currentVersion, notesCount) => {
+  const hasValidLast = Boolean(parseVersionParts(lastSeenVersion));
+  if (notesCount > 1 && hasValidLast) {
+    const cleanLast = String(lastSeenVersion).trim().replace(/^v/i, '');
+    return `✨ What's New Since v${cleanLast}:`;
+  }
+  if (notesCount > 1) {
+    return `✨ Recent Updates (up to v${currentVersion}):`;
+  }
+  return "✨ What's New in This Update:";
+};

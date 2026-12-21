@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.7 (Cumulative What's New Since Last Open)
+*   **Release Date:** December 21, 2026
+*   **Key Changes:**
+    *   **Cumulative Release Notes Popup:** Added `src/domain/changelog.js` with structured release history (`v1.3.3`–`v1.4.7`) and semver comparison so the **"New Update Available!"** popup lists **every missed version** since the user's last opened version (e.g. `✨ What's New Since v1.4.0:`) inside a clean scrollable list.
+
 ### 🏷️ Solyminx App v1.4.6 (Chronological Returning Order Rank)
 *   **Release Date:** December 21, 2026
 *   **Key Changes:**

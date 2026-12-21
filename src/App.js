@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.7 (Cumulative What's New Since Last Open) - December 21, 2026
+ * - Upgrades the "New Update Available!" popup to list every missed version between the user's last seen version and the current version (e.g., "What's New Since v1.4.0:").
+ * - Adds a clean scrollable version list in src/domain/changelog.js with semver comparison and unit tests.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.6 (Chronological Returning Order Rank) - December 21, 2026
  * - Fixes Returning badges in Orders & History so each order shows its true chronological rank (1st, 2nd, 3rd, 4th, 5th) instead of repeating the customer's total count on every row.
  * ----------------------------------------------------------------------------
@@ -285,6 +289,7 @@ import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
 import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analytics';
+import { getReleaseNotesSince, getUpdateHeading } from './domain/changelog';
 
 
 
@@ -2006,7 +2011,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.6';
+const APP_VERSION = '1.4.7';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2144,6 +2149,7 @@ function App() {
   const [globalUploadProgress, setGlobalUploadProgress] = useState(null);
   const [globalUploadLabel, setGlobalUploadLabel] = useState('');
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
+  const [lastSeenVersionOnLoad] = useState(() => localStorage.getItem('solyminx_last_version') || '');
   const [catalogBouquets, setCatalogBouquets] = useState([]);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const ALLOWED_EMAILS = ['solyminx2026@gmail.com', 'loyminx2026@gmail.com'];
@@ -3281,36 +3287,52 @@ function App() {
           setFullscreenImage={setFullscreenImage}
         />
       )}
-      {showUpdateNotification && (
-        <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10001 }}>
-          <div className="confirm-modal-content slide-up" style={{ maxWidth: '450px', padding: '28px', borderRadius: '28px', textAlign: 'left' }}>
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🚀</div>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>New Update Available!</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} Installed Successfully</span>
-            </div>
+      {showUpdateNotification && (() => {
+        const missedReleases = getReleaseNotesSince(lastSeenVersionOnLoad, APP_VERSION);
+        const headingText = getUpdateHeading(lastSeenVersionOnLoad, APP_VERSION, missedReleases.length);
+        return (
+          <div className="confirm-modal-overlay fade-in" style={{ zIndex: 10001 }}>
+            <div className="confirm-modal-content slide-up" style={{ maxWidth: '470px', padding: '26px', borderRadius: '28px', textAlign: 'left', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ textAlign: 'center', marginBottom: '18px', flexShrink: 0 }}>
+                <div style={{ fontSize: '3rem', marginBottom: '8px' }}>🚀</div>
+                <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 6px 0' }}>New Update Available!</h3>
+                <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#64748b', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} Installed Successfully</span>
+              </div>
 
-            <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
-              <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
-              <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>🔢 Exact Order Rank (1st, 2nd, 3rd...):</strong> Inayos na ang Returning badge sa Orders & History para ipakita ang tamang sunod-sunod na order number ng customer imbes na pare-parehong total count!</li>
-                <li><strong>🔤 Card Message Font Picker:</strong> Pwede ka pa ring pumili sa 6 na printable fonts at i-preview agad sa <strong>Settings → Preferences</strong>.</li>
-              </ul>
-            </div>
+              <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.18)', borderRadius: '16px', padding: '14px 16px', margin: '0 0 20px 0', fontSize: '0.84rem', overflowY: 'auto', flex: '1 1 auto' }}>
+                <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '10px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>{headingText}</strong>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {missedReleases.map((release) => (
+                    <div key={release.version} style={{ paddingBottom: missedReleases.length > 1 ? '10px' : 0, borderBottom: missedReleases.length > 1 ? '1px dashed rgba(244,114,182,0.22)' : 'none' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: '800', color: 'white', background: 'var(--primary)', padding: '2px 8px', borderRadius: '12px' }}>v{release.version}</span>
+                        <span style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text)' }}>{release.title}</span>
+                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>{release.date}</span>
+                      </div>
+                      <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
+                        {release.items.map((item, idx) => (
+                          <li key={idx}><strong>{item.label}:</strong> {item.text}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-            <button
-              onClick={() => {
-                localStorage.setItem('solyminx_last_version', APP_VERSION);
-                setShowUpdateNotification(false);
-              }}
-              className="confirm-btn proceed primary"
-              style={{ width: '100%', padding: '14px', borderRadius: '16px', fontSize: '1rem', fontWeight: '800', boxShadow: '0 4px 15px rgba(244,114,182,0.4)' }}
-            >
-              Awesome, Got it!
-            </button>
+              <button
+                onClick={() => {
+                  localStorage.setItem('solyminx_last_version', APP_VERSION);
+                  setShowUpdateNotification(false);
+                }}
+                className="confirm-btn proceed primary"
+                style={{ width: '100%', padding: '14px', borderRadius: '16px', fontSize: '1rem', fontWeight: '800', boxShadow: '0 4px 15px rgba(244,114,182,0.4)', flexShrink: 0 }}
+              >
+                Awesome, Got it!
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showOnboardingModal && (
         <UserProfileOnboardingModal
@@ -10310,8 +10332,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🔢 Exact Order Rank:</strong> Fixed Returning badges in Orders & History to show each order's chronological rank (1st, 2nd, 3rd...) instead of repeating the customer's total count.</li>
-                <li><strong>🔤 Card Message Font Picker:</strong> 6 printable Google Fonts with editable live floral card preview in <strong>Settings → Preferences</strong>.</li>
+                <li><strong>✨ Cumulative What's New Popup:</strong> Shows every missed release since your last opened version (e.g., <em>What's New Since v1.4.0</em>).</li>
+                <li><strong>🔢 Exact Order Rank:</strong> Fixed Returning badges in Orders & History to show each order's chronological rank (1st, 2nd, 3rd...).</li>
               </ul>
             </div>
 
