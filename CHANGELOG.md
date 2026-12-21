@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.8 (Unlimited Time Slots & Auto Priority Queue)
+*   **Release Date:** December 21, 2026
+*   **Key Changes:**
+    *   **No Slot Cap / No Blockers:** Removed the hard `alert()` blocker in `RescheduleModal` and removed the conflict confirmation interruption in `OrderForm` so unlimited orders can be scheduled into any time slot.
+    *   **Escalating Auto Priority Queue:** Added `getNextSlotPriorityRank`, `getOrderPriorityRank`, and `getPriorityBadgeText` in `src/App.js` so overlapping orders automatically receive **`priorityRank: 2` (`🔸 2nd Priority`)**, **`3` (`🔸 3rd Priority`)**, **`4` (`🔸 4th Priority`)**, and so on.
+    *   **Sorted & Visible Everywhere:** Updated Home timeline sorting and badges across Home, Orders, Calendar day modal, and Order Details to display the exact priority rank.
+
 ### 🏷️ Solyminx App v1.4.7 (Cumulative What's New Since Last Open)
 *   **Release Date:** December 21, 2026
 *   **Key Changes:**

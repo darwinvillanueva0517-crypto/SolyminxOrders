@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.8',
+    date: 'Dec 21, 2026',
+    title: 'Unlimited Time Slots & Auto Priority Queue',
+    items: [
+      {
+        label: '🚦 No Limit / No Slot Blocker',
+        text: 'Tinanggal na ang time-slot blocking sa Add Order at Reschedule — kahit ilan pwede na idagdag!'
+      },
+      {
+        label: '🔸 Auto 2nd, 3rd, 4th Priority...',
+        text: 'Kapag may kaparehong oras, automatic na mapupunta ang bagong order sa 2nd Priority, tapos 3rd Priority, 4th Priority, at sunod-sunod na — naka-sort at kita sa Home, Orders, Calendar, at Order Details.'
+      }
+    ]
+  },
+  {
     version: '1.4.7',
     date: 'Dec 21, 2026',
     title: "Cumulative What's New Popup",

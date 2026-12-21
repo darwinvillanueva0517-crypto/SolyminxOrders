@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.8 (Unlimited Time Slots & Auto Priority Queue) - December 21, 2026
+ * - Removes hard time-slot blocking in both Add Order and Reschedule so unlimited orders can be added to any date/time.
+ * - Automatically assigns escalating priority ranks on overlapping time slots: 1st (primary), 2nd Priority, 3rd Priority, 4th Priority, and so on.
+ * - Sorts Home timeline and displays exact priority badges across Home, Orders, Calendar, and Order Details.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.7 (Cumulative What's New Since Last Open) - December 21, 2026
  * - Upgrades the "New Update Available!" popup to list every missed version between the user's last seen version and the current version (e.g., "What's New Since v1.4.0:").
  * - Adds a clean scrollable version list in src/domain/changelog.js with semver comparison and unit tests.
@@ -303,6 +308,52 @@ const getOrdinalSuffix = (n) => {
   return `${num}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
+const getOrderPriorityRank = (order) => {
+  if (!order) return 1;
+  const rank = Number(order.priorityRank);
+  if (Number.isFinite(rank) && rank >= 1) return Math.floor(rank);
+  return order.isSecondary ? 2 : 1;
+};
+
+const getPriorityBadgeText = (order, short = false) => {
+  const rank = getOrderPriorityRank(order);
+  if (rank <= 1) return null;
+  return short ? `🔸 ${getOrdinalSuffix(rank)}` : `🔸 ${getOrdinalSuffix(rank)} Priority`;
+};
+
+const getNextSlotPriorityRank = (ordersList, deliveryDate, preferredTime, durationMins, excludeOrderId = null) => {
+  if (!Array.isArray(ordersList) || !deliveryDate || deliveryDate === 'TBD' || !preferredTime || preferredTime === 'TBD') {
+    return { priorityRank: 1, isSecondary: false, overlapping: [] };
+  }
+  const toMins = (timeStr) => {
+    if (!timeStr) return -1;
+    const [h, m] = timeStr.split(':').map(Number);
+    if (Number.isNaN(h) || Number.isNaN(m)) return -1;
+    return h * 60 + m;
+  };
+  const start = toMins(preferredTime);
+  if (start < 0) return { priorityRank: 1, isSecondary: false, overlapping: [] };
+  const end = start + Math.max(30, durationMins || 30);
+
+  const overlapping = ordersList.filter((o) => {
+    if (!o || o.id === excludeOrderId || o.deliveryDate !== deliveryDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') {
+      return false;
+    }
+    const oStart = toMins(o.preferredTime);
+    if (oStart < 0) return false;
+    const oEnd = oStart + getOrderDuration(o);
+    return start < oEnd && oStart < end;
+  });
+
+  if (overlapping.length === 0) {
+    return { priorityRank: 1, isSecondary: false, overlapping: [] };
+  }
+
+  const maxExistingRank = overlapping.reduce((max, o) => Math.max(max, getOrderPriorityRank(o)), 1);
+  const nextRank = maxExistingRank + 1;
+  return { priorityRank: nextRank, isSecondary: nextRank >= 2, overlapping };
+};
+
 const getCustomerOrderBadge = (allOrders, targetOrder) => {
   if (!Array.isArray(allOrders) || !targetOrder?.customer) return null;
   const norm = targetOrder.customer.trim().toLowerCase();
@@ -383,83 +434,24 @@ function RescheduleModal({ order, onClose, onUpdate, orders = [], unavailableDat
   if (!order) return null;
 
   const handleSave = async () => {
-    // Validate conflicts (per-bouquet: 30 min each)
-    if (newDate && newDate !== 'TBD' && newTime) {
-      const getMins = (timeStr) => {
-        if (!timeStr) return -1;
-        const [h, m] = timeStr.split(':').map(Number);
-        return h * 60 + m;
-      };
-
-      const newMins = getMins(newTime);
-      const currentDuration = getOrderDuration(order);
-      const newEnd = newMins + currentDuration;
-
-      const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
-
-      const conflict = orders.find(o => {
-        if (o.id === order.id || o.deliveryDate !== newDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
-        const oMins = getMins(o.preferredTime);
-        const oEnd = oMins + getOrderDuration(o);
-        return rangesOverlap(newMins, newEnd, oMins, oEnd);
-      });
-
-      if (conflict) {
-        let nearestMins = Math.round(newMins / 30) * 30;
-        let nearestTime = '';
-        let offset = 0;
-
-        while (offset < 1440) {
-          const check = (off) => {
-            const testMins = nearestMins + off;
-            if (testMins < 0 || testMins >= 1440) return null;
-            const testEnd = testMins + currentDuration;
-
-            const hasConflict = orders.some(o => {
-              if (o.id === order.id || o.deliveryDate !== newDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
-              const oMins = getMins(o.preferredTime);
-              const oEnd = oMins + getOrderDuration(o);
-              return rangesOverlap(testMins, testEnd, oMins, oEnd);
-            });
-
-            if (!hasConflict) {
-              const h = Math.floor(testMins / 60);
-              const m = testMins % 60;
-              return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-            }
-            return null;
-          };
-
-          if (offset === 0) {
-            const exact = check(0);
-            if (exact) { nearestTime = exact; break; }
-          } else {
-            const before = check(-offset);
-            if (before) { nearestTime = before; break; }
-            const after = check(offset);
-            if (after) { nearestTime = after; break; }
-          }
-          offset += 30;
-        }
-
-        const format12h = (t) => {
-          if (!t) return 'Anytime';
-          const [hrs, mins] = t.split(':').map(Number);
-          const period = hrs >= 12 ? 'PM' : 'AM';
-          const h12 = hrs % 12 || 12;
-          return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
-        };
-
-        const conflictBouquets = getBouquetCount(conflict);
-        const currentBouquets = getBouquetCount(order);
-        alert(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nYour order has ${currentBouquets} bouquet(s) (needs ${currentDuration} min).\n\nNearest available time: ${format12h(nearestTime)}`);
-        return;
-      }
-    }
+    // No slot cap / no hard blocker: auto-assign next priority rank if overlapping (2nd, 3rd, 4th...)
+    const currentDuration = getOrderDuration(order);
+    const { priorityRank, isSecondary } = getNextSlotPriorityRank(
+      orders,
+      newDate,
+      newTime,
+      currentDuration,
+      order.id
+    );
 
     setIsSaving(true);
     try {
-      await onUpdate(order.id, { deliveryDate: newDate, preferredTime: newTime });
+      await onUpdate(order.id, {
+        deliveryDate: newDate,
+        preferredTime: newTime,
+        priorityRank,
+        isSecondary
+      });
       onClose();
     } catch (error) {
       console.error("Reschedule error:", error);
@@ -1062,10 +1054,10 @@ THANK YOU FOR YOUR ORDER!
             <h2 className="classic-view-title">Order Details</h2>
 
             <div className="classic-details-container">
-              {order.isSecondary && (
+              {getOrderPriorityRank(order) > 1 && (
                 <div className="classic-secondary-alert">
                   <span style={{ fontSize: '1.1rem' }}>🔸</span>
-                  <span><strong>Secondary Priority</strong> — Another order has priority in this time slot.</span>
+                  <span><strong>{getOrdinalSuffix(getOrderPriorityRank(order))} Priority</strong> — Another order already occupies this time slot.</span>
                 </div>
               )}
 
@@ -2011,7 +2003,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.7';
+const APP_VERSION = '1.4.8';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3635,10 +3627,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                 const timeDiff = timeA.localeCompare(timeB);
                 if (timeDiff !== 0) return timeDiff;
 
-                // 2. Conflict slot: Primary Priority comes FIRST (top) before Secondary Priority (bottom)
-                const isSecA = a.isSecondary ? 1 : 0;
-                const isSecB = b.isSecondary ? 1 : 0;
-                if (isSecA !== isSecB) return isSecA - isSecB;
+                // 2. Conflict slot: sort by priority rank (1st -> 2nd -> 3rd -> 4th...)
+                const rankDiff = getOrderPriorityRank(a) - getOrderPriorityRank(b);
+                if (rankDiff !== 0) return rankDiff;
 
                 // 3. Same priority level: Sort by order placement time (createdAt or id)
                 const createdA = a.createdAt || a.id || 0;
@@ -3759,8 +3750,8 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <span className="customer-name-text">{o.customer}</span>
                           {o.username && <span className="timeline-username">@{o.username}</span>}
-                          {isSecondary && (
-                            <span className="secondary-right-tag">🔸 Secondary</span>
+                          {getOrderPriorityRank(o) > 1 && (
+                            <span className="secondary-right-tag">{getPriorityBadgeText(o)}</span>
                           )}
                         </div>
                         <span className="timeline-delivery-time">📍 Deliver: {o.preferredTime ? formatTime(o.preferredTime) : 'Anytime'}</span>
@@ -5111,9 +5102,9 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                               <span className="item-customer" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                                 {o.customer}
                                 {o.username && <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', background: '#f1f5f9', padding: '2px 8px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>@{o.username}</span>}
-                                {o.isSecondary && (
+                                {getOrderPriorityRank(o) > 1 && (
                                   <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 8px' }}>
-                                    🔸 Secondary
+                                    {getPriorityBadgeText(o)}
                                   </span>
                                 )}
                               </span>
@@ -5517,9 +5508,9 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
                               })()}
                             </div>
                             {order.username && <span className="card-username">@{order.username}</span>}
-                            {order.isSecondary && (
+                            {getOrderPriorityRank(order) > 1 && (
                               <span style={{ fontSize: '0.67rem', fontWeight: '800', color: '#b45309', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '20px', padding: '2px 10px', marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', width: 'fit-content' }}>
-                                🔸 Secondary Priority
+                                {getPriorityBadgeText(order)}
                               </span>
                             )}
                           </div>
@@ -6759,100 +6750,29 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     };
 
     const checkTimeConflictAndSubmit = () => {
-      // ── Conflict Check (per-bouquet: 30 min each). Skip if time is TBD or unset. ──
+      // No slot cap / no limit: overlapping orders automatically queue as 2nd, 3rd, 4th... Priority.
       if (formData.deliveryDate && formData.preferredTime && formData.preferredTime !== 'TBD') {
-        const getMins = (timeStr) => {
-          if (!timeStr) return -1;
-          const [h, m] = timeStr.split(':').map(Number);
-          return h * 60 + m;
-        };
-
-        const newMins = getMins(formData.preferredTime);
         const newBouquets = getBouquetCount({ items: formData.items });
         const newDuration = newBouquets * 30;
-        const newEnd = newMins + newDuration;
+        const { priorityRank, isSecondary, overlapping } = getNextSlotPriorityRank(
+          orders,
+          formData.deliveryDate,
+          formData.preferredTime,
+          newDuration,
+          editingOrder?.id
+        );
 
-        // Check if two time ranges overlap: [startA, endA) vs [startB, endB)
-        const rangesOverlap = (startA, endA, startB, endB) => startA < endB && startB < endA;
-
-        const conflict = orders.find(o => {
-          if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
-          const oMins = getMins(o.preferredTime);
-          const oDuration = getOrderDuration(o);
-          const oEnd = oMins + oDuration;
-          return rangesOverlap(newMins, newEnd, oMins, oEnd);
-        });
-
-        if (conflict) {
-          // Find nearest available slot
-          let nearestMins = Math.round(newMins / 30) * 30;
-          let nearestTime = '';
-          let offset = 0;
-
-          while (offset < 1440) {
-            const check = (off) => {
-              const testMins = nearestMins + off;
-              if (testMins < 0 || testMins >= 1440) return null;
-              const testEnd = testMins + newDuration;
-
-              const hasConflict = orders.some(o => {
-                if (o.id === editingOrder?.id || o.deliveryDate !== formData.deliveryDate || !occupiesSchedule(o) || !o.preferredTime || o.preferredTime === 'TBD') return false;
-                const oMins = getMins(o.preferredTime);
-                const oEnd = oMins + getOrderDuration(o);
-                return rangesOverlap(testMins, testEnd, oMins, oEnd);
-              });
-
-              if (!hasConflict) {
-                const h = Math.floor(testMins / 60);
-                const m = testMins % 60;
-                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-              }
-              return null;
-            };
-
-            if (offset === 0) {
-              const exact = check(0);
-              if (exact) { nearestTime = exact; break; }
-            } else {
-              const before = check(-offset);
-              if (before) { nearestTime = before; break; }
-              const after = check(offset);
-              if (after) { nearestTime = after; break; }
-            }
-            offset += 30;
-          }
-
-          const format12h = (t) => {
-            if (!t) return 'Anytime';
-            const [hrs, mins] = t.split(':').map(Number);
-            const period = hrs >= 12 ? 'PM' : 'AM';
-            const h12 = hrs % 12 || 12;
-            return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
-          };
-
-          const conflictBouquets = getBouquetCount(conflict);
-
-          if (triggerConfirm) {
-            // Non-blocking: give admin the choice to add as Secondary Priority
-            triggerConfirm({
-              title: '⚠️ Time Conflict Detected',
-              message: `${conflict.customer} already has ${conflictBouquets} bouquet${conflictBouquets > 1 ? 's' : ''} at ${format12h(conflict.preferredTime)} (takes ${conflictBouquets * 30} min).\n\nThis new order needs ${newDuration} min and overlaps that slot.\n\nNearest free slot: ${format12h(nearestTime)}\n\nYou can still add it as 🔸 Secondary Priority — visible to the whole team on all order views.`,
-              type: 'warning',
-              confirmText: '🔸 Add as Secondary',
-              onConfirm: () => doSubmit({ isSecondary: true })
-            });
-          } else {
-            // Fallback for environments without triggerConfirm
-            if (window.confirm(`⚠️ TIME CONFLICT!\n\n${conflict.customer} has ${conflictBouquets} bouquet(s) at ${format12h(conflict.preferredTime)}.\n\nNearest free slot: ${format12h(nearestTime)}\n\nAdd as Secondary Priority anyway?`)) {
-              doSubmit({ isSecondary: true });
-            }
-          }
-          return; // Wait for confirm callback; doSubmit() will fire if user confirms
+        if (overlapping.length > 0) {
+          triggerToast?.(`🔸 Added as ${getOrdinalSuffix(priorityRank)} Priority (same time slot)`);
+          doSubmit({ priorityRank, isSecondary });
+          return;
         }
+        doSubmit({ priorityRank: 1, isSecondary: false });
+        return;
       }
 
       // No conflict — proceed normally
-      doSubmit();
+      doSubmit({ priorityRank: 1, isSecondary: false });
     };
 
     // ── Unavailable Date Check ──
@@ -10332,8 +10252,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>✨ Cumulative What's New Popup:</strong> Shows every missed release since your last opened version (e.g., <em>What's New Since v1.4.0</em>).</li>
-                <li><strong>🔢 Exact Order Rank:</strong> Fixed Returning badges in Orders & History to show each order's chronological rank (1st, 2nd, 3rd...).</li>
+                <li><strong>🚦 Unlimited Slots & Auto Priority Queue:</strong> No time-slot cap or blocking alert — overlapping orders automatically queue as <strong>2nd, 3rd, 4th Priority...</strong> across Add Order & Reschedule.</li>
+                <li><strong>✨ Cumulative What's New Popup:</strong> Shows every missed release since your last opened version.</li>
               </ul>
             </div>
 
