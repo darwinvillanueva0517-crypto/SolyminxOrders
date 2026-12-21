@@ -1,4 +1,13 @@
-import { parseCardLetterParts, wrapParagraphLines, fitCardLayout, safeCardFileName } from './cardImage';
+import {
+  parseCardLetterParts,
+  wrapParagraphLines,
+  fitCardLayout,
+  safeCardFileName,
+  CARD_FONT_OPTIONS,
+  getCardFontOption,
+  getSavedCardFontId,
+  setSavedCardFontId
+} from './cardImage';
 
 const monoMeasure = (fontSize, str) => str.length * (fontSize * 0.55);
 
@@ -62,4 +71,13 @@ test('wrapParagraphLines prevents lonely single-word widows on the last line', (
 test('safeCardFileName produces clean cross-platform filenames', () => {
   expect(safeCardFileName('Ana / Maria ❤️')).toBe('Ana-Maria');
   expect(safeCardFileName('   ', 'fallback')).toBe('fallback');
+});
+
+test('card font preference helpers fall back cleanly and persist valid font IDs', () => {
+  expect(CARD_FONT_OPTIONS.length).toBeGreaterThanOrEqual(6);
+  expect(getCardFontOption('nonexistent-font').id).toBe('playfair');
+  expect(setSavedCardFontId('great-vibes')).toBe('great-vibes');
+  expect(getSavedCardFontId()).toBe('great-vibes');
+  expect(setSavedCardFontId('invalid')).toBe('playfair');
+  expect(getSavedCardFontId()).toBe('playfair');
 });

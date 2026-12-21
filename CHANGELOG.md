@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.5 (Card Message Font Picker & Live Preview)
+*   **Release Date:** December 21, 2026
+*   **Key Changes:**
+    *   **Card Message Font Selector:** Added 6 curated Google Fonts (`Playfair Display`, `Cormorant Garamond`, `Lora`, `Dancing Script`, `Great Vibes`, `Sacramento`) inside **Settings → Preferences** (`CARD_FONT_OPTIONS` in `src/domain/cardImage.js`).
+    *   **Interactive Live Preview:** Added a live preview card using the real `/card-template.png` floral template with an editable sample message box so you can test each font before printing.
+    *   **Persistent & Synced:** Saves your selected font in `localStorage` (`solyminx_card_font`) and applies it automatically to single Card PNGs, Bulk ZIP exports, and Print All sheets.
+
 ### 🏷️ Solyminx App v1.4.4 (Feedback Reports Fixes & Mobile Polish)
 *   **Release Date:** December 21, 2026
 *   **Key Changes:**

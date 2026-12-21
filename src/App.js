@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.5 (Card Message Font Picker & Live Preview) - December 21, 2026
+ * - Adds a Card Message Font selector in Settings > Preferences with 6 printable Google Fonts.
+ * - Includes an interactive live floral card preview (with editable sample text) so you can see how each font looks before printing.
+ * - Persists the chosen font in localStorage and applies it to all generated Card PNGs, ZIP exports, and Print All sheets.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.4 (Feedback Reports Fixes & Mobile Polish) - December 21, 2026
  * - Syncs Card Messages date picker with Today / Tomorrow tabs so switching tabs never leaves yesterday's date showing.
  * - Fixes mobile overflow on long Google Maps links in Orders/History/Order Details and neatly wraps Copy Receiver / Copy Customer buttons.
@@ -272,7 +277,7 @@ import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuth
 import { db, auth, googleProvider } from "./firebase";
 import { money, calculateOrderTotal, getReceiptAmounts, calculateBalance, applyPayment, buildExpense } from './domain/money';
 import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate, restoreOrderUpdate, parseContactEntries, extractCardMessages, buildReadyDispatchMessage, getLalamoveCopyFields } from './domain/orders';
-import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload } from './domain/cardImage';
+import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload, CARD_FONT_OPTIONS, getCardFontOption, getSavedCardFontId, setSavedCardFontId } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
@@ -1984,7 +1989,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.4';
+const APP_VERSION = '1.4.5';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3271,10 +3276,8 @@ function App() {
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '16px', margin: '0 0 24px 0', fontSize: '0.85rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.6' }}>
-                <li><strong>📅 Card Messages Date Sync:</strong> Kapag pinindot ang Today / Tomorrow, automatic na nag-uupdate ang date picker sa tamang petsa.</li>
-                <li><strong>📱 Mobile Overflow Fixes:</strong> Hindi na lumalampas ang mahahabang Google Maps link sa Orders at naka-wrap nang maayos ang <strong>Copy Receiver</strong> / <strong>Copy Customer</strong> buttons.</li>
-                <li><strong>💌 Card Message Word Balance:</strong> Iniiwasan na ng printable cards ang isang naiwang salita (widow word) sa pinakahuling linya.</li>
-                <li><strong>✨ Returning Order Count:</strong> Makikita na sa Returning badge kung pang-ilang order na ng customer (e.g. <strong>2nd</strong>, <strong>3rd</strong>).</li>
+                <li><strong>🔤 Card Message Font Picker:</strong> Sa <strong>Settings → Preferences</strong>, pwede ka nang pumili sa 6 na romantic printable fonts at i-preview agad sa actual floral card template!</li>
+                <li><strong>✍️ Editable Live Preview:</strong> Pwede mong i-type ang sarili mong sample message para makita kung paano lalabas ang font bago mag-print o mag-download.</li>
               </ul>
             </div>
 
@@ -9859,6 +9862,9 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Solyminx');
   const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
   const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
+  const [cardFontId, setCardFontId] = useState(() => getSavedCardFontId());
+  const [cardFontPreviewText, setCardFontPreviewText] = useState('Thank you for your kindness and for making my days brighter.');
+  const activeCardFont = getCardFontOption(cardFontId);
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(savings?.target || 5000);
   const [saved, setSaved] = useState(false);
@@ -10070,6 +10076,76 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <button className={viewPreference === 'receipt' ? 'active' : ''} onClick={() => setViewPreference('receipt')}>Receipt</button>
           </div>
         </div>
+        <div className="settings-row-premium">
+          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #FDE68A, #F9A8D4)' }}>🔤</div>
+          <div className="row-label-premium">
+            <span>Card Message Font</span>
+            <p>Pick a printable font for flower dedication cards</p>
+          </div>
+        </div>
+        <div className="card-font-settings-body">
+          <div className="card-font-grid">
+            {CARD_FONT_OPTIONS.map((font) => (
+              <button
+                key={font.id}
+                type="button"
+                className={`card-font-option-btn ${cardFontId === font.id ? 'active' : ''}`}
+                onClick={() => {
+                  const savedId = setSavedCardFontId(font.id);
+                  setCardFontId(savedId);
+                  triggerToast(`Card font set to ${font.label} 🔤`);
+                }}
+              >
+                <span
+                  className="card-font-option-sample"
+                  style={{
+                    fontFamily: font.family,
+                    fontStyle: font.style,
+                    fontWeight: font.weight
+                  }}
+                >
+                  {font.label}
+                </span>
+                <span className="card-font-option-meta">{font.subtitle}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            className="card-font-preview-frame"
+            style={{ backgroundImage: `url(${process.env.PUBLIC_URL || ''}/card-template.png)` }}
+          >
+            <div
+              className="card-font-preview-text"
+              style={{
+                fontFamily: activeCardFont.family,
+                fontStyle: activeCardFont.style,
+                fontWeight: activeCardFont.weight,
+                fontSize: `${Math.round(16 * (activeCardFont.sizeScale || 1))}px`
+              }}
+            >
+              {cardFontPreviewText || 'Happy Anniversary! I love you so much.'}
+            </div>
+            <div
+              className="card-font-preview-signoff"
+              style={{
+                fontFamily: activeCardFont.family,
+                fontStyle: activeCardFont.style,
+                fontWeight: activeCardFont.weight,
+                fontSize: `${Math.round(15 * (activeCardFont.sizeScale || 1))}px`
+              }}
+            >
+              -Darwin
+            </div>
+          </div>
+          <input
+            type="text"
+            className="card-font-preview-input"
+            value={cardFontPreviewText}
+            onChange={(e) => setCardFontPreviewText(e.target.value)}
+            placeholder="Type sample card message to preview..."
+            aria-label="Sample card message preview"
+          />
+        </div>
       </div>
 
       {/* --- SHOP SETUP --- */}
@@ -10217,10 +10293,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📅 Card Messages Date Sync:</strong> Syncs the date picker cleanly when switching between Today and Tomorrow.</li>
-                <li><strong>📱 Mobile Overflow Fixes:</strong> Wraps long Google Maps links inside Orders/History/Order Details and places Copy Receiver / Copy Customer buttons in a clean wrapping row.</li>
-                <li><strong>💌 Balanced Card Wrapping:</strong> Prevents single lonely words from being stranded on the last line of printed card messages.</li>
-                <li><strong>✨ Returning Order Count:</strong> Displays the customer's ordinal order count on Returning badges (e.g. 2nd, 3rd).</li>
+                <li><strong>🔤 Card Message Font Picker:</strong> Choose from 6 printable Google Fonts in <strong>Settings → Preferences</strong> with an editable live floral card preview!</li>
+                <li><strong>💾 Saved Preference:</strong> Automatically applied to all generated Card PNGs, ZIP exports, and Print All sheets.</li>
               </ul>
             </div>
 

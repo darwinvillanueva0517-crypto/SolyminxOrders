@@ -1,6 +1,85 @@
 export const CARD_WIDTH = 1800;
 export const CARD_HEIGHT = 1277;
 
+export const CARD_FONT_STORAGE_KEY = 'solyminx_card_font';
+
+export const CARD_FONT_OPTIONS = [
+  {
+    id: 'playfair',
+    label: 'Playfair Display',
+    subtitle: 'Classic italic serif',
+    family: '"Playfair Display", Georgia, "Times New Roman", serif',
+    style: 'italic',
+    weight: '700',
+    sizeScale: 1
+  },
+  {
+    id: 'cormorant',
+    label: 'Cormorant Garamond',
+    subtitle: 'Elegant luxury serif',
+    family: '"Cormorant Garamond", Georgia, serif',
+    style: 'italic',
+    weight: '700',
+    sizeScale: 1.12
+  },
+  {
+    id: 'lora',
+    label: 'Lora',
+    subtitle: 'Warm & easy to read',
+    family: '"Lora", Georgia, serif',
+    style: 'italic',
+    weight: '600',
+    sizeScale: 0.96
+  },
+  {
+    id: 'dancing-script',
+    label: 'Dancing Script',
+    subtitle: 'Sweet handwritten script',
+    family: '"Dancing Script", cursive',
+    style: 'normal',
+    weight: '700',
+    sizeScale: 1.1
+  },
+  {
+    id: 'great-vibes',
+    label: 'Great Vibes',
+    subtitle: 'Romantic calligraphy',
+    family: '"Great Vibes", cursive',
+    style: 'normal',
+    weight: '400',
+    sizeScale: 1.24
+  },
+  {
+    id: 'sacramento',
+    label: 'Sacramento',
+    subtitle: 'Soft monoline cursive',
+    family: '"Sacramento", cursive',
+    style: 'normal',
+    weight: '400',
+    sizeScale: 1.3
+  }
+];
+
+export const getCardFontOption = (fontId) =>
+  CARD_FONT_OPTIONS.find((f) => f.id === fontId) || CARD_FONT_OPTIONS[0];
+
+export const getSavedCardFontId = () => {
+  try {
+    const saved = localStorage.getItem(CARD_FONT_STORAGE_KEY);
+    return getCardFontOption(saved).id;
+  } catch {
+    return CARD_FONT_OPTIONS[0].id;
+  }
+};
+
+export const setSavedCardFontId = (fontId) => {
+  const validId = getCardFontOption(fontId).id;
+  try {
+    localStorage.setItem(CARD_FONT_STORAGE_KEY, validId);
+  } catch {}
+  return validId;
+};
+
 const SIGN_OFF_LINE_RE = /^(?:[-–—~]\s*.+|(?:love|from|sincerely|yours|truly|nagmamahal|forever)\s*[:,]?\s*.+)$/i;
 const INLINE_SIGN_OFF_RE = /^(.*?[.!?…])\s+([-–—~]\s*[A-Za-z][A-Za-z0-9 .,'-]{0,30})$/;
 const GREETING_RE = /^(?:dear|hi|hello|hey|to|mahal|love|ate|kuya|tita|tito|mom|mommy|dad|daddy|ma|pa)\b[^.!?\n]{0,35}[,:]$/i;
@@ -244,7 +323,7 @@ const loadPublicImage = (src) =>
     img.src = src;
   });
 
-export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = CARD_HEIGHT } = {}) => {
+export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = CARD_HEIGHT, fontId } = {}) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -283,10 +362,14 @@ export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = C
   const boxTop = Math.round(height * 0.085);
   const boxHeight = Math.round(height * 0.54);
 
-  const fontStack = '"Playfair Display", Georgia, "Times New Roman", serif';
+  const fontOption = getCardFontOption(fontId || getSavedCardFontId());
+  const fontCss = (size) => {
+    const scaled = Math.round(size * (fontOption.sizeScale || 1));
+    return `${fontOption.style} ${fontOption.weight} ${scaled}px ${fontOption.family}`;
+  };
   const layout = fitCardLayout(
     (size, str) => {
-      ctx.font = `italic 700 ${size}px ${fontStack}`;
+      ctx.font = fontCss(size);
       return ctx.measureText(str).width;
     },
     message,
@@ -295,7 +378,7 @@ export const renderCardCanvas = async (message, { width = CARD_WIDTH, height = C
   );
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = `italic 700 ${layout.fontSize}px ${fontStack}`;
+  ctx.font = fontCss(layout.fontSize);
   ctx.textBaseline = 'middle';
 
   let y = boxTop + Math.max(0, (boxHeight - layout.totalHeight) / 2) + layout.lineHeight / 2;
