@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.9',
+    date: 'Dec 22, 2026',
+    title: 'Smart Flower Market Shopping List',
+    items: [
+      {
+        label: '🌻 Live Stem & Filler Tally',
+        text: 'Sa Shopping List tab (at may 🛒 Market List shortcut sa Home), automatic na bibilangin mula sa Catalog recipes ang exact stems ng Main Flowers (hiwalay per color pero magkakatabi by flower type) at bundle estimate ng Fillers & Mums!'
+      },
+      {
+        label: '📋 1-Tap Copy & Checklist Sync',
+        text: 'Pwedeng piliin ang Today, Tomorrow, Next 3 Days, This Week, o Specific Date (hal. Feb 14), i-adjust ang 1 bundle per N bouquets, i-copy ang listahan, o i-add diretso sa market checklist.'
+      }
+    ]
+  },
+  {
     version: '1.4.8',
     date: 'Dec 21, 2026',
     title: 'Unlimited Time Slots & Auto Priority Queue',

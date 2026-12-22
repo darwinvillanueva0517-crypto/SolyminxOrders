@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.9 (Smart Flower Market Shopping List) - December 22, 2026
+ * - Upgrades the Shopping List (Inventory) tab with a live flower stem & filler tally powered by real Catalog bouquet recipes.
+ * - Keeps flower colors separate (e.g., Pink China Rose, Red China Rose) while grouping and sorting them side-by-side by flower family.
+ * - Includes market bunch hints for main flowers, configurable filler bundle ratio (default 1 bundle per 5 bouquets), Manual Check alerts for custom bouquets, 1-tap Copy List, and a Home shortcut button.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.8 (Unlimited Time Slots & Auto Priority Queue) - December 21, 2026
  * - Removes hard time-slot blocking in both Add Order and Reschedule so unlimited orders can be added to any date/time.
  * - Automatically assigns escalating priority ranks on overlapping time slots: 1st (primary), 2nd Priority, 3rd Priority, 4th Priority, and so on.
@@ -2003,7 +2008,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.8';
+const APP_VERSION = '1.4.9';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3583,13 +3588,22 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         <div className="timeline-header-container">
           <div className="timeline-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h3>📅 Today's Timeline</h3>
-            <button
-              type="button"
-              className="card-messages-trigger-btn"
-              onClick={() => setShowCardMessages(true)}
-            >
-              💌 Card Messages ({extractCardMessages(todaysOrders).length})
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="card-messages-trigger-btn"
+                onClick={() => setActiveTab('inventory')}
+              >
+                🛒 Market List
+              </button>
+              <button
+                type="button"
+                className="card-messages-trigger-btn"
+                onClick={() => setShowCardMessages(true)}
+              >
+                💌 Card Messages ({extractCardMessages(todaysOrders).length})
+              </button>
+            </div>
           </div>
 
           {/* Unified 4-Column Segmented Timeline Filter Bar */}
@@ -10252,8 +10266,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🚦 Unlimited Slots & Auto Priority Queue:</strong> No time-slot cap or blocking alert — overlapping orders automatically queue as <strong>2nd, 3rd, 4th Priority...</strong> across Add Order & Reschedule.</li>
-                <li><strong>✨ Cumulative What's New Popup:</strong> Shows every missed release since your last opened version.</li>
+                <li><strong>🛒 Smart Flower Market List:</strong> Automatically tallies exact main flower stems (colors kept separate & side-by-side by family), filler/mums bundle estimates, and custom bouquet warnings in the Shopping List tab + Home shortcut.</li>
+                <li><strong>🚦 Unlimited Slots & Auto Priority Queue:</strong> Overlapping orders automatically queue as 2nd, 3rd, 4th Priority...</li>
               </ul>
             </div>
 

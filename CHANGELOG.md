@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.9 (Smart Flower Market Shopping List)
+*   **Release Date:** December 22, 2026
+*   **Key Changes:**
+    *   **Live Flower Stem & Filler Tally (`src/domain/shoppingList.js`):** Parses real Catalog `mainFlowers` and `fillers` recipes (matching exact bouquet variants via `catalogImage` or variant number), keeping flower colors separate while sorting them side-by-side by flower family.
+    *   **Market Bunch & Bundle Estimates:** Displays exact stems/pcs with market bunch hints for main flowers and configurable `1 bundle per N bouquets` (default `5`) estimates for fillers & mums.
+    *   **Upgraded Shopping List Tab + Home Shortcut:** Added Today / Tomorrow / Next 3 Days / This Week / Specific Date / All Pending filters, live breakdown preview, `⚠️ Needs Manual Check` for custom bouquets, `📋 Copy List`, `✨ Add Tally to Checklist`, and a `🛒 Market List` shortcut on Home.
+
 ### 🏷️ Solyminx App v1.4.8 (Unlimited Time Slots & Auto Priority Queue)
 *   **Release Date:** December 21, 2026
 *   **Key Changes:**

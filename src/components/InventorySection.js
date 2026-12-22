@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
-import { bouquetPrices } from '../domain/catalog';
-import { getCatalogNames, countShoppingBouquets, needsPreparation } from '../domain/orders';
+import React, { useState, useRef, useMemo } from 'react';
+import { needsPreparation } from '../domain/orders';
+import { buildFlowerShoppingList, formatShoppingListText } from '../domain/shoppingList';
 
 export default function InventorySection({ orders = [], addExpense, triggerToast, catalogBouquets = [], onSavingChanged }) {
   const STORAGE_KEY = 'solyminx_inventory';
@@ -46,9 +46,17 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
   const confirmedExpenseRef = useRef(null);
 
   // Auto-generation date scope states
-  const [autoScope, setAutoScope] = useState('tomorrow'); // 'tomorrow', 'next3days', 'thisweek', 'specific', 'all'
+  const [autoScope, setAutoScope] = useState('tomorrow'); // 'today', 'tomorrow', 'next3days', 'thisweek', 'specific', 'all'
   const [customAutoDate, setCustomAutoDate] = useState('');
-  const [showAutoDrawer, setShowAutoDrawer] = useState(false);
+  const [showAutoDrawer, setShowAutoDrawer] = useState(true);
+  const [bouquetsPerBundle, setBouquetsPerBundle] = useState(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('solyminx_bouquets_per_bundle'), 10);
+      return Number.isFinite(saved) && saved >= 1 && saved <= 20 ? saved : 5;
+    } catch {
+      return 5;
+    }
+  });
 
   const save = (updated) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -120,8 +128,11 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
     const in3Days = getDateAfterDaysStr(3);
     const in7Days = getDateAfterDaysStr(7);
 
+    if (autoScope === 'today') {
+      return active.filter(o => o.deliveryDate === today);
+    }
     if (autoScope === 'tomorrow') {
-      return active.filter(o => o.deliveryDate === tomorrow || o.deliveryDate === today);
+      return active.filter(o => o.deliveryDate === tomorrow);
     }
     if (autoScope === 'next3days') {
       return active.filter(o => o.deliveryDate && o.deliveryDate >= today && o.deliveryDate <= in3Days);
@@ -137,55 +148,110 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
 
   const scopedOrders = getOrdersInScope();
 
-  // Smart Auto-Generate shopping items from scoped orders
+  const scopeDateLabel =
+    autoScope === 'today' ? 'Today'
+    : autoScope === 'tomorrow' ? 'Bukas (Tomorrow)'
+    : autoScope === 'next3days' ? 'Susunod na 3 Araw'
+    : autoScope === 'thisweek' ? 'Ngayong Linggo'
+    : autoScope === 'specific' ? (customAutoDate || 'Specific Date')
+    : 'All Pending';
+
+  const flowerTally = useMemo(
+    () => buildFlowerShoppingList(scopedOrders, catalogBouquets, { bouquetsPerBundle }),
+    [scopedOrders, catalogBouquets, bouquetsPerBundle]
+  );
+
+  const handleBouquetsPerBundleChange = (nextVal) => {
+    const clamped = Math.max(1, Math.min(20, Number(nextVal) || 5));
+    setBouquetsPerBundle(clamped);
+    try { localStorage.setItem('solyminx_bouquets_per_bundle', String(clamped)); } catch {}
+  };
+
+  const copyMarketList = async () => {
+    if (scopedOrders.length === 0) {
+      if (triggerToast) triggerToast('ℹ️ Walang active orders sa napiling delivery date!');
+      return;
+    }
+    const text = formatShoppingListText(flowerTally, scopeDateLabel);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (triggerToast) triggerToast('📋 Flower Market List copied!');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (triggerToast) triggerToast('📋 Flower Market List copied!');
+    }
+  };
+
+  // Smart Auto-Generate shopping items from scoped orders using real catalog flower recipes
   const autoGenerateFromOrders = () => {
     if (scopedOrders.length === 0) {
       if (triggerToast) triggerToast('ℹ️ Walang active orders sa napiling delivery date!');
       return;
     }
 
-    const catalogNames = getCatalogNames(catalogBouquets, Object.keys(bouquetPrices));
-    const counts = countShoppingBouquets(scopedOrders, catalogNames);
-    let dateLabel = '';
-    if (autoScope === 'tomorrow') dateLabel = 'Bukas';
-    else if (autoScope === 'next3days') dateLabel = 'Susunod na 3 Araw';
-    else if (autoScope === 'thisweek') dateLabel = 'Ngayong Linggo';
-    else if (autoScope === 'specific') dateLabel = customAutoDate || 'Specific Date';
-    else dateLabel = 'All Upcoming';
-
     const generated = [];
-    Object.entries(counts).forEach(([name, count]) => {
+    const baseId = Date.now();
+    let seq = 0;
+
+    flowerTally.mainFlowers.forEach((f) => {
       generated.push({
-        id: Date.now() + Math.random(),
-        name: `🌸 ${name} Fresh Flowers`,
-        qty: `${count} bouquet${count > 1 ? 's' : ''}`,
-        neededDate: dateLabel,
+        id: baseId + (++seq),
+        name: `🌻 ${f.name}`,
+        qty: f.displayQty,
+        neededDate: scopeDateLabel,
         category: 'Flowers',
         checked: false
       });
+    });
+
+    flowerTally.fillers.forEach((f) => {
       generated.push({
-        id: Date.now() + Math.random() + 1,
-        name: `📜 Wrappers & Ribbon for ${name}`,
-        qty: `~${count * 3} sheets wrap (estimate—adjust as needed)`,
-        neededDate: dateLabel,
-        category: 'Packaging',
+        id: baseId + (++seq),
+        name: `🌿 ${f.name}`,
+        qty: f.displayQty,
+        neededDate: scopeDateLabel,
+        category: 'Flowers',
         checked: false
       });
     });
 
-    // Add general supplies
-    generated.push({
-      id: Date.now() + Math.random() + 2,
-      name: `💌 Message Cards & Floral Foam`,
-      qty: `${Object.values(counts).reduce((sum, count) => sum + count, 0)} sets`,
-      neededDate: dateLabel,
-      category: 'Supplies',
-      checked: false
+    flowerTally.manualCheck.forEach((m) => {
+      generated.push({
+        id: baseId + (++seq),
+        name: `⚠️ Check recipe: ${m.bouquetName} (${m.customer})`,
+        qty: `${m.qty} bouquet${m.qty > 1 ? 's' : ''} • ${m.reason}`,
+        neededDate: scopeDateLabel,
+        category: 'Flowers',
+        checked: false
+      });
     });
 
+    if (flowerTally.totalBouquets > 0) {
+      generated.push({
+        id: baseId + (++seq),
+        name: `📜 Wrappers & Ribbon`,
+        qty: `~${flowerTally.totalBouquets * 3} sheets (${flowerTally.totalBouquets} bouquets)`,
+        neededDate: scopeDateLabel,
+        category: 'Packaging',
+        checked: false
+      });
+      generated.push({
+        id: baseId + (++seq),
+        name: `💌 Message Cards & Floral Foam`,
+        qty: `${flowerTally.totalBouquets} sets`,
+        neededDate: scopeDateLabel,
+        category: 'Supplies',
+        checked: false
+      });
+    }
+
     save([...items, ...generated]);
-    setShowAutoDrawer(false);
-    if (triggerToast) triggerToast(`✨ Auto-generated items for ${scopedOrders.length} order(s) (${dateLabel})!`);
+    if (triggerToast) triggerToast(`✨ Added ${generated.length} flower market items (${scopeDateLabel})!`);
   };
 
   const clearChecked = () => {
@@ -312,11 +378,12 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
           {/* Quick Date Scope Chips */}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
             {[
-              { id: 'tomorrow', label: '⚡ Para sa Bukas (Tomorrow)' },
-              { id: 'next3days', label: '📆 Susunod na 3 Araw' },
-              { id: 'thisweek', label: '🗓️ Ngayong Linggo' },
+              { id: 'today', label: '📍 Today' },
+              { id: 'tomorrow', label: '⚡ Tomorrow' },
+              { id: 'next3days', label: '📆 Next 3 Days' },
+              { id: 'thisweek', label: '🗓️ This Week' },
               { id: 'specific', label: '🎯 Specific Date' },
-              { id: 'all', label: '🌟 Lahat ng Pending' }
+              { id: 'all', label: '🌟 All Pending' }
             ].map(s => (
               <button
                 key={s.id}
@@ -341,7 +408,7 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
 
           {/* Specific Date input if selected */}
           {autoScope === 'specific' && (
-            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#831843' }}>Target Delivery Date:</span>
               <input
                 type="date"
@@ -361,29 +428,183 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
             </div>
           )}
 
-          {/* Generate Button */}
-          <div style={{ display: 'flex', gap: '8px' }}>
+          {/* Bundle Ratio Control */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.78rem', color: '#831843', fontWeight: '700' }}>
+            <span>🌿 Filler / Mums Estimate:</span>
+            <span>1 bundle per</span>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={bouquetsPerBundle}
+              onChange={(e) => handleBouquetsPerBundleChange(e.target.value)}
+              aria-label="Bouquets per filler bundle"
+              style={{
+                width: '54px',
+                padding: '4px 8px',
+                borderRadius: '8px',
+                border: '1.5px solid #f472b6',
+                background: '#fff',
+                color: '#831843',
+                fontWeight: '800',
+                textAlign: 'center'
+              }}
+            />
+            <span>bouquets</span>
+          </div>
+
+          {/* Live Flower Stem & Filler Breakdown Preview */}
+          <div style={{
+            background: '#fff',
+            borderRadius: '14px',
+            padding: '12px 14px',
+            marginBottom: '12px',
+            border: '1px solid #fbcfe8',
+            color: '#1e293b'
+          }}>
+            {scopedOrders.length === 0 ? (
+              <div style={{ fontSize: '0.82rem', color: '#64748b', textAlign: 'center', padding: '10px 0' }}>
+                Walang active orders para sa <strong>{scopeDateLabel}</strong>.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: '800', color: '#9d174d', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                  <span>📋 LIVE TALLY — {scopeDateLabel}</span>
+                  <span>{flowerTally.totalOrders} order(s) • {flowerTally.totalBouquets} bouquet(s)</span>
+                </div>
+
+                {flowerTally.mainFlowers.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#be185d', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      🌻 Main Flowers (Exact Stems / Pcs)
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                      {flowerTally.mainFlowers.map((f, idx) => {
+                        const prevFamily = idx > 0 ? flowerTally.mainFlowers[idx - 1].family : null;
+                        const isNewFamily = prevFamily && prevFamily !== f.family;
+                        return (
+                          <div
+                            key={`${f.name}-${f.unit}`}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '6px 10px',
+                              borderRadius: '10px',
+                              background: '#fdf2f8',
+                              marginTop: isNewFamily ? '4px' : 0,
+                              fontSize: '0.82rem'
+                            }}
+                          >
+                            <span style={{ fontWeight: '700', color: '#0f172a' }}>{f.name}</span>
+                            <span style={{ fontWeight: '800', color: '#be185d', textAlign: 'right' }}>{f.displayQty}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {flowerTally.fillers.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#047857', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      🌿 Fillers & Mums (Bundle Estimate)
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                      {flowerTally.fillers.map((f, idx) => {
+                        const prevFamily = idx > 0 ? flowerTally.fillers[idx - 1].family : null;
+                        const isNewFamily = prevFamily && prevFamily !== f.family;
+                        return (
+                          <div
+                            key={f.name}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '6px 10px',
+                              borderRadius: '10px',
+                              background: '#ecfdf5',
+                              marginTop: isNewFamily ? '4px' : 0,
+                              fontSize: '0.82rem'
+                            }}
+                          >
+                            <span style={{ fontWeight: '700', color: '#0f172a' }}>{f.name}</span>
+                            <span style={{ fontWeight: '800', color: '#047857', textAlign: 'right' }}>{f.displayQty}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {flowerTally.manualCheck.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#b45309', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      ⚠️ Needs Manual Check ({flowerTally.manualCheck.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {flowerTally.manualCheck.map((m, idx) => (
+                        <div
+                          key={`${m.customer}-${m.bouquetName}-${idx}`}
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '10px',
+                            background: '#fffbeb',
+                            border: '1px solid #fde68a',
+                            fontSize: '0.78rem',
+                            color: '#92400e'
+                          }}
+                        >
+                          <strong>{m.bouquetName}</strong> (×{m.qty}) — {m.customer} <span style={{ opacity: 0.8 }}>• {m.reason}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
               onClick={autoGenerateFromOrders}
               style={{
-                flex: 1,
+                flex: '1 1 180px',
                 padding: '11px',
                 background: 'linear-gradient(135deg, #ec4899, #db2777)',
                 color: '#fff',
                 border: 'none',
                 borderRadius: '12px',
                 fontWeight: '800',
-                fontSize: '0.86rem',
+                fontSize: '0.84rem',
                 cursor: 'pointer',
                 boxShadow: '0 4px 12px rgba(219,39,119,0.3)'
               }}
             >
-              ✨ Auto-Generate List ({scopedOrders.length} Orders)
+              ✨ Add Tally to Checklist
+            </button>
+            <button
+              onClick={copyMarketList}
+              style={{
+                padding: '11px 14px',
+                background: '#fff',
+                border: '1.5px solid #f472b6',
+                borderRadius: '12px',
+                fontWeight: '800',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                color: '#be185d'
+              }}
+            >
+              📋 Copy List
             </button>
             <button
               onClick={() => setShowAutoDrawer(false)}
               style={{
-                padding: '11px 16px',
+                padding: '11px 14px',
                 background: '#fff',
                 border: '1px solid #fbcfe8',
                 borderRadius: '12px',
@@ -393,7 +614,7 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
                 color: '#831843'
               }}
             >
-              Close
+              Hide
             </button>
           </div>
         </div>
