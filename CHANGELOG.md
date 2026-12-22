@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.12 (Calendar Shopping List & Mobile Bundle Controls)
+*   **Release Date:** December 22, 2026
+*   **Key Changes:**
+    *   **Calendar Multi-Date Shopping List:** Moved the Shopping List workflow directly into the **📅 Calendar** tab with multi-date tap selection (`✓` badges + `🛒 See Needed Flowers` bar) and a 1-day `🛒 Shopping List` shortcut inside the Calendar day modal.
+    *   **Home Shortcut & Cleaner Mobile Nav:** Added a `🛒 Shopping List` button on **Home** that opens **Calendar** directly in date-selection mode, and removed the redundant `Market List` sidebar item so mobile bottom navigation stays crisp and uncrowded.
+    *   **Mobile Bundle Rules Fix:** Added 1-tap `−` / `+` stepper buttons and Backspace-friendly `inputMode="numeric"` draft editing to **Settings → Market List Bundle Rules**.
+
 ### 🏷️ Solyminx App v1.4.11 (Multi-Date Summarize, Settings Bundle Rules & Clickable Orders)
 *   **Release Date:** December 22, 2026
 *   **Key Changes:**

@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.12 (Calendar Shopping List & Mobile Bundle Controls) - December 22, 2026
+ * - Moves the Shopping List workflow directly into the Calendar tab with multi-date selection (tap dates like Dec 23, 24, 25 -> "🛒 See Needed Flowers") plus a 1-day Shopping List shortcut inside the day modal.
+ * - Adds a "🛒 Shopping List" shortcut button on Home that jumps straight into Calendar date-selection mode, while removing the extra Market List sidebar tab so mobile bottom nav stays clean.
+ * - Upgrades Settings > Market List Bundle Rules with 1-tap (− / +) steppers and Backspace-friendly numeric inputs for mobile.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.11 (Multi-Date Summarize, Settings Bundle Rules & Clickable Orders) - December 22, 2026
  * - Adds a multi-date calendar "🛒 Make a List" / Summarize modal in Active Orders so you can pick multiple dates (e.g., Dec 23, 24, 25) and generate a flower shopping summary with Needs Manual Check alerts.
  * - Adds Market List Bundle Rules in Settings > Preferences (Fillers & Mums, Roses, Carnations/Gerberas/Tulips, Sunflowers) plus interactive (- / +) bundle steppers on per-bundle flowers.
@@ -2019,7 +2024,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.11';
+const APP_VERSION = '1.4.12';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2408,6 +2413,7 @@ function App() {
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'normal');
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [marketPreviewOrder, setMarketPreviewOrder] = useState(null);
+  const [calendarStartShoppingMode, setCalendarStartShoppingMode] = useState(false);
   const [showAddressInReceipt, setShowAddressInReceipt] = useState(() => localStorage.getItem('showAddressInReceipt') !== 'false');
   const [showContactInReceipt, setShowContactInReceipt] = useState(() => localStorage.getItem('showContactInReceipt') !== 'false');
 
@@ -3093,9 +3099,6 @@ function App() {
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
         </button>
-        <button className={getButtonClass('inventory')} onClick={() => setActiveTab('inventory')}>
-          <span>🛒</span> Market List
-        </button>
         {isAdmin && (
           <button className={getButtonClass('catalog')} onClick={() => setActiveTab('catalog')}>
             <span>🌸</span> Catalog
@@ -3124,6 +3127,10 @@ function App() {
             triggerToast={triggerToast}
             calendarNotes={savings?.notes || {}}
             unavailableDates={savings?.unavailableDates || {}}
+            onOpenShoppingList={() => {
+              setCalendarStartShoppingMode(true);
+              setActiveTab('calendar');
+            }}
           />
         )}
         {activeTab === 'dashboard' && (
@@ -3216,6 +3223,10 @@ function App() {
             saveCalendarNote={saveCalendarNote}
             saveUnavailableDate={saveUnavailableDate}
             triggerToast={triggerToast}
+            catalogBouquets={catalogBouquets}
+            onOpenOrder={(order) => setMarketPreviewOrder(order)}
+            startInShoppingMode={calendarStartShoppingMode}
+            onConsumedShoppingMode={() => setCalendarStartShoppingMode(false)}
           />
         )}
         {activeTab === 'inventory' && (
@@ -3389,7 +3400,7 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {} }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {}, onOpenShoppingList }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
   const [timelineFilter, setTimelineFilter] = useState('All');
@@ -3636,9 +3647,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
               <button
                 type="button"
                 className="card-messages-trigger-btn"
-                onClick={() => setActiveTab('inventory')}
+                onClick={() => (onOpenShoppingList ? onOpenShoppingList() : setActiveTab('calendar'))}
               >
-                🛒 Market List
+                🛒 Shopping List
               </button>
               <button
                 type="button"
@@ -4837,7 +4848,7 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 // --- Enhanced Flower Market Inventory & Shopping List ---
 
 // --- Schedule View (Calendar) ---
-function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDates = {}, saveCalendarNote, saveUnavailableDate, triggerToast }) {
+function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDates = {}, saveCalendarNote, saveUnavailableDate, triggerToast, catalogBouquets = [], onOpenOrder, startInShoppingMode = false, onConsumedShoppingMode }) {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // Fix: Use local date instead of UTC to avoid "wrong day" issues
@@ -4850,6 +4861,16 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
   const [showModal, setShowModal] = useState(false);
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [showCardMessages, setShowCardMessages] = useState(false);
+  const [isShoppingSelectMode, setIsShoppingSelectMode] = useState(Boolean(startInShoppingMode));
+  const [shoppingDates, setShoppingDates] = useState([]);
+  const [showShoppingModal, setShowShoppingModal] = useState(false);
+
+  useEffect(() => {
+    if (startInShoppingMode) {
+      setIsShoppingSelectMode(true);
+      onConsumedShoppingMode?.();
+    }
+  }, [startInShoppingMode, onConsumedShoppingMode]);
   const [dayNote, setDayNote] = useState('');
   const [isUnavailable, setIsUnavailable] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
@@ -4899,6 +4920,12 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
 
   const handleDayClick = (day, dateStr) => {
     if (!day) return;
+    if (isShoppingSelectMode) {
+      setShoppingDates((prev) =>
+        prev.includes(dateStr) ? prev.filter((d) => d !== dateStr) : [...prev, dateStr].sort()
+      );
+      return;
+    }
     setSelectedDate(dateStr);
     const existingNote = calendarNotes[dateStr];
     const existingUnavailable = !!unavailableDates[dateStr];
@@ -4907,6 +4934,18 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
     setIsUnavailable(existingUnavailable);
     setShowModal(true);
   };
+
+  const shoppingSelectedOrderCount = shoppingDates.length === 0
+    ? 0
+    : orders.filter(
+        (o) =>
+          o.deliveryDate &&
+          shoppingDates.includes(o.deliveryDate) &&
+          o.status !== 'Completed' &&
+          o.status !== 'Canceled' &&
+          o.status !== 'Did Not Reply' &&
+          o.status !== 'Did Not Get'
+      ).length;
 
   const changeMonth = (offset) => {
     const newDate = new Date(year, month + offset, 1);
@@ -4924,6 +4963,16 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
               onClick={() => setCurrentDate(new Date())}
             >
               TODAY
+            </button>
+            <button
+              type="button"
+              className={`cal-shopping-toggle-btn ${isShoppingSelectMode ? 'active' : ''}`}
+              onClick={() => {
+                setIsShoppingSelectMode((prev) => !prev);
+                if (isShoppingSelectMode) setShoppingDates([]);
+              }}
+            >
+              {isShoppingSelectMode ? '✕ Cancel Select' : '🛒 Shopping List'}
             </button>
           </div>
           <div className="month-nav">
@@ -4957,6 +5006,39 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
         </div>
       </div>
 
+      {isShoppingSelectMode && (
+        <div className="cal-shopping-bar fade-in">
+          <div className="cal-shopping-bar-info">
+            {shoppingDates.length === 0 ? (
+              <span>📅 Tap dates on the calendar to pick orders (e.g. Dec 23, 24, 25)</span>
+            ) : (
+              <span>
+                <strong>{shoppingDates.length} date{shoppingDates.length > 1 ? 's' : ''} selected</strong> ({shoppingSelectedOrderCount} active order{shoppingSelectedOrderCount === 1 ? '' : 's'})
+              </span>
+            )}
+          </div>
+          <div className="cal-shopping-bar-actions">
+            {shoppingDates.length > 0 && (
+              <button
+                type="button"
+                className="cal-shopping-clear-btn"
+                onClick={() => setShoppingDates([])}
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              className="cal-shopping-go-btn"
+              disabled={shoppingDates.length === 0}
+              onClick={() => setShowShoppingModal(true)}
+            >
+              🛒 See Needed Flowers
+            </button>
+          </div>
+        </div>
+      )}
+
       <div
         className="calendar-grid"
         onTouchStart={onTouchStart}
@@ -4971,6 +5053,7 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
           const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
           const dateStr = day ? `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` : null;
           const isSelected = selectedDate === dateStr;
+          const isShoppingPicked = Boolean(isShoppingSelectMode && dateStr && shoppingDates.includes(dateStr));
           const dateUnavailableReason = dateStr ? unavailableDates[dateStr] : null;
 
           const hasMatching = filter === 'All' || dayOrders.some(o =>
@@ -4985,11 +5068,12 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
           return (
             <div
               key={idx}
-              className={`calendar-cell ${!day ? 'empty' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${isDimmedCell ? 'dimmed-cell' : ''} ${dateUnavailableReason ? 'unavailable-cell' : ''}`}
+              className={`calendar-cell ${!day ? 'empty' : ''} ${isToday ? 'today' : ''} ${isSelected && !isShoppingSelectMode ? 'selected' : ''} ${isShoppingPicked ? 'shopping-selected' : ''} ${isDimmedCell ? 'dimmed-cell' : ''} ${dateUnavailableReason ? 'unavailable-cell' : ''}`}
               onClick={() => handleDayClick(day, dateStr)}
             >
               {day && (
                 <>
+                  {isShoppingPicked && <span className="cal-picked-check" aria-hidden="true">✓</span>}
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', position: 'relative' }}>
                     <span className="day-number">{day}</span>
                     {isToday && <span className="today-label">TODAY</span>}
@@ -5120,7 +5204,17 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
                 <p className="hint" style={{ fontSize: '1rem', color: 'var(--primary)', fontWeight: '600', textAlign: 'center', padding: '40px 20px' }}>✨ Open for Bookings! Perfect time to accept new orders.</p>
               ) : (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                    <button
+                      type="button"
+                      className="card-messages-trigger-btn"
+                      onClick={() => {
+                        setShoppingDates([selectedDate]);
+                        setShowShoppingModal(true);
+                      }}
+                    >
+                      🛒 Shopping List
+                    </button>
                     <button
                       type="button"
                       className="card-messages-trigger-btn"
@@ -5355,6 +5449,17 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
         triggerToast={triggerToast}
       />
 
+      <OrderSummarizeModal
+        isOpen={showShoppingModal}
+        onClose={() => setShowShoppingModal(false)}
+        orders={orders}
+        catalogBouquets={catalogBouquets}
+        triggerToast={triggerToast}
+        onOpenOrder={onOpenOrder}
+        initialDates={shoppingDates}
+        initialStep="summary"
+      />
+
       {/* Fullscreen Image Lightbox */}
       {fullscreenImage && (
         <LightboxViewer
@@ -5371,7 +5476,6 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
-  const [showSummarizeModal, setShowSummarizeModal] = useState(false);
 
   useEffect(() => {
     if (selectedOrder) {
@@ -5453,27 +5557,8 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
           <h2>Active Orders</h2>
           <p className="subtitle">{pendingCount} {pendingCount === 1 ? 'order' : 'orders'} in progress</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="card-messages-trigger-btn"
-            onClick={() => setShowSummarizeModal(true)}
-          >
-            🛒 Make a List
-          </button>
-          <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
-        </div>
+        <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
       </div>
-
-      <OrderSummarizeModal
-        isOpen={showSummarizeModal}
-        onClose={() => setShowSummarizeModal(false)}
-        orders={allOrders}
-        catalogBouquets={catalogBouquets}
-        triggerToast={triggerToast}
-        onGoToMarketList={() => setActiveTab('inventory')}
-        onOpenOrder={(order) => setSelectedOrder(order)}
-      />
 
       {/* Today's Unavailable Banner */}
       {unavailableDates[todayStr] && (
@@ -9903,9 +9988,34 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [cardFontPreviewText, setCardFontPreviewText] = useState('Thank you for your kindness and for making my days brighter.');
   const activeCardFont = getCardFontOption(cardFontId);
   const [bundleSettings, setBundleSettings] = useState(() => getMarketBundleSettings());
-  const updateBundleRule = (field, value) => {
-    const next = saveMarketBundleSettings({ [field]: value });
+  const [bundleDrafts, setBundleDrafts] = useState(() => {
+    const s = getMarketBundleSettings();
+    return {
+      bouquetsPerBundle: String(s.bouquetsPerBundle),
+      roseBunchSize: String(s.roseBunchSize),
+      carnationBunchSize: String(s.carnationBunchSize),
+      sunflowerBunchSize: String(s.sunflowerBunchSize)
+    };
+  });
+  const commitBundleRule = (field, rawVal) => {
+    const next = saveMarketBundleSettings({ [field]: rawVal });
     setBundleSettings(next);
+    setBundleDrafts(prev => ({ ...prev, [field]: String(next[field]) }));
+  };
+  const handleBundleDraftChange = (field, rawVal) => {
+    const digitsOnly = rawVal.replace(/[^\d]/g, '');
+    setBundleDrafts(prev => ({ ...prev, [field]: digitsOnly }));
+    if (digitsOnly !== '') {
+      const parsed = parseInt(digitsOnly, 10);
+      if (Number.isFinite(parsed) && parsed >= 1) {
+        const next = saveMarketBundleSettings({ [field]: parsed });
+        setBundleSettings(next);
+      }
+    }
+  };
+  const stepBundleRule = (field, delta) => {
+    const current = bundleSettings[field] || 1;
+    commitBundleRule(field, Math.max(1, current + delta));
   };
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(savings?.target || 5000);
@@ -10196,46 +10306,43 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           </div>
         </div>
         <div className="bundle-settings-grid">
-          <label className="bundle-setting-item">
-            <span>🌿 Fillers & Mums (bouquets / bundle)</span>
-            <input
-              type="number"
-              min="1"
-              max="30"
-              value={bundleSettings.bouquetsPerBundle}
-              onChange={(e) => updateBundleRule('bouquetsPerBundle', e.target.value)}
-            />
-          </label>
-          <label className="bundle-setting-item">
-            <span>🌹 Roses (stems / bunch)</span>
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={bundleSettings.roseBunchSize}
-              onChange={(e) => updateBundleRule('roseBunchSize', e.target.value)}
-            />
-          </label>
-          <label className="bundle-setting-item">
-            <span>🌸 Carnations / Gerberas / Tulips (stems / bunch)</span>
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={bundleSettings.carnationBunchSize}
-              onChange={(e) => updateBundleRule('carnationBunchSize', e.target.value)}
-            />
-          </label>
-          <label className="bundle-setting-item">
-            <span>🌻 Sunflowers (stems / bunch)</span>
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={bundleSettings.sunflowerBunchSize}
-              onChange={(e) => updateBundleRule('sunflowerBunchSize', e.target.value)}
-            />
-          </label>
+          {[
+            { field: 'bouquetsPerBundle', label: '🌿 Fillers & Mums (bouquets / bundle)' },
+            { field: 'roseBunchSize', label: '🌹 Roses (stems / bunch)' },
+            { field: 'carnationBunchSize', label: '🌸 Carnations / Gerberas / Tulips (stems / bunch)' },
+            { field: 'sunflowerBunchSize', label: '🌻 Sunflowers (stems / bunch)' }
+          ].map(({ field, label }) => (
+            <div key={field} className="bundle-setting-item">
+              <span>{label}</span>
+              <div className="bundle-stepper-wrap">
+                <button
+                  type="button"
+                  className="bundle-step-btn"
+                  aria-label={`Decrease ${label}`}
+                  onClick={() => stepBundleRule(field, -1)}
+                >
+                  −
+                </button>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={bundleDrafts[field]}
+                  onChange={(e) => handleBundleDraftChange(field, e.target.value)}
+                  onBlur={() => commitBundleRule(field, bundleDrafts[field])}
+                  aria-label={label}
+                />
+                <button
+                  type="button"
+                  className="bundle-step-btn"
+                  aria-label={`Increase ${label}`}
+                  onClick={() => stepBundleRule(field, 1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -10384,8 +10491,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🗓️ Multi-Date Make a List (Orders):</strong> Pick multiple dates on a mini calendar (e.g., Dec 23–25) to summarize all flowers needed, adjust bundle counts (`− / +`), and open any customer's Order Details directly.</li>
-                <li><strong>⚙️ Market List Bundle Rules (Settings):</strong> Configure default bouquets/stems per bundle for Fillers & Mums, Roses, Carnations/Gerberas/Tulips, and Sunflowers.</li>
+                <li><strong>📅 Calendar Shopping List:</strong> Tap <strong>🛒 Shopping List</strong> on Home or Calendar to pick multiple dates right on the calendar and see all flowers needed (with `− / +` bundle steppers & clickable orders).</li>
+                <li><strong>📱 Mobile-Friendly Bundle Rules:</strong> Added 1-tap `−` / `+` buttons and fixed Backspace typing in <strong>Settings → Market List Bundle Rules</strong>.</li>
               </ul>
             </div>
 

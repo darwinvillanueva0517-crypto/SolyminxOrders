@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.12',
+    date: 'Dec 22, 2026',
+    title: 'Calendar Shopping List & Mobile Bundle Controls',
+    items: [
+      {
+        label: '📅 Shopping List sa Calendar + Home Shortcut',
+        text: 'Pindutin ang 🛒 Shopping List sa Home para dumiretso agad sa Calendar date-select mode — i-tap lang ang mga petsa (hal. Dec 23, 24, 25) at pindutin ang 🛒 See Needed Flowers!'
+      },
+      {
+        label: '📱 Mobile-Friendly Bundle Settings (− / +)',
+        text: 'May 1-tap − / + buttons na at maayos na ang Backspace/typing sa Settings → Market List Bundle Rules, plus mas malinis na mobile navigation bar.'
+      }
+    ]
+  },
+  {
     version: '1.4.11',
     date: 'Dec 22, 2026',
     title: 'Multi-Date Summarize, Bundle Rules & Clickable Orders',

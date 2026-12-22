@@ -44,7 +44,9 @@ export default function OrderSummarizeModal({
   catalogBouquets = [],
   triggerToast,
   onGoToMarketList,
-  onOpenOrder
+  onOpenOrder,
+  initialDates = null,
+  initialStep = 'pick'
 }) {
   const today = new Date();
   const todayStr = getOffsetDateStr(0);
@@ -52,9 +54,20 @@ export default function OrderSummarizeModal({
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [selectedDates, setSelectedDates] = useState(() => [tomorrowStr]);
-  const [step, setStep] = useState('pick'); // 'pick' | 'summary'
+  const [selectedDates, setSelectedDates] = useState(() =>
+    Array.isArray(initialDates) && initialDates.length > 0 ? [...initialDates].sort() : [tomorrowStr]
+  );
+  const [step, setStep] = useState(initialStep); // 'pick' | 'summary'
   const [bundleOverrides, setBundleOverrides] = useState({});
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    if (Array.isArray(initialDates) && initialDates.length > 0) {
+      setSelectedDates([...initialDates].sort());
+    }
+    setStep(initialStep);
+    setBundleOverrides({});
+  }, [isOpen, initialDates, initialStep]);
 
   const bundleSettings = getMarketBundleSettings();
   const activeOrders = useMemo(() => orders.filter(needsPreparation), [orders]);
@@ -346,7 +359,11 @@ export default function OrderSummarizeModal({
         ) : (
           <div className="osm-body">
             <div className="osm-summary-controls">
-              <button type="button" className="osm-chip" onClick={() => setStep('pick')}>
+              <button
+                type="button"
+                className="osm-chip"
+                onClick={() => (initialStep === 'summary' ? onClose() : setStep('pick'))}
+              >
                 ← Change Dates
               </button>
               <span className="osm-rule-hint">
@@ -485,12 +502,20 @@ export default function OrderSummarizeModal({
 
             {matchedOrders.length > 0 && (
               <div className="osm-footer-actions">
-                <button type="button" className="osm-primary-btn" onClick={handleSendToMarketList}>
-                  🛒 Send to Market List
-                </button>
-                <button type="button" className="osm-secondary-btn" onClick={handleCopySummary}>
-                  📋 Copy List
-                </button>
+                {onGoToMarketList ? (
+                  <>
+                    <button type="button" className="osm-primary-btn" onClick={handleSendToMarketList}>
+                      🛒 Send to Market List
+                    </button>
+                    <button type="button" className="osm-secondary-btn" onClick={handleCopySummary}>
+                      📋 Copy List
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="osm-primary-btn" onClick={handleCopySummary}>
+                    📋 Copy Shopping List
+                  </button>
+                )}
               </div>
             )}
           </div>

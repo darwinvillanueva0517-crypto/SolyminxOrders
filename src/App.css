@@ -9795,6 +9795,126 @@ body.dark-theme .top-customer-tiktok {
 }
 
 /* Inline Copy Button */
+/* Calendar Multi-Date Shopping List Mode */
+.cal-shopping-toggle-btn {
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  background: rgba(244, 114, 182, 0.1);
+  color: #be185d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.cal-shopping-toggle-btn.active {
+  background: #db2777;
+  border-color: #db2777;
+  color: #ffffff;
+}
+
+.cal-shopping-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fdf2f8, #fce7f3);
+  border: 1.5px solid #f472b6;
+  box-shadow: 0 4px 12px rgba(244, 114, 182, 0.14);
+}
+
+.cal-shopping-bar-info {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #831843;
+}
+
+.cal-shopping-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-shopping-clear-btn {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid #f9a8d4;
+  background: #ffffff;
+  color: #9d174d;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cal-shopping-go-btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #ec4899, #db2777);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(219, 39, 119, 0.28);
+}
+
+.cal-shopping-go-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.calendar-cell.shopping-selected {
+  position: relative;
+  border: 2px solid #db2777 !important;
+  background: rgba(244, 114, 182, 0.18) !important;
+  box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.16);
+}
+
+.cal-picked-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #db2777;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  z-index: 2;
+}
+
+body.dark .cal-shopping-bar,
+body.dark-theme .cal-shopping-bar {
+  background: rgba(244, 114, 182, 0.16);
+  border-color: rgba(244, 114, 182, 0.45);
+}
+
+body.dark .cal-shopping-bar-info,
+body.dark-theme .cal-shopping-bar-info,
+body.dark .cal-shopping-toggle-btn,
+body.dark-theme .cal-shopping-toggle-btn {
+  color: #fbcfe8;
+}
+
+body.dark .cal-shopping-clear-btn,
+body.dark-theme .cal-shopping-clear-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
 /* Order Summarize Multi-Date Calendar Modal */
 .osm-modal {
   max-width: 540px !important;
@@ -10324,9 +10444,32 @@ body.dark-theme .osm-warn-row {
   color: var(--text);
 }
 
+.bundle-stepper-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bundle-step-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(244, 114, 182, 0.4);
+  background: rgba(244, 114, 182, 0.12);
+  color: #be185d;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 .bundle-setting-item input {
-  width: 60px;
-  padding: 6px 8px;
+  width: 52px;
+  padding: 6px 6px;
   border-radius: 9px;
   border: 1.5px solid rgba(244, 114, 182, 0.45);
   background: var(--card-bg, #ffffff);
@@ -10335,6 +10478,13 @@ body.dark-theme .osm-warn-row {
   font-weight: 800;
   text-align: center;
   flex-shrink: 0;
+}
+
+body.dark .bundle-step-btn,
+body.dark-theme .bundle-step-btn {
+  background: rgba(244, 114, 182, 0.2);
+  color: #f9a8d4;
+  border-color: rgba(244, 114, 182, 0.4);
 }
 
 body.dark .osm-row-card.main,
