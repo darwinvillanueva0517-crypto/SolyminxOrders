@@ -1,6 +1,17 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.13',
+    date: 'Dec 22, 2026',
+    title: 'Order Details Popup Stacking Fix',
+    items: [
+      {
+        label: '🪟 Fixed Order Details Behind Shopping Summary',
+        text: 'Kapag pinindot ang pangalan ng customer o Open › sa Flower Shopping Summary, sa ibabaw na lalabas ang Order Details (hindi na sa likod)!'
+      }
+    ]
+  },
+  {
     version: '1.4.12',
     date: 'Dec 22, 2026',
     title: 'Calendar Shopping List & Mobile Bundle Controls',

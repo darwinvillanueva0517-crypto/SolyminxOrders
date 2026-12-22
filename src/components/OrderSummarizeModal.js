@@ -268,7 +268,7 @@ export default function OrderSummarizeModal({
   };
 
   return (
-    <div className="confirm-modal-overlay fade-in" onClick={onClose} style={{ zIndex: 10025 }}>
+    <div className="confirm-modal-overlay fade-in" onClick={onClose} style={{ zIndex: 10015 }}>
       <div className="confirm-modal-content slide-up osm-modal" onClick={(e) => e.stopPropagation()}>
         <div className="osm-header">
           <div>

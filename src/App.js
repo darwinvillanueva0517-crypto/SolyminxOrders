@@ -13,6 +13,9 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.13 (Order Details Modal Stacking Fix) - December 22, 2026
+ * - Fixes z-index stacking so tapping a customer chip or "Open ›" inside Flower Shopping Summary opens Order Details cleanly on top (and keeps Lightbox image preview above Order Details).
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.12 (Calendar Shopping List & Mobile Bundle Controls) - December 22, 2026
  * - Moves the Shopping List workflow directly into the Calendar tab with multi-date selection (tap dates like Dec 23, 24, 25 -> "🛒 See Needed Flowers") plus a 1-day Shopping List shortcut inside the day modal.
  * - Adds a "🛒 Shopping List" shortcut button on Home that jumps straight into Calendar date-selection mode, while removing the extra Market List sidebar tab so mobile bottom nav stays clean.
@@ -826,7 +829,7 @@ THANK YOU FOR YOUR ORDER!
   };
 
   return (
-    <div className="receipt-modal-overlay fade-in no-print-overlay" onClick={onClose}>
+    <div className="receipt-modal-overlay fade-in no-print-overlay" onClick={onClose} style={{ zIndex: 10040 }}>
       {/* Hidden Receipt for Capture - Always Receipt View */}
       <div id="capture-receipt-container" style={{ position: 'absolute', left: '-9999px', top: '0' }}>
         <div className="receipt-paper" ref={receiptRef} style={{ width: '380px' }}>
@@ -2024,7 +2027,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.12';
+const APP_VERSION = '1.4.13';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2101,7 +2104,7 @@ const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
   if (!images || images.length === 0 || !images[currentIndex]) {
     // Failsafe in case of bad data
     return (
-      <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)}>
+      <div className="lightbox-overlay fade-in" onClick={() => setFullscreenImage(null)} style={{ zIndex: 10080 }}>
         <button type="button" aria-label="Close image preview" className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
         <p style={{ color: 'white', marginTop: 'auto', marginBottom: 'auto' }}>Image preview not available.</p>
       </div>
@@ -2114,7 +2117,7 @@ const LightboxViewer = ({ fullscreenImage, setFullscreenImage }) => {
       onClick={handleOverlayClick}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 10080 }}
     >
       <button type="button" aria-label="Close image preview" className="close-lightbox-btn" onClick={(e) => { e.stopPropagation(); setFullscreenImage(null); }}>×</button>
 
@@ -10491,8 +10494,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>📅 Calendar Shopping List:</strong> Tap <strong>🛒 Shopping List</strong> on Home or Calendar to pick multiple dates right on the calendar and see all flowers needed (with `− / +` bundle steppers & clickable orders).</li>
-                <li><strong>📱 Mobile-Friendly Bundle Rules:</strong> Added 1-tap `−` / `+` buttons and fixed Backspace typing in <strong>Settings → Market List Bundle Rules</strong>.</li>
+                <li><strong>🪟 Order Details Stacking Fix:</strong> Tapping any customer name or <strong>Open ›</strong> inside Flower Shopping Summary now opens Order Details cleanly on top (with image Lightbox above it).</li>
+                <li><strong>📅 Calendar Shopping List:</strong> Tap <strong>🛒 Shopping List</strong> on Home or Calendar to pick multiple dates and see all flowers needed.</li>
               </ul>
             </div>
 

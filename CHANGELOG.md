@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.13 (Order Details Modal Stacking Fix)
+*   **Release Date:** December 22, 2026
+*   **Key Changes:**
+    *   **Modal Z-Index Fix:** Ordered modal layers cleanly (`OrderSummarizeModal: 10015` < `OrderDetailModal: 10040` < `LightboxViewer: 10080`) so tapping any customer chip or `Open ›` inside Flower Shopping Summary displays Order Details right on top.
+
 ### 🏷️ Solyminx App v1.4.12 (Calendar Shopping List & Mobile Bundle Controls)
 *   **Release Date:** December 22, 2026
 *   **Key Changes:**
