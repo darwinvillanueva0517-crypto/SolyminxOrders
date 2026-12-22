@@ -1,6 +1,25 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.11',
+    date: 'Dec 22, 2026',
+    title: 'Multi-Date Summarize, Bundle Rules & Clickable Orders',
+    items: [
+      {
+        label: '🗓️ Multi-Date "Make a List" sa Orders',
+        text: 'May mini calendar na sa Active Orders para makapili ng maraming petsa (hal. Dec 23, 24, 25) at makagawa agad ng Flower Summary + Needs Manual Check!'
+      },
+      {
+        label: '⚙️ Settings Bundle Rules + (− / +) Stepper',
+        text: 'Pwede mo nang i-set sa Settings → Preferences kung ilang bouquets/stems ang 1 bundle, at i-adjust mismo ang bundle count bago i-copy o i-send sa Market List.'
+      },
+      {
+        label: '👤 Clickable Customer Orders',
+        text: 'I-tap lang ang pangalan ng customer sa Summarize o Market List para buksan agad ang buong Order Details at ma-double check ang bouquet.'
+      }
+    ]
+  },
+  {
     version: '1.4.10',
     date: 'Dec 22, 2026',
     title: 'Market List Tab Fix & Mobile Polish',

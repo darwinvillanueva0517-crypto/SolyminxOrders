@@ -1,8 +1,8 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { needsPreparation } from '../domain/orders';
-import { buildFlowerShoppingList, formatShoppingListText } from '../domain/shoppingList';
+import { buildFlowerShoppingList, formatShoppingListText, getMarketBundleSettings } from '../domain/shoppingList';
 
-export default function InventorySection({ orders = [], addExpense, triggerToast, catalogBouquets = [], onSavingChanged }) {
+export default function InventorySection({ orders = [], addExpense, triggerToast, catalogBouquets = [], onSavingChanged, onOpenOrder }) {
   const STORAGE_KEY = 'solyminx_inventory';
   const CATEGORIES = ['All', 'Flowers', 'Packaging', 'Supplies', 'Others'];
 
@@ -49,14 +49,8 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
   const [autoScope, setAutoScope] = useState('tomorrow'); // 'today', 'tomorrow', 'next3days', 'thisweek', 'specific', 'all'
   const [customAutoDate, setCustomAutoDate] = useState('');
   const [showAutoDrawer, setShowAutoDrawer] = useState(true);
-  const [bouquetsPerBundle, setBouquetsPerBundle] = useState(() => {
-    try {
-      const saved = parseInt(localStorage.getItem('solyminx_bouquets_per_bundle'), 10);
-      return Number.isFinite(saved) && saved >= 1 && saved <= 20 ? saved : 5;
-    } catch {
-      return 5;
-    }
-  });
+  const [bundleOverrides, setBundleOverrides] = useState({});
+  const bundleSettings = getMarketBundleSettings();
 
   const save = (updated) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -157,14 +151,19 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
     : 'All Pending';
 
   const flowerTally = useMemo(
-    () => buildFlowerShoppingList(scopedOrders, catalogBouquets, { bouquetsPerBundle }),
-    [scopedOrders, catalogBouquets, bouquetsPerBundle]
+    () => buildFlowerShoppingList(scopedOrders, catalogBouquets, bundleSettings),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scopedOrders, catalogBouquets, bundleSettings.bouquetsPerBundle, bundleSettings.roseBunchSize, bundleSettings.carnationBunchSize, bundleSettings.sunflowerBunchSize]
   );
 
-  const handleBouquetsPerBundleChange = (nextVal) => {
-    const clamped = Math.max(1, Math.min(20, Number(nextVal) || 5));
-    setBouquetsPerBundle(clamped);
-    try { localStorage.setItem('solyminx_bouquets_per_bundle', String(clamped)); } catch {}
+  const getChosenBundles = (key, fallback) => {
+    const v = bundleOverrides[key];
+    return Number.isFinite(v) ? v : fallback;
+  };
+
+  const adjustBundles = (key, fallback, delta) => {
+    const next = Math.max(0, getChosenBundles(key, fallback) + delta);
+    setBundleOverrides((prev) => ({ ...prev, [key]: next }));
   };
 
   const copyMarketList = async () => {
@@ -199,24 +198,35 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
     let seq = 0;
 
     flowerTally.mainFlowers.forEach((f) => {
+      const key = `main::${f.name}::${f.unit}`;
+      const bundles = getChosenBundles(key, f.suggestedBundles);
+      if (bundles === 0 && f.bunchSize) return;
+      const qtyText = f.bunchSize
+        ? `${bundles} bundle${bundles === 1 ? '' : 's'} (${f.totalQty} ${f.unit} • ${f.orderCount} order${f.orderCount === 1 ? '' : 's'})`
+        : `${f.totalQty} ${f.unit} (${f.orderCount} order${f.orderCount === 1 ? '' : 's'})`;
       generated.push({
         id: baseId + (++seq),
         name: `🌻 ${f.name}`,
-        qty: f.displayQty,
+        qty: qtyText,
         neededDate: scopeDateLabel,
         category: 'Flowers',
-        checked: false
+        checked: false,
+        orderIds: f.orderRefs.map((r) => r.orderId)
       });
     });
 
     flowerTally.fillers.forEach((f) => {
+      const key = `filler::${f.name}`;
+      const bundles = getChosenBundles(key, f.suggestedBundles);
+      if (bundles === 0) return;
       generated.push({
         id: baseId + (++seq),
         name: `🌿 ${f.name}`,
-        qty: f.displayQty,
+        qty: `${bundles} bundle${bundles === 1 ? '' : 's'} (${f.orderCount} order${f.orderCount === 1 ? '' : 's'} · ${f.bouquetCount} bouquet${f.bouquetCount === 1 ? '' : 's'})`,
         neededDate: scopeDateLabel,
         category: 'Flowers',
-        checked: false
+        checked: false,
+        orderIds: f.orderRefs.map((r) => r.orderId)
       });
     });
 
@@ -227,7 +237,8 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
         qty: `${m.qty} bouquet${m.qty > 1 ? 's' : ''} • ${m.reason}`,
         neededDate: scopeDateLabel,
         category: 'Flowers',
-        checked: false
+        checked: false,
+        orderIds: m.orderId ? [m.orderId] : []
       });
     });
 
@@ -428,29 +439,10 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
             </div>
           )}
 
-          {/* Bundle Ratio Control */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.78rem', color: '#831843', fontWeight: '700' }}>
-            <span>🌿 Filler / Mums Estimate:</span>
-            <span>1 bundle per</span>
-            <input
-              type="number"
-              min="1"
-              max="20"
-              value={bouquetsPerBundle}
-              onChange={(e) => handleBouquetsPerBundleChange(e.target.value)}
-              aria-label="Bouquets per filler bundle"
-              style={{
-                width: '54px',
-                padding: '4px 8px',
-                borderRadius: '8px',
-                border: '1.5px solid #f472b6',
-                background: '#fff',
-                color: '#831843',
-                fontWeight: '800',
-                textAlign: 'center'
-              }}
-            />
-            <span>bouquets</span>
+          {/* Bundle Rules Note (configured in Settings) */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '10px', fontSize: '0.76rem', color: '#831843', fontWeight: '700' }}>
+            <span>⚙️ Bundle rule: 1 bundle / {bundleSettings.bouquetsPerBundle} bouquets (edit in Settings)</span>
+            <span style={{ opacity: 0.85 }}>Tap any customer to inspect order</span>
           </div>
 
           {/* Live Flower Stem & Filler Breakdown Preview */}
@@ -476,29 +468,48 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
                 {flowerTally.mainFlowers.length > 0 && (
                   <div>
                     <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#be185d', textTransform: 'uppercase', marginBottom: '6px' }}>
-                      🌻 Main Flowers (Exact Stems / Pcs)
+                      🌻 Main Flowers (Exact Stems / Per Bunch)
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {flowerTally.mainFlowers.map((f, idx) => {
                         const prevFamily = idx > 0 ? flowerTally.mainFlowers[idx - 1].family : null;
                         const isNewFamily = prevFamily && prevFamily !== f.family;
+                        const key = `main::${f.name}::${f.unit}`;
+                        const bundles = getChosenBundles(key, f.suggestedBundles);
                         return (
                           <div
-                            key={`${f.name}-${f.unit}`}
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: '8px',
-                              padding: '6px 10px',
-                              borderRadius: '10px',
-                              background: '#fdf2f8',
-                              marginTop: isNewFamily ? '4px' : 0,
-                              fontSize: '0.82rem'
-                            }}
+                            key={key}
+                            className={`osm-row-card main ${isNewFamily ? 'new-family' : ''}`}
                           >
-                            <span style={{ fontWeight: '700', color: '#0f172a' }}>{f.name}</span>
-                            <span style={{ fontWeight: '800', color: '#be185d', textAlign: 'right' }}>{f.displayQty}</span>
+                            <div className="osm-row-top">
+                              <div className="osm-row-left">
+                                <span className="osm-row-name">{f.name}</span>
+                                <span className="osm-row-sub">
+                                  {f.totalQty} {f.unit} • {f.orderCount} order{f.orderCount === 1 ? '' : 's'} ({f.bouquetCount} bouquet{f.bouquetCount === 1 ? '' : 's'})
+                                </span>
+                              </div>
+                              {f.bunchSize ? (
+                                <div className="osm-stepper">
+                                  <button type="button" onClick={() => adjustBundles(key, f.suggestedBundles, -1)}>−</button>
+                                  <span>{bundles} {bundles === 1 ? 'bundle' : 'bundles'}</span>
+                                  <button type="button" onClick={() => adjustBundles(key, f.suggestedBundles, 1)}>+</button>
+                                </div>
+                              ) : (
+                                <span className="osm-row-qty main">{f.totalQty} {f.unit}</span>
+                              )}
+                            </div>
+                            <div className="osm-order-chips">
+                              {f.orderRefs.map((ref, rIdx) => (
+                                <button
+                                  key={`${ref.orderId}-${rIdx}`}
+                                  type="button"
+                                  className="osm-order-chip"
+                                  onClick={() => ref.order && onOpenOrder?.(ref.order)}
+                                >
+                                  👤 {ref.customer} · {ref.bouquetName} ({ref.stems})
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         );
                       })}
@@ -509,29 +520,44 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
                 {flowerTally.fillers.length > 0 && (
                   <div>
                     <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#047857', textTransform: 'uppercase', marginBottom: '6px' }}>
-                      🌿 Fillers & Mums (Bundle Estimate)
+                      🌿 Fillers & Mums (Per Bundle)
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {flowerTally.fillers.map((f, idx) => {
                         const prevFamily = idx > 0 ? flowerTally.fillers[idx - 1].family : null;
                         const isNewFamily = prevFamily && prevFamily !== f.family;
+                        const key = `filler::${f.name}`;
+                        const bundles = getChosenBundles(key, f.suggestedBundles);
                         return (
                           <div
-                            key={f.name}
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: '8px',
-                              padding: '6px 10px',
-                              borderRadius: '10px',
-                              background: '#ecfdf5',
-                              marginTop: isNewFamily ? '4px' : 0,
-                              fontSize: '0.82rem'
-                            }}
+                            key={key}
+                            className={`osm-row-card filler ${isNewFamily ? 'new-family' : ''}`}
                           >
-                            <span style={{ fontWeight: '700', color: '#0f172a' }}>{f.name}</span>
-                            <span style={{ fontWeight: '800', color: '#047857', textAlign: 'right' }}>{f.displayQty}</span>
+                            <div className="osm-row-top">
+                              <div className="osm-row-left">
+                                <span className="osm-row-name">{f.name}</span>
+                                <span className="osm-row-sub">
+                                  {f.orderCount} order{f.orderCount === 1 ? '' : 's'} · {f.bouquetCount} bouquet{f.bouquetCount === 1 ? '' : 's'}
+                                </span>
+                              </div>
+                              <div className="osm-stepper filler">
+                                <button type="button" onClick={() => adjustBundles(key, f.suggestedBundles, -1)}>−</button>
+                                <span>{bundles} {bundles === 1 ? 'bundle' : 'bundles'}</span>
+                                <button type="button" onClick={() => adjustBundles(key, f.suggestedBundles, 1)}>+</button>
+                              </div>
+                            </div>
+                            <div className="osm-order-chips">
+                              {f.orderRefs.map((ref, rIdx) => (
+                                <button
+                                  key={`${ref.orderId}-${rIdx}`}
+                                  type="button"
+                                  className="osm-order-chip"
+                                  onClick={() => ref.order && onOpenOrder?.(ref.order)}
+                                >
+                                  👤 {ref.customer} · {ref.bouquetName}
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         );
                       })}
@@ -544,21 +570,19 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
                     <div style={{ fontSize: '0.73rem', fontWeight: '800', color: '#b45309', textTransform: 'uppercase', marginBottom: '6px' }}>
                       ⚠️ Needs Manual Check ({flowerTally.manualCheck.length})
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                       {flowerTally.manualCheck.map((m, idx) => (
-                        <div
+                        <button
                           key={`${m.customer}-${m.bouquetName}-${idx}`}
-                          style={{
-                            padding: '6px 10px',
-                            borderRadius: '10px',
-                            background: '#fffbeb',
-                            border: '1px solid #fde68a',
-                            fontSize: '0.78rem',
-                            color: '#92400e'
-                          }}
+                          type="button"
+                          className="osm-warn-row clickable"
+                          onClick={() => m.order && onOpenOrder?.(m.order)}
                         >
-                          <strong>{m.bouquetName}</strong> (×{m.qty}) — {m.customer} <span style={{ opacity: 0.8 }}>• {m.reason}</span>
-                        </div>
+                          <div>
+                            <strong>{m.bouquetName}</strong> (×{m.qty}) — {m.customer} • <span>{m.reason}</span>
+                          </div>
+                          <span className="osm-open-hint">Open ›</span>
+                        </button>
                       ))}
                     </div>
                   </div>

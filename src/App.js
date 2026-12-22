@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.11 (Multi-Date Summarize, Settings Bundle Rules & Clickable Orders) - December 22, 2026
+ * - Adds a multi-date calendar "🛒 Make a List" / Summarize modal in Active Orders so you can pick multiple dates (e.g., Dec 23, 24, 25) and generate a flower shopping summary with Needs Manual Check alerts.
+ * - Adds Market List Bundle Rules in Settings > Preferences (Fillers & Mums, Roses, Carnations/Gerberas/Tulips, Sunflowers) plus interactive (- / +) bundle steppers on per-bundle flowers.
+ * - Adds clickable customer order chips on every flower and Needs Manual Check item in both Summarize and Market List to inspect full Order Details immediately.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.10 (Mount Market List Tab & Mobile Layout) - December 22, 2026
  * - Wires up the Market List (InventorySection) route in App.js with sidebar navigation, mobile header title, and live Catalog bouquet data so clicking "🛒 Market List" renders immediately.
  * - Adds mobile-responsive spacing and wraps Market List cards cleanly on narrow phone screens.
@@ -301,9 +306,11 @@ import { getItemQuantity, occupiesSchedule, sessionIsActive, completeOrderUpdate
 import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDownload, CARD_FONT_OPTIONS, getCardFontOption, getSavedCardFontId, setSavedCardFontId } from './domain/cardImage';
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
+import OrderSummarizeModal from './components/OrderSummarizeModal';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
 import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analytics';
 import { getReleaseNotesSince, getUpdateHeading } from './domain/changelog';
+import { getMarketBundleSettings, saveMarketBundleSettings } from './domain/shoppingList';
 
 
 
@@ -2012,7 +2019,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.10';
+const APP_VERSION = '1.4.11';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2400,6 +2407,7 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('solyminx_theme_mode') || 'normal');
   const [fullscreenImage, setFullscreenImage] = useState(null);
+  const [marketPreviewOrder, setMarketPreviewOrder] = useState(null);
   const [showAddressInReceipt, setShowAddressInReceipt] = useState(() => localStorage.getItem('showAddressInReceipt') !== 'false');
   const [showContactInReceipt, setShowContactInReceipt] = useState(() => localStorage.getItem('showContactInReceipt') !== 'false');
 
@@ -3135,6 +3143,7 @@ function App() {
             triggerToast={triggerToast}
             calendarNotes={savings?.notes || {}}
             unavailableDates={savings?.unavailableDates || {}}
+            catalogBouquets={catalogBouquets}
           />
         )}
         {activeTab === 'orders' && (
@@ -3216,6 +3225,7 @@ function App() {
             triggerToast={triggerToast}
             catalogBouquets={catalogBouquets}
             onSavingChanged={setIsOrderSaving}
+            onOpenOrder={(order) => setMarketPreviewOrder(order)}
           />
         )}
         {activeTab === 'settings' && (
@@ -3291,6 +3301,23 @@ function App() {
           onUpdate={updateOrder}
           orders={orders}
           unavailableDates={savings?.unavailableDates || {}}
+        />
+      )}
+
+      {marketPreviewOrder && (
+        <OrderDetailModal
+          order={orders.find(o => o.id === marketPreviewOrder.id) || marketPreviewOrder}
+          onClose={() => setMarketPreviewOrder(null)}
+          viewPreference={viewPreference}
+          setFullscreenImage={setFullscreenImage}
+          setReschedulingOrder={setReschedulingOrder}
+          updateOrder={updateOrder}
+          deleteOrder={deleteOrder}
+          setEditingOrder={setEditingOrder}
+          setActiveTab={setActiveTab}
+          triggerConfirm={triggerConfirm}
+          triggerToast={triggerToast}
+          openPaymentModal={openPaymentModal}
         />
       )}
 
@@ -5340,10 +5367,11 @@ function ScheduleView({ orders, updateOrder, calendarNotes = {}, unavailableDate
 }
 
 // --- Dashboard Section ---
-function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {}, unavailableDates = {} }) {
+function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder, setActiveTab, setEditingOrder, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, calendarNotes = {}, unavailableDates = {}, catalogBouquets = [] }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
+  const [showSummarizeModal, setShowSummarizeModal] = useState(false);
 
   useEffect(() => {
     if (selectedOrder) {
@@ -5425,8 +5453,27 @@ function Dashboard({ orders, allOrders, updateOrder, completeOrder, deleteOrder,
           <h2>Active Orders</h2>
           <p className="subtitle">{pendingCount} {pendingCount === 1 ? 'order' : 'orders'} in progress</p>
         </div>
-        <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="card-messages-trigger-btn"
+            onClick={() => setShowSummarizeModal(true)}
+          >
+            🛒 Make a List
+          </button>
+          <button className="new-order-btn" onClick={() => setActiveTab('orders')}>+ New Order</button>
+        </div>
       </div>
+
+      <OrderSummarizeModal
+        isOpen={showSummarizeModal}
+        onClose={() => setShowSummarizeModal(false)}
+        orders={allOrders}
+        catalogBouquets={catalogBouquets}
+        triggerToast={triggerToast}
+        onGoToMarketList={() => setActiveTab('inventory')}
+        onOpenOrder={(order) => setSelectedOrder(order)}
+      />
 
       {/* Today's Unavailable Banner */}
       {unavailableDates[todayStr] && (
@@ -9855,6 +9902,11 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [cardFontId, setCardFontId] = useState(() => getSavedCardFontId());
   const [cardFontPreviewText, setCardFontPreviewText] = useState('Thank you for your kindness and for making my days brighter.');
   const activeCardFont = getCardFontOption(cardFontId);
+  const [bundleSettings, setBundleSettings] = useState(() => getMarketBundleSettings());
+  const updateBundleRule = (field, value) => {
+    const next = saveMarketBundleSettings({ [field]: value });
+    setBundleSettings(next);
+  };
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(savings?.target || 5000);
   const [saved, setSaved] = useState(false);
@@ -10136,6 +10188,55 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             aria-label="Sample card message preview"
           />
         </div>
+        <div className="settings-row-premium">
+          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #6EE7B7, #10B981)' }}>🛒</div>
+          <div className="row-label-premium">
+            <span>Market List Bundle Rules</span>
+            <p>Set default bouquets or stems per bundle for Flower Market summaries</p>
+          </div>
+        </div>
+        <div className="bundle-settings-grid">
+          <label className="bundle-setting-item">
+            <span>🌿 Fillers & Mums (bouquets / bundle)</span>
+            <input
+              type="number"
+              min="1"
+              max="30"
+              value={bundleSettings.bouquetsPerBundle}
+              onChange={(e) => updateBundleRule('bouquetsPerBundle', e.target.value)}
+            />
+          </label>
+          <label className="bundle-setting-item">
+            <span>🌹 Roses (stems / bunch)</span>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={bundleSettings.roseBunchSize}
+              onChange={(e) => updateBundleRule('roseBunchSize', e.target.value)}
+            />
+          </label>
+          <label className="bundle-setting-item">
+            <span>🌸 Carnations / Gerberas / Tulips (stems / bunch)</span>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={bundleSettings.carnationBunchSize}
+              onChange={(e) => updateBundleRule('carnationBunchSize', e.target.value)}
+            />
+          </label>
+          <label className="bundle-setting-item">
+            <span>🌻 Sunflowers (stems / bunch)</span>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={bundleSettings.sunflowerBunchSize}
+              onChange={(e) => updateBundleRule('sunflowerBunchSize', e.target.value)}
+            />
+          </label>
+        </div>
       </div>
 
       {/* --- SHOP SETUP --- */}
@@ -10283,8 +10384,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🛒 Market List Tab & Mobile Fix:</strong> Mounted the Market List (`InventorySection`) tab in navigation + Home shortcut with full mobile responsiveness and live Catalog stem/filler tally.</li>
-                <li><strong>🚦 Unlimited Slots & Auto Priority Queue:</strong> Overlapping orders automatically queue as 2nd, 3rd, 4th Priority...</li>
+                <li><strong>🗓️ Multi-Date Make a List (Orders):</strong> Pick multiple dates on a mini calendar (e.g., Dec 23–25) to summarize all flowers needed, adjust bundle counts (`− / +`), and open any customer's Order Details directly.</li>
+                <li><strong>⚙️ Market List Bundle Rules (Settings):</strong> Configure default bouquets/stems per bundle for Fillers & Mums, Roses, Carnations/Gerberas/Tulips, and Sunflowers.</li>
               </ul>
             </div>
 

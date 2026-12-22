@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.11 (Multi-Date Summarize, Settings Bundle Rules & Clickable Orders)
+*   **Release Date:** December 22, 2026
+*   **Key Changes:**
+    *   **Multi-Date Calendar "Make a List" Modal (`src/components/OrderSummarizeModal.js`):** Added a `🛒 Make a List` button in **Active Orders** with an interactive mini calendar showing order counts per day, multi-date selection (e.g., Dec 23–25), live flower summary with bouquet breakdown, `⚠️ Needs Manual Check`, `📋 Copy List`, and `🛒 Send to Market List`.
+    *   **Market List Bundle Rules in Settings:** Added configurable default bundle/bunch sizes in **Settings → Preferences** (`Fillers & Mums`, `Roses`, `Carnations / Gerberas / Tulips`, `Sunflowers`) persisted in `localStorage`, plus interactive `− / +` bundle steppers on per-bundle rows.
+    *   **Clickable Customer Order Inspection:** Added clickable customer chips on every flower and `Needs Manual Check` item in both Summarize and Market List to open full `OrderDetailModal` immediately.
+
 ### 🏷️ Solyminx App v1.4.10 (Market List Tab Fix & Mobile Polish)
 *   **Release Date:** December 22, 2026
 *   **Key Changes:**

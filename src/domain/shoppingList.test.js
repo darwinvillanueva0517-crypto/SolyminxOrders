@@ -1,7 +1,9 @@
 import {
   parseFlowerSpec,
   buildFlowerShoppingList,
-  formatShoppingListText
+  formatShoppingListText,
+  getMarketBundleSettings,
+  saveMarketBundleSettings
 } from './shoppingList';
 
 const SAMPLE_CATALOG = [
@@ -73,9 +75,10 @@ test('buildFlowerShoppingList keeps colors separate but adjacent by flower famil
   expect(chinaRoses[0].totalQty).toBe(3);
   expect(chinaRoses[1].totalQty).toBe(8); // 5 + 3
 
-  // Sunflower: 3 pcs × 2 bouquets = 6 pcs
+  // Sunflower: 3 pcs × 2 bouquets = 6 pcs, with source breakdown
   const sunflower = tally.mainFlowers.find((f) => f.name === 'Sunflower');
   expect(sunflower.totalQty).toBe(6);
+  expect(sunflower.breakdown).toContain('Veto Bouquet (2)');
 
   // Gypso + Gypsophila merged: 1 + 2 = 3 bouquets -> ceil(3 / 2) = 2 bundles
   const gypso = tally.fillers.find((f) => f.name === 'Gypsophila');
@@ -96,4 +99,14 @@ test('buildFlowerShoppingList keeps colors separate but adjacent by flower famil
   expect(text).toContain('Red China Rose: 8 pcs');
   expect(text).toContain('Gypsophila: ~2 bundles');
   expect(text).toContain('Custom Bouquet');
+  expect(gypso.orderCount).toBe(2);
+  expect(gypso.orderRefs).toHaveLength(2);
+});
+
+test('saveMarketBundleSettings persists and clamps bundle rules', () => {
+  const saved = saveMarketBundleSettings({ bouquetsPerBundle: 4, roseBunchSize: 12, sunflowerBunchSize: 5 });
+  expect(saved.bouquetsPerBundle).toBe(4);
+  expect(saved.roseBunchSize).toBe(12);
+  expect(saved.sunflowerBunchSize).toBe(5);
+  expect(getMarketBundleSettings().roseBunchSize).toBe(12);
 });

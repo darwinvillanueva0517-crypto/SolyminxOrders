@@ -1,5 +1,58 @@
 import { getItemQuantity } from './orders';
 
+export const MARKET_SETTINGS_KEY = 'solyminx_market_bundle_settings';
+
+export const DEFAULT_MARKET_BUNDLE_SETTINGS = {
+  bouquetsPerBundle: 5,
+  roseBunchSize: 24,
+  carnationBunchSize: 10,
+  sunflowerBunchSize: 10
+};
+
+const clampInt = (val, fallback, min = 1, max = 100) => {
+  const n = parseInt(val, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+};
+
+export const getMarketBundleSettings = () => {
+  try {
+    const raw = localStorage.getItem(MARKET_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        bouquetsPerBundle: clampInt(parsed.bouquetsPerBundle, DEFAULT_MARKET_BUNDLE_SETTINGS.bouquetsPerBundle, 1, 30),
+        roseBunchSize: clampInt(parsed.roseBunchSize, DEFAULT_MARKET_BUNDLE_SETTINGS.roseBunchSize, 1, 100),
+        carnationBunchSize: clampInt(parsed.carnationBunchSize, DEFAULT_MARKET_BUNDLE_SETTINGS.carnationBunchSize, 1, 100),
+        sunflowerBunchSize: clampInt(parsed.sunflowerBunchSize, DEFAULT_MARKET_BUNDLE_SETTINGS.sunflowerBunchSize, 1, 100)
+      };
+    }
+    const legacy = localStorage.getItem('solyminx_bouquets_per_bundle');
+    if (legacy) {
+      return {
+        ...DEFAULT_MARKET_BUNDLE_SETTINGS,
+        bouquetsPerBundle: clampInt(legacy, DEFAULT_MARKET_BUNDLE_SETTINGS.bouquetsPerBundle, 1, 30)
+      };
+    }
+  } catch {}
+  return { ...DEFAULT_MARKET_BUNDLE_SETTINGS };
+};
+
+export const saveMarketBundleSettings = (partial) => {
+  const current = getMarketBundleSettings();
+  const next = {
+    bouquetsPerBundle: clampInt(partial?.bouquetsPerBundle ?? current.bouquetsPerBundle, current.bouquetsPerBundle, 1, 30),
+    roseBunchSize: clampInt(partial?.roseBunchSize ?? current.roseBunchSize, current.roseBunchSize, 1, 100),
+    carnationBunchSize: clampInt(partial?.carnationBunchSize ?? current.carnationBunchSize, current.carnationBunchSize, 1, 100),
+    sunflowerBunchSize: clampInt(partial?.sunflowerBunchSize ?? current.sunflowerBunchSize, current.sunflowerBunchSize, 1, 100)
+  };
+  try {
+    localStorage.setItem(MARKET_SETTINGS_KEY, JSON.stringify(next));
+    localStorage.setItem('solyminx_bouquets_per_bundle', String(next.bouquetsPerBundle));
+  } catch {}
+  return next;
+};
+
 const TITLE_STOP_WORDS = new Set(['of', 'and', 'with', 'in', 'for']);
 
 const toTitleCase = (str) =>
@@ -133,29 +186,35 @@ export const parseFlowerSpec = (raw) => {
   };
 };
 
-// Market bunch/bundle size hints for main flowers (Dangwa / PH flower market conventions)
-const getBunchSize = (family) => {
+// Market bunch/bundle size hints for main flowers (configurable via Settings)
+const getBunchSize = (family, settings = DEFAULT_MARKET_BUNDLE_SETTINGS) => {
   switch (family) {
     case 'Local Rose':
     case 'China Rose':
-    case 'Rose':
-      return { size: 24, label: 'bunch (24s)' };
+    case 'Rose': {
+      const size = settings.roseBunchSize || 24;
+      return { size, label: `bunch (${size}s)` };
+    }
     case 'Carnation':
     case 'Gerbera':
     case 'Tulips':
-    case 'Lisianthus':
-      return { size: 10, label: 'bunch (10s)' };
-    case 'Sunflower':
-      return { size: 10, label: 'bunch (10s)' };
+    case 'Lisianthus': {
+      const size = settings.carnationBunchSize || 10;
+      return { size, label: `bunch (${size}s)` };
+    }
+    case 'Sunflower': {
+      const size = settings.sunflowerBunchSize || 10;
+      return { size, label: `bunch (${size}s)` };
+    }
     default:
       return null;
   }
 };
 
-export const formatMainFlowerQty = (totalQty, unit, family) => {
+export const formatMainFlowerQty = (totalQty, unit, family, settings = DEFAULT_MARKET_BUNDLE_SETTINGS) => {
   const rounded = Number.isInteger(totalQty) ? totalQty : Number(totalQty.toFixed(1));
   const base = `${rounded} ${unit}`;
-  const bunch = getBunchSize(family);
+  const bunch = getBunchSize(family, settings);
   if (!bunch || unit === 'bundles' || unit === 'bunches') return base;
   const bunches = Math.ceil(rounded / bunch.size);
   if (rounded >= bunch.size) {
@@ -209,14 +268,21 @@ export const matchCatalogBouquet = (item, catalogBouquets = []) => {
 };
 
 export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], options = {}) => {
-  const bouquetsPerBundle = Math.max(1, Number(options.bouquetsPerBundle) || 5);
+  const savedSettings = getMarketBundleSettings();
+  const settings = {
+    ...savedSettings,
+    ...options,
+    bouquetsPerBundle: Math.max(1, Number(options.bouquetsPerBundle ?? savedSettings.bouquetsPerBundle) || 5)
+  };
+  const bouquetsPerBundle = settings.bouquetsPerBundle;
 
   const mainMap = new Map(); // key: `${name.toLowerCase()}::${unit}`
   const fillerMap = new Map(); // key: name.toLowerCase()
-  const manualCheck = []; // { orderCustomer, bouquetName, qty, reason }
+  const manualCheck = []; // { orderId, order, customer, bouquetName, qty, reason }
   let totalBouquets = 0;
 
   for (const order of orders) {
+    const orderId = order?.id || `${order?.customer || 'order'}-${order?.deliveryDate || ''}`;
     const orderItems = Array.isArray(order?.items) ? order.items : [];
     for (const item of orderItems) {
       const rawName = typeof item === 'string' ? item : item?.name || '';
@@ -227,6 +293,8 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
       const matched = matchCatalogBouquet(item, catalogBouquets);
       if (!matched) {
         manualCheck.push({
+          orderId,
+          order,
           customer: order.customer || 'Unknown',
           bouquetName: rawName.trim(),
           qty,
@@ -240,6 +308,8 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
 
       if (mainSpecs.length === 0 && fillerSpecs.length === 0) {
         manualCheck.push({
+          orderId,
+          order,
           customer: order.customer || 'Unknown',
           bouquetName: rawName.trim(),
           qty,
@@ -263,10 +333,33 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
             family: spec.family,
             unit: spec.unit,
             totalQty: 0,
-            bouquetCount: 0
+            bouquetCount: 0,
+            orderIds: new Set(),
+            orderRefs: [],
+            sourcesMap: new Map()
           };
-          existing.totalQty += spec.qty * qty;
+          const addedStems = spec.qty * qty;
+          existing.totalQty += addedStems;
           existing.bouquetCount += qty;
+          existing.orderIds.add(orderId);
+          existing.orderRefs.push({
+            orderId,
+            order,
+            customer: order.customer || 'Unknown',
+            bouquetName: rawName.trim(),
+            bouquets: qty,
+            stems: addedStems
+          });
+          const srcKey = `${rawName.trim()}::${spec.qty}`;
+          const prevSrc = existing.sourcesMap.get(srcKey) || {
+            bouquetName: rawName.trim(),
+            perBouquet: spec.qty,
+            bouquets: 0,
+            totalStems: 0
+          };
+          prevSrc.bouquets += qty;
+          prevSrc.totalStems += addedStems;
+          existing.sourcesMap.set(srcKey, prevSrc);
           mainMap.set(dedupeKey, existing);
         } else {
           hasUnspecifiedMain = true;
@@ -275,15 +368,30 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
             name: spec.name,
             family: spec.family,
             bouquetCount: 0,
-            isUnspecifiedMain: true
+            isUnspecifiedMain: true,
+            orderIds: new Set(),
+            orderRefs: [],
+            sourcesMap: new Map()
           };
           existing.bouquetCount += qty;
+          existing.orderIds.add(orderId);
+          existing.orderRefs.push({
+            orderId,
+            order,
+            customer: order.customer || 'Unknown',
+            bouquetName: rawName.trim(),
+            bouquets: qty
+          });
+          const prevCount = existing.sourcesMap.get(rawName.trim()) || 0;
+          existing.sourcesMap.set(rawName.trim(), prevCount + qty);
           fillerMap.set(fKey, existing);
         }
       }
 
       if (hasUnspecifiedMain) {
         manualCheck.push({
+          orderId,
+          order,
           customer: order.customer || 'Unknown',
           bouquetName: rawName.trim(),
           qty,
@@ -297,9 +405,22 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
           name: spec.name,
           family: spec.family,
           bouquetCount: 0,
-          isUnspecifiedMain: false
+          isUnspecifiedMain: false,
+          orderIds: new Set(),
+          orderRefs: [],
+          sourcesMap: new Map()
         };
         existing.bouquetCount += qty;
+        existing.orderIds.add(orderId);
+        existing.orderRefs.push({
+          orderId,
+          order,
+          customer: order.customer || 'Unknown',
+          bouquetName: rawName.trim(),
+          bouquets: qty
+        });
+        const prevCount = existing.sourcesMap.get(rawName.trim()) || 0;
+        existing.sourcesMap.set(rawName.trim(), prevCount + qty);
         fillerMap.set(fKey, existing);
       }
     }
@@ -314,18 +435,39 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
 
   const mainFlowers = Array.from(mainMap.values())
     .sort(byFamilyThenName)
-    .map((entry) => ({
-      ...entry,
-      displayQty: formatMainFlowerQty(entry.totalQty, entry.unit, entry.family)
-    }));
+    .map(({ sourcesMap, orderIds, orderRefs, ...entry }) => {
+      const sources = Array.from(sourcesMap.values());
+      const breakdown = sources
+        .map((s) => (s.bouquets > 1 ? `${s.bouquetName} (${s.perBouquet}×${s.bouquets})` : `${s.bouquetName} (${s.totalStems})`))
+        .join(' + ');
+      const bunch = getBunchSize(entry.family, settings);
+      const suggestedBundles = bunch ? Math.max(1, Math.ceil(entry.totalQty / bunch.size)) : 1;
+      return {
+        ...entry,
+        orderCount: orderIds.size,
+        orderRefs,
+        sources,
+        breakdown,
+        bunchSize: bunch?.size || null,
+        suggestedBundles,
+        displayQty: formatMainFlowerQty(entry.totalQty, entry.unit, entry.family, settings)
+      };
+    });
 
   const fillers = Array.from(fillerMap.values())
     .sort(byFamilyThenName)
-    .map((entry) => {
-      const bundles = Math.ceil(entry.bouquetCount / bouquetsPerBundle);
+    .map(({ sourcesMap, orderIds, orderRefs, ...entry }) => {
+      const bundles = Math.max(1, Math.ceil(entry.bouquetCount / bouquetsPerBundle));
+      const breakdown = Array.from(sourcesMap.entries())
+        .map(([bName, cnt]) => (cnt > 1 ? `${bName} ×${cnt}` : bName))
+        .join(', ');
       return {
         ...entry,
+        orderCount: orderIds.size,
+        orderRefs,
         bundles,
+        suggestedBundles: bundles,
+        breakdown,
         displayQty: `~${bundles} bundle${bundles > 1 ? 's' : ''} (${entry.bouquetCount} bouquet${entry.bouquetCount > 1 ? 's' : ''})`
       };
     });
@@ -334,6 +476,7 @@ export const buildFlowerShoppingList = (orders = [], catalogBouquets = [], optio
     totalOrders: orders.length,
     totalBouquets,
     bouquetsPerBundle,
+    settings,
     mainFlowers,
     fillers,
     manualCheck
