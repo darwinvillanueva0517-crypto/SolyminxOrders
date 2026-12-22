@@ -316,7 +316,7 @@ export default function InventorySection({ orders = [], addExpense, triggerToast
   const pendingCount = items.length - checkedCount;
 
   return (
-    <fieldset disabled={isSavingExpense} className="fade-in" style={{ border: 0, minWidth: 0,  padding: '0 4px', maxWidth: '800px', margin: '0 auto 30px' }}>
+    <fieldset disabled={isSavingExpense} className="fade-in market-list-root" style={{ border: 0, minWidth: 0, width: '100%', boxSizing: 'border-box', padding: '0 4px 88px', maxWidth: '800px', margin: '0 auto' }}>
       {/* Header */}
       <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
         <div>

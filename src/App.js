@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.10 (Mount Market List Tab & Mobile Layout) - December 22, 2026
+ * - Wires up the Market List (InventorySection) route in App.js with sidebar navigation, mobile header title, and live Catalog bouquet data so clicking "🛒 Market List" renders immediately.
+ * - Adds mobile-responsive spacing and wraps Market List cards cleanly on narrow phone screens.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.9 (Smart Flower Market Shopping List) - December 22, 2026
  * - Upgrades the Shopping List (Inventory) tab with a live flower stem & filler tally powered by real Catalog bouquet recipes.
  * - Keeps flower colors separate (e.g., Pink China Rose, Red China Rose) while grouping and sorting them side-by-side by flower family.
@@ -2008,7 +2012,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.9';
+const APP_VERSION = '1.4.10';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3033,6 +3037,7 @@ function App() {
       case 'sales': return 'Sales';
       case 'gallery': return 'Gallery';
       case 'calendar': return 'Calendar';
+      case 'inventory': return 'Market List';
       case 'catalog': return 'Catalog';
       case 'settings': return 'Settings';
       default: return 'Solyminx';
@@ -3079,6 +3084,9 @@ function App() {
         </button>
         <button className={getButtonClass('sales')} onClick={() => setActiveTab('sales')}>
           <span>💰</span> Sales
+        </button>
+        <button className={getButtonClass('inventory')} onClick={() => setActiveTab('inventory')}>
+          <span>🛒</span> Market List
         </button>
         {isAdmin && (
           <button className={getButtonClass('catalog')} onClick={() => setActiveTab('catalog')}>
@@ -3201,6 +3209,15 @@ function App() {
             triggerToast={triggerToast}
           />
         )}
+        {activeTab === 'inventory' && (
+          <InventorySection
+            orders={orders}
+            addExpense={addExpense}
+            triggerToast={triggerToast}
+            catalogBouquets={catalogBouquets}
+            onSavingChanged={setIsOrderSaving}
+          />
+        )}
         {activeTab === 'settings' && (
           <SettingsSection
             user={user}
@@ -3230,7 +3247,7 @@ function App() {
         )}
       </div>
 
-      {!['orders', 'dashboard', 'settings', 'sales', 'home'].includes(activeTab) && (
+      {!['orders', 'dashboard', 'settings', 'sales', 'home', 'inventory'].includes(activeTab) && (
         <button
           className="fab-btn"
           onClick={() => { setActiveTab('orders'); setEditingOrder(null); }}
@@ -10266,7 +10283,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🛒 Smart Flower Market List:</strong> Automatically tallies exact main flower stems (colors kept separate & side-by-side by family), filler/mums bundle estimates, and custom bouquet warnings in the Shopping List tab + Home shortcut.</li>
+                <li><strong>🛒 Market List Tab & Mobile Fix:</strong> Mounted the Market List (`InventorySection`) tab in navigation + Home shortcut with full mobile responsiveness and live Catalog stem/filler tally.</li>
                 <li><strong>🚦 Unlimited Slots & Auto Priority Queue:</strong> Overlapping orders automatically queue as 2nd, 3rd, 4th Priority...</li>
               </ul>
             </div>

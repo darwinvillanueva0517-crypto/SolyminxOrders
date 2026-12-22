@@ -1,6 +1,17 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.10',
+    date: 'Dec 22, 2026',
+    title: 'Market List Tab Fix & Mobile Polish',
+    items: [
+      {
+        label: '🛒 Fixed Blank Market List Screen',
+        text: 'Naka-mount na ang Market List tab (kita na sa sidebar at gumagana na ang 🛒 Market List button sa Home) na may maayos na mobile layout at live stem/filler tally!'
+      }
+    ]
+  },
+  {
     version: '1.4.9',
     date: 'Dec 22, 2026',
     title: 'Smart Flower Market Shopping List',

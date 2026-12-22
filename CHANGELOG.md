@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.10 (Market List Tab Fix & Mobile Polish)
+*   **Release Date:** December 22, 2026
+*   **Key Changes:**
+    *   **Mounted Market List Route:** Wired `{activeTab === 'inventory' && <InventorySection ... />}` in `src/App.js`, added the `🛒 Market List` sidebar nav item and mobile header title, and hid the floating `+ New Order` FAB on the Market List tab.
+    *   **Mobile Layout Polish:** Added `box-sizing: border-box`, bottom safe spacing above the mobile nav bar, and horizontal overflow protection on narrow mobile screens.
+
 ### 🏷️ Solyminx App v1.4.9 (Smart Flower Market Shopping List)
 *   **Release Date:** December 22, 2026
 *   **Key Changes:**

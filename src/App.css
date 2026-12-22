@@ -9795,6 +9795,18 @@ body.dark-theme .top-customer-tiktok {
 }
 
 /* Inline Copy Button */
+.market-list-root,
+.market-list-root * {
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .market-list-root {
+    padding: 0 2px 96px !important;
+    overflow-x: hidden;
+  }
+}
+
 .card-font-settings-body {
   padding: 0 18px 18px;
   display: flex;
