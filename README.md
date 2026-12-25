@@ -1,70 +1,49 @@
-# Getting Started with Create React App
+# Solyminx Orders — Floral Business Management Suite
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**Solyminx Orders** is a production web application built for managing day-to-day floral shop operations—from order tracking and bouquet inventory to multi-date flower market shopping lists, sales analytics, and automated notifications.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## Key Features
 
-### `npm start`
+- **Active Orders & Calendar Workflow:** Track orders by delivery/pickup date, inspect full order details and reference photos in a lightbox viewer, and manage order lifecycle states (`orders.js`).
+- **Multi-Date Flower Shopping List & Market Bundle Rules:** Select single or multiple dates directly from the Calendar view to aggregate required flowers and bouquet stems, configure bundle/bunch rules (Roses, Fillers & Mums, Carnations/Gerberas/Tulips, Sunflowers), flag items needing manual verification, and export ready-to-copy market lists (`OrderSummarizeModal.js`, `shoppingList.js`).
+- **Inventory & Catalog Sync:** Manage floral inventory (`InventorySection.js`) and sync product catalogs and Best Sellers with the public **Solyminx Flower Brochure** (`catalog.js`).
+- **Business Analytics & Financials:** Track revenue, order metrics, pricing calculations, and sales breakdowns (`analytics.js`, `money.js`).
+- **Cloud Persistence, Image Compression & Backup:** Powered by **Firebase Firestore** with client-side image compression (`browser-image-compression`), ZIP export (`jszip`), Firestore security rule tests, and **Cloudflare Workers** notification/DB workers.
+- **Versioned Releases & Tests:** Includes Jest unit tests (`*.test.js`), Cloudflare Worker tests (`npm run test:workers`), Firestore security rule tests (`npm run test:rules`), and a detailed release history in [`CHANGELOG.md`](CHANGELOG.md).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+---
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Tech Stack
 
-### `npm test`
+- **Frontend:** React 19, JavaScript / TypeScript, CSS
+- **Backend & Cloud:** Firebase (Firestore, Auth, Hosting), Cloudflare Workers
+- **Utilities:** `browser-image-compression`, `jszip`
+- **Testing:** React Testing Library / Jest, Node Test Runner (`node --test`), Firebase Emulator Suite
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## Getting Started
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+# Install dependencies
+npm install
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+# Start development server
+npm start
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+# Build for production
+npm run build
 
-### `npm run eject`
+# Run unit tests
+npm test
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+# Run Cloudflare Worker tests
+npm run test:workers
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+# Run Firestore security rules tests (requires Firebase Emulator)
+npm run test:rules
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+> **Note:** Local Firebase configuration values belong in an ignored `.env` file and are not committed to the repository.
