@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.15 (Short 3-Line Ready Message & Cloud-Synced Quick Copy Messages) - December 29, 2026
+ * - Shortens the 1-tap Ready/Balance dispatch message to a crisp 3-line format (no emojis, greets buyer username or first name).
+ * - Syncs Quick Copy Messages to Firestore (settings/quick_messages) across PC, iPhone & PWA, and updates the 4 default templates (Order Form, Pick-up Address, Welcome & Catalog, Confirmation Receipt).
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.14 (Available Add-ons, Receipt Balance Box, iOS Scroll Lock & Pending Export) - December 29, 2026
  * - Adds "Available Add-ons" (Chocolates, Teddy Bear, Cake, Paper Bag, etc.) in Catalog Manager (Bouquets vs Add-ons toggle) and 1-tap quick chips in Add Order.
  * - Upgrades Receipt view & PNG export with a prominent highlighted BALANCE DUE box (red when unpaid, green PAID when settled).
@@ -2068,7 +2072,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.14';
+const APP_VERSION = '1.4.15';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -4295,30 +4299,26 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 // --- Quick Messages Component ---
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
+  const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
+  const CURRENT_TEMPLATE_REV = '2026-12-29-v2';
   const defaultMessages = [
     {
       id: 1,
       label: 'Order Form',
-      text: `🌷 FLOWER ORDER FORM 🌷
+      text: `🌷 FLOWER ORDER FORM🌷
 
 Thank you for choosing Solyminx Flowers! Please fill out the details below:
-Customer Name (Receiver):
-Contact Number (Receiver):
-Contact Number (customer):
+
+Customer Name:
+Contact Number:
 Delivery Address / Meet-up Location:
-Google Map Link:
 Date of Delivery / Pick-up:
 Preferred Time:
 Message for Card:
 
 💰 MODE OF PAYMENT
-All payments are accepted ONLY via:
-• GCash
-• Bank Transfer
-
-NOTE: We do not accept cash, COD for DELIVERY. 
-
-A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
+• 50% Downpayment via GCash
+• Remaining 50% must be paid before delivery or upon pickup.
 
 📌 ORDER & RESERVATION POLICY
 • A 50% downpayment is required to secure your order.
@@ -4332,19 +4332,6 @@ A 50% downpayment is required to secure your order. The remaining 50% balance mu
 GCash Number: 09953811294
 Account Name: Shaina C.
 
-🏦 Bank Transfer Details
-Bank Name: UnionBank (UB)
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 1093 3034 4022
-
-Bank Name: GoTyme Bank
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 0134 5074 4434
-
-Bank Name: BDO
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 0022 5057 5813
-
 📸 Please send a screenshot of your payment as proof of transaction.
 
 Total Amount: ₱
@@ -4355,13 +4342,50 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
 
 🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`
     },
-    { id: 2, label: 'Thank You Message', text: "Thank you for reaching out to Solyminx Flowers! 🌷\nWe've received your inquiry/order and our florist will assist you shortly. Please stay tuned! ❤️" },
-    { id: 3, label: 'Order Confirmed', text: "🌸 Order Confirmed! 🌸\n\nHi! Your bouquet is officially on our preparation board and will be arranged with love and care. We'll update you once it's ready for dispatch/pickup! 🚐✨" },
-    { id: 4, label: 'GCash & Bank Accounts', text: "💳 Solyminx Payment Details 💳\n\n📱 GCash: 09953811294 (Shaina C.)\n\n🏦 UnionBank: 1093 3034 4022 (SHAINA MAE DELA CRUZ)\n🏦 GoTyme: 0134 5074 4434 (SHAINA MAE DELA CRUZ)\n🏦 BDO: 0022 5057 5813 (SHAINA MAE DELA CRUZ)\n\n📸 Please send a screenshot of the payment receipt once done so we can secure your order schedule. Thank you! 🙏" },
+    {
+      id: 2,
+      label: 'Pick-up Address',
+      text: `Solymi Elegant Print (search on Map)
+
+Block 43 lot 11 Acacia, Silang, Cavite
+09953811294
+Shaina Cadlaon`
+    },
+    {
+      id: 3,
+      label: 'Welcome & Catalog',
+      text: `Hello po! 🌸
+Thank you so much for messaging us 💐
+
+You can browse our bouquet catalogue here:
+https://solyminx.pages.dev
+
+Once you find a design you like, kindly send us a screenshot so we can assist you with:
+✨ Price
+✨ Availability
+✨ Customizations
+
+📍 We’re located at Bulihan, Silang, Cavite.
+We’re a home-based flower shop, but pick-up and walk-ins are welcome! Kindly message us early before visiting so we can accommodate you properly 😊
+
+We’re excited to create something beautiful for you! 💕`
+    },
+    {
+      id: 4,
+      label: 'Confirmation Receipt',
+      text: `Here’s your confirmation receipt for the bouquet order. 🌷
+We’ll update you once the bouquet is ready for pick-up/delivery. Thank you for choosing our shop!`
+    },
   ];
 
   const [messages, setMessages] = useState(() => {
     try {
+      const savedRev = localStorage.getItem(TEMPLATE_REV_KEY);
+      if (savedRev !== CURRENT_TEMPLATE_REV) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultMessages));
+        localStorage.setItem(TEMPLATE_REV_KEY, CURRENT_TEMPLATE_REV);
+        return defaultMessages;
+      }
       const saved = localStorage.getItem(STORAGE_KEY);
       return saved ? JSON.parse(saved) : defaultMessages;
     } catch { return defaultMessages; }
@@ -4376,9 +4400,38 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
   const [newText, setNewText] = useState('');
   const [copiedId, setCopiedId] = useState(null);
 
+  // Real-time cloud sync (Firestore settings/quick_messages) so edits persist across PC, iPhone & PWA
+  useEffect(() => {
+    const docRef = doc(db, 'settings', 'quick_messages');
+    const unsub = onSnapshot(docRef, (snap) => {
+      if (snap.exists() && snap.data()?.rev === CURRENT_TEMPLATE_REV && Array.isArray(snap.data()?.items)) {
+        const cloudItems = snap.data().items;
+        setMessages(cloudItems);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudItems));
+          localStorage.setItem(TEMPLATE_REV_KEY, CURRENT_TEMPLATE_REV);
+        } catch {}
+      }
+    }, (err) => {
+      console.warn('QuickMessages cloud sync error:', err);
+    });
+    return () => unsub();
+  }, []);
+
   const save = (updated) => {
     setMessages(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      localStorage.setItem(TEMPLATE_REV_KEY, CURRENT_TEMPLATE_REV);
+    } catch {}
+    setDoc(doc(db, 'settings', 'quick_messages'), {
+      rev: CURRENT_TEMPLATE_REV,
+      items: updated,
+      updatedAt: new Date().toISOString()
+    }, { merge: true }).catch((err) => {
+      console.error('Failed to sync quick messages:', err);
+      if (triggerToast) triggerToast('⚠️ Saved locally, but cloud sync failed.');
+    });
   };
 
   const fallbackCopy = (text) => {
@@ -4442,8 +4495,10 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
   const getEmojiForLabel = (label = '') => {
     const l = label.toLowerCase();
     if (l.includes('form')) return '🌷';
+    if (l.includes('address') || l.includes('pick-up') || l.includes('map')) return '📍';
+    if (l.includes('welcome') || l.includes('catalog')) return '💐';
+    if (l.includes('receipt') || l.includes('confirm')) return '🧾';
     if (l.includes('thank')) return '💌';
-    if (l.includes('confirm')) return '🌸';
     if (l.includes('bank') || l.includes('gcash') || l.includes('pay')) return '💳';
     return '📝';
   };
@@ -10650,8 +10705,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🎁 Available Add-ons:</strong> Manage Chocolates, Teddy Bears, Cakes, and Paper Bags in Catalog + 1-tap add-on chips in Add Order.</li>
-                <li><strong>🧾 Receipt Balance Box & iOS Scroll Lock:</strong> Larger highlighted BALANCE DUE on receipts, locked background scroll on iPhone modals, clean no-emoji Ready message using buyer username, restored Home `+ New Order`, and Pending-only report export.</li>
+                <li><strong>☁️ Cloud-Synced Quick Copy Messages:</strong> Edits now save to Firestore across all devices, with updated Order Form, Pick-up Address, Welcome & Catalog, and Confirmation Receipt templates.</li>
+                <li><strong>💬 Shorter 3-Line Ready Message:</strong> Clean, detailed, emoji-free Ready/Balance message greeting the buyer's username or first name.</li>
               </ul>
             </div>
 

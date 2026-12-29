@@ -79,30 +79,33 @@ test('extractCardMessages collects non-empty card messages sorted by time and sk
   expect(entries[1]).toMatchObject({ customer: 'Late', bouquetName: 'Nami', message: 'Happy Vday!' });
 });
 
-test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages cleanly without emojis', () => {
+test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages in a clean 3-line format without emojis', () => {
   const unpaidMsg = buildReadyDispatchMessage({
-    customer: 'Roger Campit III',
+    customer: 'Alexa Dela Torre Intal',
     username: '@Tinnnnn',
-    items: [{ name: 'Nami Bouquet (4)' }],
-    balance: 450,
+    items: [{ name: 'Soft Thumbelina Bouquet (6)' }],
+    balance: 615,
     deliveryMethod: 'Lalamove',
     deliveryPayer: 'Paid by Recipient'
   });
-  expect(unpaidMsg).toContain('Hi Tinnnnn! Ready na po ang Nami Bouquet (4) niyo.');
-  expect(unpaidMsg).toContain('Remaining balance: ₱450.00 (before delivery).');
-  expect(unpaidMsg).toContain('GCash: 09953811294 (Shaina C.)');
-  expect(unpaidMsg).toContain('Lalamove fee to be paid by recipient');
+  expect(unpaidMsg).toBe([
+    'Hi Tinnnnn! Ready na po ang bouquet niyo (Soft Thumbelina Bouquet (6)).',
+    'Balance: ₱615.00 — GCash 09953811294 (Shaina C.)',
+    'For Lalamove booking na po (df paid by recipient).'
+  ].join('\n'));
   expect(unpaidMsg).not.toMatch(/[🌸✅💐🛵]/);
 
   const paidPickupMsg = buildReadyDispatchMessage({
-    customer: 'Ben',
+    customer: 'Ben Santos',
     items: [{ name: 'Mochi Bouquet' }],
     balance: 0,
     deliveryMethod: 'Home Pick-up'
   }, '3:00 PM');
-  expect(paidPickupMsg).toContain('Hi Ben! Ready na po ang Mochi Bouquet niyo.');
-  expect(paidPickupMsg).toContain('Fully paid na po.');
-  expect(paidPickupMsg).toContain('around 3:00 PM');
+  expect(paidPickupMsg).toBe([
+    'Hi Ben! Ready na po ang bouquet niyo (Mochi Bouquet).',
+    'Fully paid na po.',
+    'Ready na po for pick-up (3:00 PM).'
+  ].join('\n'));
   expect(paidPickupMsg).not.toMatch(/[🌸✅💐🛵]/);
 });
 

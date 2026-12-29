@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.15',
+    date: 'Dec 29, 2026',
+    title: 'Short Ready Message & Cloud-Synced Quick Messages',
+    items: [
+      {
+        label: '☁️ Quick Copy Messages Cloud Sync + New Templates',
+        text: 'Naka-sync na sa Firestore (PC + iPhone) ang lahat ng edits sa Quick Copy Messages, at updated na ang 4 default templates (Order Form, Pick-up Address, Welcome & Catalog, Confirmation Receipt)!'
+      },
+      {
+        label: '💬 Mas Maikling 3-Line Ready/Balance Message',
+        text: 'Malinis, walang emoji, at mas maikli na ang 1-tap Ready/Balance message (username o first name + balance + GCash + delivery note).'
+      }
+    ]
+  },
+  {
     version: '1.4.14',
     date: 'Dec 29, 2026',
     title: 'Available Add-ons, Receipt Balance Box & Mobile Polish',

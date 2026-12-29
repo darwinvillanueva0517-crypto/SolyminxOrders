@@ -145,34 +145,34 @@ export const extractCardMessages = (orders = []) => {
 
 export const buildReadyDispatchMessage = (order = {}, formattedTime = '') => {
   const buyerUsername = String(order.username || '').trim().replace(/^@+/, '');
-  const buyerName = buyerUsername || String(order.customer || 'there').trim();
+  const firstName = String(order.customer || '').trim().split(/\s+/)[0] || 'there';
+  const greetingName = buyerUsername || firstName;
   const bouquetNames = getOrderItems(order)
     .map(it => (typeof it === 'string' ? it : it?.name))
     .filter(Boolean)
-    .join(', ') || 'bouquet';
+    .join(', ');
   const balance = money(order.balance);
   const method = order.deliveryMethod || 'Lalamove';
 
-  const lines = [`Hi ${buyerName}! Ready na po ang ${bouquetNames} niyo.`];
+  const bouquetSuffix = bouquetNames ? ` (${bouquetNames})` : '';
+  const lines = [`Hi ${greetingName}! Ready na po ang bouquet niyo${bouquetSuffix}.`];
 
   if (balance > 0) {
-    const stageLabel = method === 'Home Pick-up' ? 'pick-up' : method === 'Meet-up' ? 'meet-up' : 'delivery';
-    lines.push(`Remaining balance: ₱${balance.toFixed(2)} (before ${stageLabel}).`);
-    lines.push('GCash: 09953811294 (Shaina C.)');
+    lines.push(`Balance: ₱${balance.toFixed(2)} — GCash 09953811294 (Shaina C.)`);
   } else {
     lines.push('Fully paid na po.');
   }
 
   if (method === 'Home Pick-up') {
-    const timeNote = formattedTime && formattedTime !== '⏰ Time TBD' ? ` around ${formattedTime}` : '';
-    lines.push(`Pwede na po i-pick up anytime${timeNote}.`);
+    const timeNote = formattedTime && formattedTime !== '⏰ Time TBD' ? ` (${formattedTime})` : '';
+    lines.push(`Ready na po for pick-up${timeNote}.`);
   } else if (method === 'Meet-up') {
     const locNote = order.area ? ` sa ${order.area}` : '';
     lines.push(`Ready na po for meet-up${locNote}.`);
   } else if (order.deliveryPayer === 'Paid by Recipient') {
-    lines.push('Ready na po for Lalamove booking (Lalamove fee to be paid by recipient).');
+    lines.push('For Lalamove booking na po (df paid by recipient).');
   } else {
-    lines.push('Ready na po for Lalamove booking!');
+    lines.push('For Lalamove booking na po.');
   }
 
   return lines.join('\n');

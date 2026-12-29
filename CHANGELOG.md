@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.15 (Short 3-Line Ready Message & Cloud-Synced Quick Copy Messages)
+*   **Release Date:** December 29, 2026
+*   **Key Changes:**
+    *   **Cloud-Synced Quick Copy Messages:** Synced `QuickMessages` to Firestore (`settings/quick_messages`) so template edits persist across PC, iPhone Safari, and iOS PWA, and updated the 4 default templates (`Order Form`, `Pick-up Address`, `Welcome & Catalog`, `Confirmation Receipt`).
+    *   **Ultra-Clean 3-Line Ready Message:** Shortened `buildReadyDispatchMessage` to a crisp 3-line format without emojis, greeting the buyer's username or first name.
+
 ### 🏷️ Solyminx App v1.4.14 (Available Add-ons, Receipt Balance Box, iOS Scroll Lock & Pending Export)
 *   **Release Date:** December 29, 2026
 *   **Key Changes:**
