@@ -79,18 +79,20 @@ test('extractCardMessages collects non-empty card messages sorted by time and sk
   expect(entries[1]).toMatchObject({ customer: 'Late', bouquetName: 'Nami', message: 'Happy Vday!' });
 });
 
-test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages accurately', () => {
+test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages cleanly without emojis', () => {
   const unpaidMsg = buildReadyDispatchMessage({
-    customer: 'Ana',
+    customer: 'Roger Campit III',
+    username: '@Tinnnnn',
     items: [{ name: 'Nami Bouquet (4)' }],
     balance: 450,
     deliveryMethod: 'Lalamove',
     deliveryPayer: 'Paid by Recipient'
   });
-  expect(unpaidMsg).toContain('Hi Ana! 🌸 Ready na po ang Nami Bouquet (4) niyo.');
+  expect(unpaidMsg).toContain('Hi Tinnnnn! Ready na po ang Nami Bouquet (4) niyo.');
   expect(unpaidMsg).toContain('Remaining balance: ₱450.00 (before delivery).');
   expect(unpaidMsg).toContain('GCash: 09953811294 (Shaina C.)');
   expect(unpaidMsg).toContain('Lalamove fee to be paid by recipient');
+  expect(unpaidMsg).not.toMatch(/[🌸✅💐🛵]/);
 
   const paidPickupMsg = buildReadyDispatchMessage({
     customer: 'Ben',
@@ -98,8 +100,10 @@ test('buildReadyDispatchMessage formats unpaid Lalamove and paid pickup messages
     balance: 0,
     deliveryMethod: 'Home Pick-up'
   }, '3:00 PM');
-  expect(paidPickupMsg).toContain('Fully paid na po ✅');
+  expect(paidPickupMsg).toContain('Hi Ben! Ready na po ang Mochi Bouquet niyo.');
+  expect(paidPickupMsg).toContain('Fully paid na po.');
   expect(paidPickupMsg).toContain('around 3:00 PM');
+  expect(paidPickupMsg).not.toMatch(/[🌸✅💐🛵]/);
 });
 
 test('getLalamoveCopyFields returns separate Lalamove fields with clean receiver phone', () => {

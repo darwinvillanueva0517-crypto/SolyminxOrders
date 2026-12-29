@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.14 (Available Add-ons, Receipt Balance Box, iOS Scroll Lock & Pending Export)
+*   **Release Date:** December 29, 2026
+*   **Key Changes:**
+    *   **Available Add-ons:** Added `💐 Bouquet` vs `🎁 Available Add-on` management in Catalog Manager (synced to the public catalog's `#addons` section) and 1-tap add-on chips in `OrderForm`.
+    *   **Receipt Balance Due Highlight:** Made `BALANCE DUE` the prominent callout box on both on-screen and exported PNG receipts (red when unpaid, green `PAID` when settled).
+    *   **iOS Modal Scroll Lock:** Locked background `html`/`body` scroll while `OrderDetailModal` is open + added `overscroll-behavior: contain` across modals so iPhone Safari/PWA never scrolls behind modals.
+    *   **Quick Polish:** Removed emojis and prioritized buyer username in `buildReadyDispatchMessage`, restored `+ New Order` FAB on Home, and scoped Admin Feedback ZIP export to **Pending reports only** (`Download pending (N)`).
+
 ### 🏷️ Solyminx App v1.4.13 (Order Details Modal Stacking Fix)
 *   **Release Date:** December 22, 2026
 *   **Key Changes:**

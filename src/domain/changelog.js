@@ -1,6 +1,25 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.14',
+    date: 'Dec 29, 2026',
+    title: 'Available Add-ons, Receipt Balance Box & Mobile Polish',
+    items: [
+      {
+        label: '🎁 Available Add-ons (Catalog + Add Order)',
+        text: 'Pwede ka nang mag-add ng Chocolates, Teddy Bear, Cake, Paper Bag, at iba pang add-ons sa Catalog (synced din sa public brochure) at may 1-tap chips sa Add Order!'
+      },
+      {
+        label: '🧾 Highlighted Receipt Balance Due',
+        text: 'Mas malaki at naka-highlight na ang BALANCE DUE sa receipt view at downloaded PNG para hindi ma-miss ng customer.'
+      },
+      {
+        label: '📱 iPhone Scroll Lock & Home + New Order',
+        text: 'Hindi na nag-i-scroll ang likod habang bukas ang Order Details sa phone, ibinalik ang + New Order button sa Home, tinanggal ang emojis at username na ang gamit sa Ready message, at Pending reports lang ang ida-download sa Admin Feedback.'
+      }
+    ]
+  },
+  {
     version: '1.4.13',
     date: 'Dec 22, 2026',
     title: 'Order Details Popup Stacking Fix',

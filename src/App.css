@@ -1901,6 +1901,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  overscroll-behavior: contain;
 }
 
 .day-modal-content {
@@ -2022,6 +2023,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  overscroll-behavior: contain;
 }
 
 .date-group-line {
@@ -3688,6 +3690,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  overscroll-behavior: contain;
 }
 
 .timeline-section h3 {
@@ -4123,6 +4126,7 @@ button {
   justify-content: center;
   z-index: 3000;
   padding: 20px;
+  overscroll-behavior: contain;
 }
 
 .confirm-modal-content {
@@ -4241,14 +4245,20 @@ button {
   justify-content: center;
   z-index: 2000;
   padding: 20px;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .receipt-content {
   background: white;
   width: 100%;
   max-width: 420px;
+  max-height: 90dvh;
   max-height: 90vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   border-radius: 8px;
   box-shadow: 0 25px 60px rgba(0,0,0,0.4);
   position: relative;
@@ -4377,12 +4387,41 @@ button {
 }
 
 .receipt-total-row.grand-total {
-  font-size: 1.3rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin-top: 6px;
+  padding: 8px 0;
+  border-top: 1px dashed #999;
+  border-bottom: 1px dashed #999;
+}
+
+.receipt-total-row.receipt-payment-row {
+  margin-top: 8px;
+  font-style: italic;
+  color: #444;
+}
+
+.receipt-total-row.receipt-balance-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 1.32rem;
   font-weight: 900;
-  margin-top: 10px;
-  padding: 10px 0;
-  border-top: 1px solid #000;
-  border-bottom: 1px solid #000;
+  align-items: center;
+  letter-spacing: 0.3px;
+}
+
+.receipt-total-row.receipt-balance-box.due {
+  background: #fff1f2;
+  border: 2px solid #e11d48;
+  color: #be123c;
+}
+
+.receipt-total-row.receipt-balance-box.paid {
+  background: #f0fdf4;
+  border: 2px solid #16a34a;
+  color: #15803d;
+  font-size: 1.12rem;
 }
 
 .receipt-footer {
@@ -9795,6 +9834,60 @@ body.dark-theme .top-customer-tiktok {
 }
 
 /* Inline Copy Button */
+/* Available Add-ons Quick Chips & Catalog Type Toggle */
+.addon-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.addon-quick-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.08);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.addon-quick-chip.active {
+  background: #db2777;
+  border-color: #db2777;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(219, 39, 119, 0.28);
+}
+
+.addon-type-btn {
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 163, 184, 0.4);
+  background: var(--card-bg, #ffffff);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.addon-type-btn.active {
+  background: linear-gradient(135deg, #ec4899, #db2777);
+  border-color: #db2777;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(219, 39, 119, 0.26);
+}
+
+body.dark .addon-type-btn,
+body.dark-theme .addon-type-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
 /* Calendar Multi-Date Shopping List Mode */
 .cal-shopping-toggle-btn {
   padding: 6px 12px;

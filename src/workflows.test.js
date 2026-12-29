@@ -209,12 +209,13 @@ test('admin feedback download exports all reports and available images into a zi
 
   const feedback = [
     { id: 'f1', status: 'pending', userName: 'Ana', userEmail: 'ana@example.com', text: 'Broken button', createdAt: '2026-12-17T10:00:00Z', imageUrl: 'https://example.com/a.png' },
-    { id: 'f2', status: 'resolved', userName: 'Ben', userEmail: 'ben@example.com', text: 'Missing image', createdAt: '2026-12-17T11:00:00Z', imageUrl: 'https://example.com/missing.jpg' }
+    { id: 'f2', status: 'pending', userName: 'Ben', userEmail: 'ben@example.com', text: 'Missing image', createdAt: '2026-12-17T11:00:00Z', imageUrl: 'https://example.com/missing.jpg' },
+    { id: 'f3', status: 'resolved', userName: 'Cara', userEmail: 'cara@example.com', text: 'Old resolved report', createdAt: '2026-12-16T11:00:00Z', imageUrl: 'https://example.com/old.jpg' }
   ];
 
   try {
     render(<AdminSection feedback={feedback} deleteFeedback={jest.fn()} triggerConfirm={jest.fn()} triggerToast={triggerToast} />);
-    fireEvent.click(screen.getByRole('button', { name: /Download reports/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Download pending \(2\)/i }));
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
 
     const zip = await JSZip.loadAsync(generatedBlob);
@@ -225,7 +226,10 @@ test('admin feedback download exports all reports and available images into a zi
       'attachment-download-errors.txt',
       'attachments/001-2026-12-17-Ana.png'
     ]));
-    expect(triggerToast).toHaveBeenCalledWith('Reports downloaded. 1 image(s) could not be retrieved.');
+    const exportedJson = JSON.parse(await zip.file('feedback-reports.json').async('string'));
+    expect(exportedJson.totalReports).toBe(2);
+    expect(exportedJson.reports.map(r => r.id)).toEqual(['f1', 'f2']);
+    expect(triggerToast).toHaveBeenCalledWith('Pending reports downloaded. 1 image(s) could not be retrieved.');
   } finally {
     global.fetch = originalFetch;
     URL.createObjectURL = originalCreateObjectURL;

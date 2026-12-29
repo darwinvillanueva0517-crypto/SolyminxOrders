@@ -13,6 +13,12 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.14 (Available Add-ons, Receipt Balance Box, iOS Scroll Lock & Pending Export) - December 29, 2026
+ * - Adds "Available Add-ons" (Chocolates, Teddy Bear, Cake, Paper Bag, etc.) in Catalog Manager (Bouquets vs Add-ons toggle) and 1-tap quick chips in Add Order.
+ * - Upgrades Receipt view & PNG export with a prominent highlighted BALANCE DUE box (red when unpaid, green PAID when settled).
+ * - Locks background page scroll on iOS Safari / PWA while Order Details modal is open so the background never scrolls behind the modal.
+ * - Cleans Ready/Balance dispatch message (removes emojis and greets buyer username first), restores "+ New Order" FAB on Home, and restricts Admin Feedback ZIP download to Pending reports only.
+ * ----------------------------------------------------------------------------
  * 🚀 VERSION 1.4.13 (Order Details Modal Stacking Fix) - December 22, 2026
  * - Fixes z-index stacking so tapping a customer chip or "Open ›" inside Flower Shopping Summary opens Order Details cleanly on top (and keeps Lightbox image preview above Order Details).
  * ----------------------------------------------------------------------------
@@ -638,6 +644,35 @@ function OrderDetailModal({ order, onClose, viewPreference, setFullscreenImage, 
   useEffect(() => {
     setCopiedLalamove({});
   }, [order?.id]);
+
+  // Lock background scroll on iOS Safari / PWA while Order Details modal is open
+  useEffect(() => {
+    if (!order) return undefined;
+    const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPosition = document.body.style.position;
+    const prevBodyTop = document.body.style.top;
+    const prevBodyWidth = document.body.style.width;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.position = prevBodyPosition;
+      document.body.style.top = prevBodyTop;
+      document.body.style.width = prevBodyWidth;
+      if (scrollY > 0) {
+        try { window.scrollTo(0, scrollY); } catch {}
+      }
+    };
+  }, [order]);
+
   if (!order) return null;
   const receiptAmounts = getReceiptAmounts(order);
   const lalamoveFields = order.deliveryMethod === 'Lalamove' ? getLalamoveCopyFields(order) : [];
@@ -922,13 +957,16 @@ THANK YOU FOR YOUR ORDER!
               <span>TOTAL:</span>
               <span>₱{receiptAmounts.total.toFixed(2)}</span>
             </div>
-            <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
+            <div className="receipt-total-row receipt-payment-row">
               <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
               <span>₱{receiptAmounts.paid.toFixed(2)}</span>
             </div>
-            <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+            <div className={`receipt-total-row receipt-balance-box ${(parseFloat(order.balance) || 0) > 0 ? 'due' : 'paid'}`}>
               <span>BALANCE DUE:</span>
-              <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
+              <span>
+                ₱{(parseFloat(order.balance) || 0).toFixed(2)}
+                {(parseFloat(order.balance) || 0) <= 0 ? ' (PAID)' : ''}
+              </span>
             </div>
           </div>
 
@@ -1054,13 +1092,16 @@ THANK YOU FOR YOUR ORDER!
                 <span>TOTAL:</span>
                 <span>₱{receiptAmounts.total.toFixed(2)}</span>
               </div>
-              <div className="receipt-total-row" style={{ marginTop: '10px', fontStyle: 'italic' }}>
+              <div className="receipt-total-row receipt-payment-row">
                 <span>PAYMENT{order.payment ? ` (${order.payment})` : ''}:</span>
                 <span>₱{receiptAmounts.paid.toFixed(2)}</span>
               </div>
-              <div className="receipt-total-row" style={{ fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+              <div className={`receipt-total-row receipt-balance-box ${(parseFloat(order.balance) || 0) > 0 ? 'due' : 'paid'}`}>
                 <span>BALANCE DUE:</span>
-                <span style={{ color: order.balance > 0 ? '#e05270' : '#22c55e' }}>₱{(parseFloat(order.balance) || 0).toFixed(2)}</span>
+                <span>
+                  ₱{(parseFloat(order.balance) || 0).toFixed(2)}
+                  {(parseFloat(order.balance) || 0) <= 0 ? ' (PAID)' : ''}
+                </span>
               </div>
             </div>
 
@@ -2027,7 +2068,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.13';
+const APP_VERSION = '1.4.14';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -3271,7 +3312,7 @@ function App() {
         )}
       </div>
 
-      {!['orders', 'dashboard', 'settings', 'sales', 'home', 'inventory'].includes(activeTab) && (
+      {!['orders', 'dashboard', 'settings', 'sales', 'inventory'].includes(activeTab) && (
         <button
           className="fab-btn"
           onClick={() => { setActiveTab('orders'); setEditingOrder(null); }}
@@ -6584,7 +6625,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
     ];
     if (!catalogBouquets || catalogBouquets.length === 0) return fallbackBouquets;
     const nameCounts = {};
-    return catalogBouquets.map(b => {
+    return catalogBouquets.filter(b => !b.isAddOn).map(b => {
       const base = b.name || '';
       if (/\d/.test(base)) return base;
       const key = base.replace(' Bouquet', '').toLowerCase().trim();
@@ -7503,8 +7544,48 @@ By placing an order, you acknowledge and agree to the payment, reservation, and 
           <button type="button" className="add-item-btn" onClick={addItem}>+ Add Another Bouquet</button>
 
           <div className="input-group mt-20">
-            <label>Add-ons (Optional)</label>
-            <input type="text" placeholder="e.g. Ferrero, Blue Balloon" value={formData.addOns} onChange={e => setFormData({ ...formData, addOns: e.target.value })} />
+            <label>🎁 Available Add-ons (Optional)</label>
+            {(() => {
+              const catalogAddOns = (catalogBouquets || []).filter(b => b.isAddOn && b.isAvailable !== false);
+              const chipOptions = catalogAddOns.length > 0
+                ? catalogAddOns.map(a => {
+                    const displayPrice = a.salePrice || a.price || '';
+                    const valueText = displayPrice ? `${a.name} (${displayPrice})` : a.name;
+                    return { key: a.id, label: displayPrice ? `${a.name} · ${displayPrice}` : a.name, value: valueText };
+                  })
+                : [
+                    { key: 'chocolates', label: '🍫 Chocolates', value: 'Chocolates' },
+                    { key: 'teddy-bear', label: '🧸 Teddy Bear', value: 'Teddy Bear' },
+                    { key: 'cake', label: '🎂 Cake', value: 'Cake' },
+                    { key: 'paper-bag', label: '🛍️ Paper Bag', value: 'Paper Bag' }
+                  ];
+              const currentTokens = (formData.addOns || '').split(',').map(s => s.trim()).filter(Boolean);
+              const toggleAddOnChip = (val) => {
+                const exists = currentTokens.some(t => t.toLowerCase() === val.toLowerCase());
+                const next = exists
+                  ? currentTokens.filter(t => t.toLowerCase() !== val.toLowerCase())
+                  : [...currentTokens, val];
+                setFormData({ ...formData, addOns: next.join(', ') });
+              };
+              return (
+                <div className="addon-quick-chips">
+                  {chipOptions.map(opt => {
+                    const isPicked = currentTokens.some(t => t.toLowerCase() === opt.value.toLowerCase());
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        className={`addon-quick-chip ${isPicked ? 'active' : ''}`}
+                        onClick={() => toggleAddOnChip(opt.value)}
+                      >
+                        {isPicked ? '✓ ' : '+ '}{opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+            <input type="text" placeholder="e.g. Chocolates, Teddy Bear, Cake, Paper Bag" value={formData.addOns} onChange={e => setFormData({ ...formData, addOns: e.target.value })} />
           </div>
         </section>
 
@@ -8553,7 +8634,8 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
   };
 
   const downloadAllReports = async () => {
-    if (feedback.length === 0 || isDownloadingReports) return;
+    const pendingReports = feedback.filter(f => f.status !== 'resolved');
+    if (pendingReports.length === 0 || isDownloadingReports) return;
     setIsDownloadingReports(true);
 
     try {
@@ -8575,10 +8657,10 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
         return `"${cell.replace(/"/g, '""')}"`;
       };
 
-      const reportRows = feedback.map((item, index) => ({
+      const reportRows = pendingReports.map((item, index) => ({
         number: index + 1,
         id: item.id,
-        status: item.status === 'resolved' ? 'Resolved' : 'Pending',
+        status: 'Pending',
         name: item.userName || '',
         email: item.userEmail || '',
         report: item.text || '',
@@ -8595,11 +8677,12 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
       zip.file('feedback-reports.csv', `\uFEFF${csv}`);
       zip.file('feedback-reports.json', JSON.stringify({
         exportedAt: new Date().toISOString(),
+        scope: 'pending_only',
         totalReports: reportRows.length,
         reports: reportRows
       }, null, 2));
 
-      await Promise.all(feedback.filter(item => item.imageUrl).map(async (item, index) => {
+      await Promise.all(pendingReports.filter(item => item.imageUrl).map(async (item, index) => {
         try {
           const response = await fetch(item.imageUrl);
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -8627,14 +8710,14 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
       }));
 
       zip.file('README.txt', [
-        'SOLYMINX FEEDBACK REPORT EXPORT',
+        'SOLYMINX PENDING FEEDBACK REPORT EXPORT',
         `Exported: ${new Date().toLocaleString()}`,
-        `Total reports: ${feedback.length}`,
+        `Pending reports: ${pendingReports.length}`,
         `Attached images: ${usedFileNames.size}`,
         '',
-        'feedback-reports.csv  - Spreadsheet-friendly report list',
-        'feedback-reports.json - Complete structured report data',
-        'attachments/          - Images attached to feedback reports'
+        'feedback-reports.csv  - Spreadsheet-friendly pending report list',
+        'feedback-reports.json - Structured pending report data',
+        'attachments/          - Images attached to pending reports'
       ].join('\r\n'));
       if (imageErrors.length > 0) {
         zip.file('attachment-download-errors.txt', imageErrors.join('\r\n'));
@@ -8644,15 +8727,15 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
       const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = `solyminx-feedback-reports-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.download = `solyminx-pending-reports-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       if (triggerToast) {
         triggerToast(imageErrors.length > 0
-          ? `Reports downloaded. ${imageErrors.length} image(s) could not be retrieved.`
-          : 'All reports and images downloaded! 📦');
+          ? `Pending reports downloaded. ${imageErrors.length} image(s) could not be retrieved.`
+          : `${pendingReports.length} pending report${pendingReports.length === 1 ? '' : 's'} downloaded! 📦`);
       }
     } catch (error) {
       console.error('Unable to export feedback reports:', error);
@@ -8762,18 +8845,18 @@ function AdminSection({ feedback, deleteFeedback, triggerConfirm, triggerToast }
         <>
           <div className="admin-bulk-actions">
             <div className="admin-bulk-copy">
-              <strong>Feedback reports</strong>
-              <span>Export all {feedback.length} report{feedback.length === 1 ? '' : 's'} or finish pending items in one action.</span>
+              <strong>Pending feedback reports</strong>
+              <span>Export {allPendingFeedback.length} pending report{allPendingFeedback.length === 1 ? '' : 's'} (with attachments) or resolve them in one action.</span>
             </div>
             <div className="admin-bulk-buttons">
               <button
                 type="button"
                 className="admin-download-btn"
                 onClick={downloadAllReports}
-                disabled={feedback.length === 0 || isDownloadingReports}
+                disabled={allPendingFeedback.length === 0 || isDownloadingReports}
               >
                 <span>{isDownloadingReports ? '⏳' : '⬇'}</span>
-                {isDownloadingReports ? 'Preparing ZIP…' : 'Download reports'}
+                {isDownloadingReports ? 'Preparing ZIP…' : `Download pending (${allPendingFeedback.length})`}
               </button>
               <button
                 type="button"
@@ -8966,6 +9049,8 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [salePrice, setSalePrice] = useState('');
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
+  const [description, setDescription] = useState('');
+  const [isAddOn, setIsAddOn] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
   const [isNovemberFeatured, setIsNovemberFeatured] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -8975,6 +9060,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [isUploading, setIsUploading] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [showNovemberArchive, setShowNovemberArchive] = useState(false);
+  const [catalogView, setCatalogView] = useState('bouquets'); // 'bouquets' | 'addons'
 
   // Catalog Down / Maintenance State
   const [catalogStatus, setCatalogStatus] = useState({
@@ -9030,6 +9116,8 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setSalePrice('');
     setMainFlowers('');
     setFillers('');
+    setDescription('');
+    setIsAddOn(false);
     setIsAvailable(true);
     setIsNovemberFeatured(false);
     setImageFile(null);
@@ -9052,6 +9140,8 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setSalePrice(b.salePrice || '');
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
+    setDescription(b.description || '');
+    setIsAddOn(!!b.isAddOn);
     setIsAvailable(b.isAvailable !== false);
     setIsNovemberFeatured(!!b.isNovemberFeatured);
     setExistingImage(b.image);
@@ -9182,20 +9272,22 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         number,
         price,
         salePrice,
-        mainFlowers: mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
-        fillers: fillers.split(',').map(s => s.trim()).filter(Boolean),
+        mainFlowers: isAddOn ? [] : mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
+        fillers: isAddOn ? [] : fillers.split(',').map(s => s.trim()).filter(Boolean),
+        description: description.trim(),
+        isAddOn,
         isAvailable,
-        isNovemberFeatured,
+        isNovemberFeatured: isAddOn ? false : isNovemberFeatured,
         image: finalImageUrl,
       };
 
       if (editingId) {
         await updateDoc(doc(db, "bouquets", editingId), bouquetData);
-        triggerToast("Flower successfully updated!");
+        triggerToast(isAddOn ? "Add-on successfully updated! 🎁" : "Flower successfully updated!");
       } else {
         bouquetData.createdAt = new Date().toISOString();
         await addDoc(collection(db, "bouquets"), bouquetData);
-        triggerToast("Flower successfully added to brochure!");
+        triggerToast(isAddOn ? "Add-on successfully added to catalog! 🎁" : "Flower successfully added to brochure!");
       }
       resetForm();
     } catch (err) {
@@ -9240,9 +9332,14 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     });
   }, [topBouquets, bouquets]);
 
-  const regularBouquets = bouquets.filter(item => !item.isNovemberFeatured);
-  const archivedNovemberBouquets = bouquets.filter(item => item.isNovemberFeatured);
-  const displayedBouquets = showNovemberArchive ? archivedNovemberBouquets : regularBouquets;
+  const regularBouquets = bouquets.filter(item => !item.isNovemberFeatured && !item.isAddOn);
+  const addOnCatalogItems = bouquets.filter(item => !!item.isAddOn);
+  const archivedNovemberBouquets = bouquets.filter(item => item.isNovemberFeatured && !item.isAddOn);
+  const displayedBouquets = showNovemberArchive
+    ? archivedNovemberBouquets
+    : catalogView === 'addons'
+      ? addOnCatalogItems
+      : regularBouquets;
 
   return (
     <div className="fade-in settings-container-premium catalog-wide">
@@ -9397,17 +9494,49 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         </div>
       )}
 
-      {/* ===== ADD NEW FLOWER (inline, always visible) ===== */}
+      {/* ===== ADD NEW FLOWER OR ADD-ON (inline, always visible) ===== */}
       <div className="card mt-20">
-        <h3>Add New Flower</h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+          <h3 style={{ margin: 0 }}>{isAddOn ? '🎁 Add Available Add-on' : '💐 Add New Flower'}</h3>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              className={`addon-type-btn ${!isAddOn ? 'active' : ''}`}
+              onClick={() => setIsAddOn(false)}
+            >
+              💐 Bouquet
+            </button>
+            <button
+              type="button"
+              className={`addon-type-btn ${isAddOn ? 'active' : ''}`}
+              onClick={() => setIsAddOn(true)}
+            >
+              🎁 Available Add-on
+            </button>
+          </div>
+        </div>
+        {isAddOn && (
+          <div className="addon-quick-chips" style={{ marginBottom: '12px' }}>
+            {['Chocolates', 'Teddy Bear', 'Cake', 'Paper Bag'].map(preset => (
+              <button
+                key={preset}
+                type="button"
+                className={`addon-quick-chip ${name.toLowerCase() === preset.toLowerCase() ? 'active' : ''}`}
+                onClick={() => setName(preset)}
+              >
+                + {preset}
+              </button>
+            ))}
+          </div>
+        )}
         <form onSubmit={handleSave} className="form-grid mt-10">
           <div className="input-group">
-            <label>Flower/Bouquet Name</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Soft Thumbelina Bouquet" />
+            <label>{isAddOn ? 'Add-on Name' : 'Flower/Bouquet Name'}</label>
+            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder={isAddOn ? 'e.g. Ferrero Chocolates, Teddy Bear, Bento Cake, Paper Bag' : 'e.g. Soft Thumbelina Bouquet'} />
           </div>
           <div className="input-group">
-            <label>Number / Variant</label>
-            <input type="text" value={number} onChange={e => setNumber(e.target.value)} placeholder="e.g. No. 1" />
+            <label>{isAddOn ? 'Size / Variant (Optional)' : 'Number / Variant'}</label>
+            <input type="text" value={number} onChange={e => setNumber(e.target.value)} placeholder={isAddOn ? 'e.g. Small / Box of 8' : 'e.g. No. 1'} />
           </div>
           <div className="input-group">
             <label>Price</label>
@@ -9417,14 +9546,23 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
             <label>Sale Price (Optional)</label>
             <input type="text" value={salePrice} onChange={e => handlePriceInput(e.target.value, setSalePrice)} placeholder="₱400" />
           </div>
-          <div className="input-group">
-            <label>Main Flowers (comma separated)</label>
-            <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
-          </div>
-          <div className="input-group">
-            <label>Fillers (comma separated)</label>
-            <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
-          </div>
+          {isAddOn ? (
+            <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+              <label>Short Note / Description (Optional)</label>
+              <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="e.g. Cute plush teddy bear paired with any bouquet" />
+            </div>
+          ) : (
+            <>
+              <div className="input-group">
+                <label>Main Flowers (comma separated)</label>
+                <input type="text" value={mainFlowers} onChange={e => setMainFlowers(e.target.value)} placeholder="e.g. 10 pcs Gerbera" />
+              </div>
+              <div className="input-group">
+                <label>Fillers (comma separated)</label>
+                <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+              </div>
+            </>
+          )}
           <div className="input-group">
             <label>Stock / Availability Status</label>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -9630,26 +9768,44 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
             <h3 style={{ marginBottom: '2px' }}>
-              {showNovemberArchive ? 'November 1 Archive' : 'Current Catalog'}{' '}
-              <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({displayedBouquets.length} {displayedBouquets.length === 1 ? 'flower' : 'flowers'})</span>
+              {showNovemberArchive ? 'November 1 Archive' : catalogView === 'addons' ? '🎁 Available Add-ons' : 'Current Catalog'}{' '}
+              <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'var(--text-muted)' }}>({displayedBouquets.length} {displayedBouquets.length === 1 ? 'item' : 'items'})</span>
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
               {showNovemberArchive
                 ? 'Saved arrangements and images are kept here but hidden from the public brochure.'
-                : 'Drag cards to reorder. Changes sync to the brochure in real-time.'}
+                : catalogView === 'addons'
+                  ? 'Chocolates, teddy bears, cakes, paper bags & other add-ons shown on your brochure and Add Order.'
+                  : 'Drag cards to reorder. Changes sync to the brochure in real-time.'}
             </p>
           </div>
-          <button
-            type="button"
-            className={`catalog-archive-folder ${showNovemberArchive ? 'is-open' : ''}`}
-            onClick={() => { setShowNovemberArchive(value => !value); setCatalogSearch(''); }}
-          >
-            <span className="catalog-archive-folder-icon" aria-hidden="true">{showNovemberArchive ? '🌸' : '📁'}</span>
-            <span>
-              <strong>{showNovemberArchive ? 'Back to Current Catalog' : 'November 1 Archive'}</strong>
-              <small>{showNovemberArchive ? `${regularBouquets.length} active flowers` : `${archivedNovemberBouquets.length} saved flowers`}</small>
-            </span>
-          </button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className={`addon-type-btn ${!showNovemberArchive && catalogView === 'bouquets' ? 'active' : ''}`}
+              onClick={() => { setShowNovemberArchive(false); setCatalogView('bouquets'); setCatalogSearch(''); }}
+            >
+              💐 Bouquets ({regularBouquets.length})
+            </button>
+            <button
+              type="button"
+              className={`addon-type-btn ${!showNovemberArchive && catalogView === 'addons' ? 'active' : ''}`}
+              onClick={() => { setShowNovemberArchive(false); setCatalogView('addons'); setCatalogSearch(''); }}
+            >
+              🎁 Available Add-ons ({addOnCatalogItems.length})
+            </button>
+            <button
+              type="button"
+              className={`catalog-archive-folder ${showNovemberArchive ? 'is-open' : ''}`}
+              onClick={() => { setShowNovemberArchive(value => !value); setCatalogSearch(''); }}
+            >
+              <span className="catalog-archive-folder-icon" aria-hidden="true">{showNovemberArchive ? '🌸' : '📁'}</span>
+              <span>
+                <strong>{showNovemberArchive ? 'Back to Catalog' : 'Nov 1 Archive'}</strong>
+                <small>{archivedNovemberBouquets.length} saved</small>
+              </span>
+            </button>
+          </div>
         </div>
         {/* Search bar */}
         <div className="search-input-container" style={{ marginBottom: '16px' }}>
@@ -10494,8 +10650,8 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.15)', borderRadius: '16px', padding: '12px 16px', margin: '0 0 20px 0', fontSize: '0.82rem' }}>
               <strong style={{ color: 'var(--primary)', display: 'block', marginBottom: '4px', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.5px' }}>✨ What's New in this Update:</strong>
               <ul style={{ margin: 0, paddingLeft: '16px', color: 'var(--text)', lineHeight: '1.5' }}>
-                <li><strong>🪟 Order Details Stacking Fix:</strong> Tapping any customer name or <strong>Open ›</strong> inside Flower Shopping Summary now opens Order Details cleanly on top (with image Lightbox above it).</li>
-                <li><strong>📅 Calendar Shopping List:</strong> Tap <strong>🛒 Shopping List</strong> on Home or Calendar to pick multiple dates and see all flowers needed.</li>
+                <li><strong>🎁 Available Add-ons:</strong> Manage Chocolates, Teddy Bears, Cakes, and Paper Bags in Catalog + 1-tap add-on chips in Add Order.</li>
+                <li><strong>🧾 Receipt Balance Box & iOS Scroll Lock:</strong> Larger highlighted BALANCE DUE on receipts, locked background scroll on iPhone modals, clean no-emoji Ready message using buyer username, restored Home `+ New Order`, and Pending-only report export.</li>
               </ul>
             </div>
 
