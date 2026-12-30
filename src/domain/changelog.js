@@ -1,6 +1,25 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.16',
+    date: 'Dec 30, 2026',
+    title: 'Auto Order Form, Payment QRs & Valentine’s Prep',
+    items: [
+      {
+        label: '📝 Auto Order Form Builder',
+        text: 'May searchable bouquet picker, + Custom Total, +10% / +15% Rush fee, +20% Customize, +₱20 Shop books Lalamove fee, scrollable preview, at 1-tap Copy Order Form!'
+      },
+      {
+        label: '💳 Updated Payment Details & QR Codes',
+        text: 'Updated lahat ng 3 Order Form (GCash, Maya, MariBank, GoTyme Bank — walang address line), plus bagong 💳 QR Codes tab sa Quick Copy Images!'
+      },
+      {
+        label: '📅 Feb 15 Closed, Policies & Bouquet Sizes',
+        text: 'Naka-mark na CLOSED ang Feb 15, 2027 sa Calendar, may "changing time won’t be accepted" na sa Confirmation Receipt, Small/Medium/Large na ang Bouquet Size chips, at Take Down / Bring Online na ang confirm button.'
+      }
+    ]
+  },
+  {
     version: '1.4.15',
     date: 'Dec 29, 2026',
     title: 'Short Ready Message & Cloud-Synced Quick Messages',

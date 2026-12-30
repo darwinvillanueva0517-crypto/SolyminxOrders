@@ -6,6 +6,14 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.16 (Auto Order Form Builder, Payment QRs & Valentine’s Prep)
+*   **Release Date:** December 30, 2026
+*   **Key Changes:**
+    *   **Auto Order Form Builder:** Added `📝 Auto Form` modal on Home with searchable bouquet picker (hidden until typing), `+ Custom Total`, `⚡ Rush (+10% / +15%)`, `✨ Customize (+20%)`, `🛵 Shop books Lalamove (+₱20)`, auto 50% DP & balance math, and fixed scrollable preview box.
+    *   **Unified Order Form & Payment Details:** Synced Quick Copy Messages (`2026-12-30-v9`), `Auto Form`, and `Add Order` blank form with **GCash, Maya, MariBank, and GoTyme Bank**, removed address/maps lines, added self-booking courier note, and added `"Please note that changing the scheduled time won’t be accepted."` to **Confirmation Receipt**.
+    *   **Quick Copy QR Codes Tab:** Added `💳 QR Codes` tab containing default `GoTyme Bank QR` and `Maya QR` images.
+    *   **Calendar, Sizes & Polish:** Marked `2027-02-15` closed by default across Calendar/Home/OrderForm/Reschedule, updated Catalog size chips to `Small / Medium / Large`, removed brand name placeholder (`Ferrero`), and fixed `Take Down` / `Bring Online` confirm button labels.
+
 ### 🏷️ Solyminx App v1.4.15 (Short 3-Line Ready Message & Cloud-Synced Quick Copy Messages)
 *   **Release Date:** December 29, 2026
 *   **Key Changes:**

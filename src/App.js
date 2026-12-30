@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.16 (Auto Order Form Builder, Payment QRs, Updated Policies & Bouquet Sizes) - December 30, 2026
+ * - Adds Auto Order Form Builder modal on Home with searchable picker, + Custom Total, +10%/+15% Rush toggles, +20% Customize, and +₱20 Lalamove booking fee.
+ * - Updates Order Form across Quick Copy Messages, Auto Form, and Add Order blank form with GCash, Maya, MariBank, GoTyme Bank, and self-booking courier note (no address needed).
+ * - Adds Payment QR Codes tab (GoTyme & Maya) to Quick Copy Images, marks Feb 15, 2027 as closed on Calendar, adds "changing time won't be accepted" to Confirmation Receipt, updates Bouquet Size chips to Small/Medium/Large, and fixes Take Down / Bring Online confirm button labels.
+ *
  * 🚀 VERSION 1.4.15 (Short 3-Line Ready Message & Cloud-Synced Quick Copy Messages) - December 29, 2026
  * - Shortens the 1-tap Ready/Balance dispatch message to a crisp 3-line format (no emojis, greets buyer username or first name).
  * - Syncs Quick Copy Messages to Firestore (settings/quick_messages) across PC, iPhone & PWA, and updates the 4 default templates (Order Form, Pick-up Address, Welcome & Catalog, Confirmation Receipt).
@@ -325,6 +330,7 @@ import { cardMessageToPngBlob, renderCardCanvas, safeCardFileName, triggerBlobDo
 import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import OrderSummarizeModal from './components/OrderSummarizeModal';
+import OrderFormBuilderModal from './components/OrderFormBuilderModal';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
 import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analytics';
 import { getReleaseNotesSince, getUpdateHeading } from './domain/changelog';
@@ -2072,7 +2078,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.15';
+const APP_VERSION = '1.4.16';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2932,6 +2938,11 @@ function App() {
     }
   };
 
+  const effectiveUnavailableDates = useMemo(() => ({
+    '2027-02-15': 'Shop Closed (Feb 15)',
+    ...(savings?.unavailableDates || {})
+  }), [savings?.unavailableDates]);
+
   const saveUnavailableDate = async (dateStr, text, isUnavailable) => {
     if (!user) return;
     const reasonText = text ? text.trim() : 'Not available';
@@ -3174,7 +3185,8 @@ function App() {
             setReschedulingOrder={setReschedulingOrder}
             triggerToast={triggerToast}
             calendarNotes={savings?.notes || {}}
-            unavailableDates={savings?.unavailableDates || {}}
+            unavailableDates={effectiveUnavailableDates}
+            catalogBouquets={catalogBouquets}
             onOpenShoppingList={() => {
               setCalendarStartShoppingMode(true);
               setActiveTab('calendar');
@@ -3197,7 +3209,7 @@ function App() {
             setReschedulingOrder={setReschedulingOrder}
             triggerToast={triggerToast}
             calendarNotes={savings?.notes || {}}
-            unavailableDates={savings?.unavailableDates || {}}
+            unavailableDates={effectiveUnavailableDates}
             catalogBouquets={catalogBouquets}
           />
         )}
@@ -3217,7 +3229,7 @@ function App() {
             setGlobalUploadProgress={setGlobalUploadProgress}
             setGlobalUploadLabel={setGlobalUploadLabel}
             catalogBouquets={catalogBouquets}
-            unavailableDates={savings?.unavailableDates || {}}
+            unavailableDates={effectiveUnavailableDates}
           />
         )}
         {activeTab === 'history' && (
@@ -3267,7 +3279,7 @@ function App() {
             orders={orders}
             updateOrder={updateOrder}
             calendarNotes={savings?.notes || {}}
-            unavailableDates={savings?.unavailableDates || {}}
+            unavailableDates={effectiveUnavailableDates}
             saveCalendarNote={saveCalendarNote}
             saveUnavailableDate={saveUnavailableDate}
             triggerToast={triggerToast}
@@ -3359,7 +3371,7 @@ function App() {
           onClose={() => setReschedulingOrder(null)}
           onUpdate={updateOrder}
           orders={orders}
-          unavailableDates={savings?.unavailableDates || {}}
+          unavailableDates={effectiveUnavailableDates}
         />
       )}
 
@@ -3448,13 +3460,14 @@ function App() {
 }
 
 // --- Home Component (Landing Page) ---
-function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {}, onOpenShoppingList }) {
+function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, triggerConfirm, openPaymentModal, viewPreference, setFullscreenImage, setReschedulingOrder, triggerToast, setEditingOrder, calendarNotes = {}, unavailableDates = {}, catalogBouquets = [], onOpenShoppingList }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [activeStatusMenu, setActiveStatusMenu] = useState(null);
   const [timelineFilter, setTimelineFilter] = useState('All');
 
   const [activeFeePayerMenu, setActiveFeePayerMenu] = useState(null);
   const [showCardMessages, setShowCardMessages] = useState(false);
+  const [showFormBuilder, setShowFormBuilder] = useState(false);
 
   useEffect(() => {
     if (selectedOrder) {
@@ -3692,6 +3705,13 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <div className="timeline-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <h3>📅 Today's Timeline</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="card-messages-trigger-btn"
+                onClick={() => setShowFormBuilder(true)}
+              >
+                📝 Auto Form
+              </button>
               <button
                 type="button"
                 className="card-messages-trigger-btn"
@@ -4067,11 +4087,18 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
         allOrders={orders}
         triggerToast={triggerToast}
       />
+
+      <OrderFormBuilderModal
+        isOpen={showFormBuilder}
+        onClose={() => setShowFormBuilder(false)}
+        catalogBouquets={catalogBouquets}
+        triggerToast={triggerToast}
+      />
     </div>
   );
 }
 
-// --- Quick Copy Images Component (Cards & Stickers) ---
+// --- Quick Copy Images Component (Cards, Stickers & Payment QRs) ---
 function QuickImages({ triggerToast, setFullscreenImage }) {
   const STORAGE_KEY = 'solyminx_quick_images_v1';
   const defaultImages = {
@@ -4080,6 +4107,10 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
     ],
     sticker: [
       { id: 'default-sticker', label: 'Solyminx Logo Sticker', src: '/1by1 logo orders app.png', isDefault: true }
+    ],
+    qr: [
+      { id: 'default-qr-gotyme', label: 'GoTyme Bank QR (Shaina)', src: '/qr-gotyme.jpg', isDefault: true },
+      { id: 'default-qr-maya', label: 'Maya QR (Shaina)', src: '/qr-maya.jpg', isDefault: true }
     ]
   };
 
@@ -4090,7 +4121,8 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
         const parsed = JSON.parse(saved);
         return {
           card: Array.isArray(parsed.card) ? parsed.card : defaultImages.card,
-          sticker: Array.isArray(parsed.sticker) ? parsed.sticker : defaultImages.sticker
+          sticker: Array.isArray(parsed.sticker) ? parsed.sticker : defaultImages.sticker,
+          qr: Array.isArray(parsed.qr) && parsed.qr.length > 0 ? parsed.qr : defaultImages.qr
         };
       }
     } catch {}
@@ -4172,7 +4204,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
       const entry = { id: `${category}-${Date.now()}`, label, src: reader.result, isDefault: false };
       persistStore({ ...store, [category]: [...store[category], entry] });
       setNewLabel('');
-      if (triggerToast) triggerToast(`Added to ${category === 'card' ? 'Cards' : 'Stickers'}! ✨`);
+      if (triggerToast) triggerToast(`Added to ${category === 'card' ? 'Cards' : category === 'qr' ? 'QR Codes' : 'Stickers'}! ✨`);
     };
     reader.readAsDataURL(file);
   };
@@ -4183,7 +4215,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
   };
 
   const items = store[category] || [];
-  const totalCount = (store.card?.length || 0) + (store.sticker?.length || 0);
+  const totalCount = (store.card?.length || 0) + (store.sticker?.length || 0) + (store.qr?.length || 0);
 
   return (
     <div className="quick-images-widget">
@@ -4195,7 +4227,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
           <span style={{ fontSize: '1.2rem' }}>🖼️</span>
           <div>
             <strong className="quick-images-title">Quick Copy Images</strong>
-            <div className="quick-images-sub">{store.card.length} card{store.card.length === 1 ? '' : 's'} • {store.sticker.length} sticker{store.sticker.length === 1 ? '' : 's'}</div>
+            <div className="quick-images-sub">{store.card.length} card{store.card.length === 1 ? '' : 's'} • {store.sticker.length} sticker{store.sticker.length === 1 ? '' : 's'} • {store.qr.length} QR</div>
           </div>
         </div>
         <span className="quick-images-toggle">{isOpen ? 'Close ▲' : `Open (${totalCount}) ▼`}</span>
@@ -4218,12 +4250,19 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
             >
               🏷️ Stickers ({store.sticker.length})
             </button>
+            <button
+              type="button"
+              className={`quick-img-tab ${category === 'qr' ? 'active' : ''}`}
+              onClick={() => setCategory('qr')}
+            >
+              💳 QR Codes ({store.qr.length})
+            </button>
           </div>
 
           <div className="quick-images-grid">
             {items.length === 0 ? (
               <div className="quick-images-empty">
-                No {category === 'card' ? 'cards' : 'stickers'} saved yet. Add one below!
+                No {category === 'card' ? 'cards' : category === 'qr' ? 'QR codes' : 'stickers'} saved yet. Add one below!
               </div>
             ) : (
               items.map(item => (
@@ -4270,7 +4309,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
           <div className="quick-images-upload-row">
             <input
               type="text"
-              placeholder={`Optional ${category === 'card' ? 'card' : 'sticker'} label...`}
+              placeholder={`Optional ${category === 'card' ? 'card' : category === 'qr' ? 'QR code' : 'sticker'} label...`}
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               className="quick-images-label-input"
@@ -4287,7 +4326,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
               className="quick-images-add-btn"
               onClick={() => fileInputRef.current?.click()}
             >
-              + Add {category === 'card' ? 'Card' : 'Sticker'}
+              + Add {category === 'card' ? 'Card' : category === 'qr' ? 'QR Code' : 'Sticker'}
             </button>
           </div>
         </div>
@@ -4300,25 +4339,33 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
   const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
-  const CURRENT_TEMPLATE_REV = '2026-12-29-v2';
+  const CURRENT_TEMPLATE_REV = '2026-12-30-v9';
   const defaultMessages = [
     {
       id: 1,
       label: 'Order Form',
-      text: `🌷 FLOWER ORDER FORM🌷
+      text: `🌷 FLOWER ORDER FORM 🌷
 
 Thank you for choosing Solyminx Flowers! Please fill out the details below:
 
-Customer Name:
-Contact Number:
-Delivery Address / Meet-up Location:
+Customer Name (Receiver):
+Contact Number (Receiver):
+Contact Number (customer):
 Date of Delivery / Pick-up:
 Preferred Time:
 Message for Card:
 
+🛵 NOTE: No need to send your delivery address — you will book your own courier (e.g., Lalamove) at your set preferred date and time.
+
 💰 MODE OF PAYMENT
-• 50% Downpayment via GCash
-• Remaining 50% must be paid before delivery or upon pickup.
+All payments are accepted ONLY via:
+• GCash
+• Maya
+• Bank Transfer
+
+NOTE: We do not accept cash, COD for DELIVERY.
+
+A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
 
 📌 ORDER & RESERVATION POLICY
 • A 50% downpayment is required to secure your order.
@@ -4327,10 +4374,25 @@ Message for Card:
 • No downpayment = No reservation.
 • Downpayments are non-refundable once flowers and materials have been purchased or prepared.
 • Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
+• All payments must be made exclusively through GCash, Maya, or Bank Transfer.
 
-💳 GCash Payment Details
+💳 PAYMENT DETAILS
+GCash:
 GCash Number: 09953811294
 Account Name: Shaina C.
+
+Maya:
+Maya Number: 09953811294
+Account Name: Shaina Cadlaon
+
+Bank Transfer:
+Bank: MariBank
+Account Name: Shaina Cadlaon
+Account Number: 18688247160
+
+Bank: GoTyme Bank
+Account Name: Shaina Malate Cadlaon
+Account Number: 011534184942
 
 📸 Please send a screenshot of your payment as proof of transaction.
 
@@ -4340,7 +4402,7 @@ Remaining Balance: ₱
 
 By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.
 
-🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`
+🌷 Thank you for trusting Solyminx Flowers! We look forward to creating something beautiful for you! 💐🤍`
     },
     {
       id: 2,
@@ -4374,6 +4436,7 @@ We’re excited to create something beautiful for you! 💕`
       id: 4,
       label: 'Confirmation Receipt',
       text: `Here’s your confirmation receipt for the bouquet order. 🌷
+Please note that changing the scheduled time won’t be accepted.
 We’ll update you once the bouquet is ready for pick-up/delivery. Thank you for choosing our shop!`
     },
   ];
@@ -7105,15 +7168,16 @@ Thank you for choosing Solyminx Flowers! Please fill out the details below:
 Customer Name (Receiver):
 Contact Number (Receiver):
 Contact Number (customer):
-Delivery Address / Meet-up Location:
-Google Map Link:
 Date of Delivery / Pick-up:
 Preferred Time:
 Message for Card:
 
+🛵 NOTE: No need to send your delivery address — you will book your own courier (e.g., Lalamove) at your set preferred date and time.
+
 💰 MODE OF PAYMENT
 All payments are accepted ONLY via:
 • GCash
+• Maya
 • Bank Transfer
 
 NOTE: We do not accept cash, COD for DELIVERY. 
@@ -7128,22 +7192,23 @@ A 50% downpayment is required to secure your order. The remaining 50% balance mu
 • Downpayments are non-refundable once flowers and materials have been purchased or prepared.
 • Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
 
-💳 GCash Payment Details
+💳 PAYMENT DETAILS
+GCash:
 GCash Number: 09953811294
 Account Name: Shaina C.
 
-🏦 Bank Transfer Details
-Bank Name: UnionBank (UB)
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 1093 3034 4022
+Maya:
+Maya Number: 09953811294
+Account Name: Shaina Cadlaon
 
-Bank Name: GoTyme Bank
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 0134 5074 4434
+Bank Transfer:
+Bank: MariBank
+Account Name: Shaina Cadlaon
+Account Number: 18688247160
 
-Bank Name: BDO
-Account Name: SHAINA MAE DELA CRUZ
-Account Number: 0022 5057 5813
+Bank: GoTyme Bank
+Account Name: Shaina Malate Cadlaon
+Account Number: 011534184942
 
 📸 Please send a screenshot of your payment as proof of transaction.
 
@@ -9105,6 +9170,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
   const [mainFlowers, setMainFlowers] = useState('');
   const [fillers, setFillers] = useState('');
   const [description, setDescription] = useState('');
+  const [size, setSize] = useState('');
   const [isAddOn, setIsAddOn] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
   const [isNovemberFeatured, setIsNovemberFeatured] = useState(false);
@@ -9172,6 +9238,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setMainFlowers('');
     setFillers('');
     setDescription('');
+    setSize('');
     setIsAddOn(false);
     setIsAvailable(true);
     setIsNovemberFeatured(false);
@@ -9196,6 +9263,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
     setMainFlowers(b.mainFlowers ? b.mainFlowers.join(', ') : '');
     setFillers(b.fillers ? b.fillers.join(', ') : '');
     setDescription(b.description || '');
+    setSize(b.size || '');
     setIsAddOn(!!b.isAddOn);
     setIsAvailable(b.isAvailable !== false);
     setIsNovemberFeatured(!!b.isNovemberFeatured);
@@ -9212,6 +9280,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         ? 'The public flower brochure will display a beautiful maintenance screen. Customers won\'t be able to browse bouquets until you turn it back online.'
         : 'The flower brochure will immediately be live and accessible to all customers.',
       type: shouldBeDown ? 'danger' : 'primary',
+      confirmText: shouldBeDown ? 'Take Down' : 'Bring Online',
       onConfirm: async () => {
         try {
           setIsSavingCatalogStatus(true);
@@ -9327,6 +9396,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         number,
         price,
         salePrice,
+        size: isAddOn ? '' : size,
         mainFlowers: isAddOn ? [] : mainFlowers.split(',').map(s => s.trim()).filter(Boolean),
         fillers: isAddOn ? [] : fillers.split(',').map(s => s.trim()).filter(Boolean),
         description: description.trim(),
@@ -9587,7 +9657,7 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
         <form onSubmit={handleSave} className="form-grid mt-10">
           <div className="input-group">
             <label>{isAddOn ? 'Add-on Name' : 'Flower/Bouquet Name'}</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder={isAddOn ? 'e.g. Ferrero Chocolates, Teddy Bear, Bento Cake, Paper Bag' : 'e.g. Soft Thumbelina Bouquet'} />
+            <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder={isAddOn ? 'e.g. Chocolates, Teddy Bear, Bento Cake, Paper Bag' : 'e.g. Soft Thumbelina Bouquet'} />
           </div>
           <div className="input-group">
             <label>{isAddOn ? 'Size / Variant (Optional)' : 'Number / Variant'}</label>
@@ -9615,6 +9685,21 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
               <div className="input-group">
                 <label>Fillers (comma separated)</label>
                 <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
+              </div>
+              <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+                <label>📏 Bouquet Size (Optional)</label>
+                <div className="addon-quick-chips" style={{ marginBottom: 0 }}>
+                  {['Small', 'Medium', 'Large'].map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      className={`addon-quick-chip ${size === sz ? 'active' : ''}`}
+                      onClick={() => setSize(prev => prev === sz ? '' : sz)}
+                    >
+                      {size === sz ? '✓ ' : ''}{sz}
+                    </button>
+                  ))}
+                </div>
               </div>
             </>
           )}
@@ -9716,6 +9801,23 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 <label>Fillers (comma separated)</label>
                 <input type="text" value={fillers} onChange={e => setFillers(e.target.value)} placeholder="e.g. Aster, Chamomile" />
               </div>
+              {!isAddOn && (
+                <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+                  <label>📏 Bouquet Size (Optional)</label>
+                  <div className="addon-quick-chips" style={{ marginBottom: 0 }}>
+                    {['Small', 'Medium', 'Large'].map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={`addon-quick-chip ${size === sz ? 'active' : ''}`}
+                        onClick={() => setSize(prev => prev === sz ? '' : sz)}
+                      >
+                        {size === sz ? '✓ ' : ''}{sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="input-group">
                 <label>Stock / Availability Status</label>
                 <div style={{ display: 'flex', gap: '8px' }}>
@@ -9973,19 +10075,26 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                           <h4 className="catalog-brochure-name">{b.name} {b._computedNumber}</h4>
-                          <span
-                            style={{
-                              fontSize: '0.68rem',
-                              fontWeight: '800',
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              background: isItemAvailable ? '#dcfce7' : '#fee2e2',
-                              color: isItemAvailable ? '#166534' : '#991b1b',
-                              border: isItemAvailable ? '1px solid #86efac' : '1px solid #fca5a5'
-                            }}
-                          >
-                            {isItemAvailable ? 'Available' : 'Sold Out'}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                            {b.size && (
+                              <span style={{ fontSize: '0.66rem', fontWeight: '800', padding: '2px 7px', borderRadius: '10px', background: '#fdf2f8', color: '#be185d', border: '1px solid #fbcfe8' }}>
+                                {b.size}
+                              </span>
+                            )}
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: '800',
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                background: isItemAvailable ? '#dcfce7' : '#fee2e2',
+                                color: isItemAvailable ? '#166534' : '#991b1b',
+                                border: isItemAvailable ? '1px solid #86efac' : '1px solid #fca5a5'
+                              }}
+                            >
+                              {isItemAvailable ? 'Available' : 'Sold Out'}
+                            </span>
+                          </div>
                         </div>
                         <div className="catalog-brochure-divider" />
                       </div>
@@ -10698,7 +10807,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Quick Copy Images - Card & Sticker)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Auto Order Form, Payment QRs & Size Guide)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}
