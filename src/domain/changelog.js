@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.17',
+    date: 'Dec 30, 2026',
+    title: 'Admin View Catalog Preview & Short Welcome Message',
+    items: [
+      {
+        label: '👁 View Catalog Button (Kahit Naka-DOWN)',
+        text: 'May bagong View Catalog button sa Catalog tab para ma-preview mo pa rin yung buong brochure kahit naka-maintenance mode sa customers!'
+      },
+      {
+        label: '💬 Shortened Welcome & Catalog (381 chars)',
+        text: 'Kasama na ang Store Hours (Mon–Sat 8AM–8PM, Sun 8AM–11AM) at Lalamove/courier info sa 381-character Welcome message.'
+      }
+    ]
+  },
+  {
     version: '1.4.16',
     date: 'Dec 30, 2026',
     title: 'Auto Order Form, Payment QRs & Valentine’s Prep',

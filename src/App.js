@@ -13,6 +13,10 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.17 (View Catalog Preview Button & Short Welcome Message) - December 30, 2026
+ * - Adds "👁 View Catalog" button in Catalog Manager to preview the public catalog even while DOWN (via ?preview_key=solyminx-admin-preview).
+ * - Updates Welcome & Catalog quick message to include store hours & courier info in 381 characters (under 500-char limit).
+ *
  * 🚀 VERSION 1.4.16 (Auto Order Form Builder, Payment QRs, Updated Policies & Bouquet Sizes) - December 30, 2026
  * - Adds Auto Order Form Builder modal on Home with searchable picker, + Custom Total, +10%/+15% Rush toggles, +20% Customize, and +₱20 Lalamove booking fee.
  * - Updates Order Form across Quick Copy Messages, Auto Form, and Add Order blank form with GCash, Maya, MariBank, GoTyme Bank, and self-booking courier note (no address needed).
@@ -2078,7 +2082,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.16';
+const APP_VERSION = '1.4.17';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -4339,7 +4343,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
   const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
-  const CURRENT_TEMPLATE_REV = '2026-12-30-v9';
+  const CURRENT_TEMPLATE_REV = '2026-12-30-v11';
   const defaultMessages = [
     {
       id: 1,
@@ -4416,21 +4420,18 @@ Shaina Cadlaon`
     {
       id: 3,
       label: 'Welcome & Catalog',
-      text: `Hello po! 🌸
-Thank you so much for messaging us 💐
+      text: `Hello po! 🌸 Thank you for messaging us!
 
-You can browse our bouquet catalogue here:
+Browse our catalogue:
 https://solyminx.pages.dev
 
-Once you find a design you like, kindly send us a screenshot so we can assist you with:
-✨ Price
-✨ Availability
-✨ Customizations
+Send a screenshot of your chosen design for price, availability & customizations.
 
-📍 We’re located at Bulihan, Silang, Cavite.
-We’re a home-based flower shop, but pick-up and walk-ins are welcome! Kindly message us early before visiting so we can accommodate you properly 😊
+📍 Bulihan, Silang, Cavite (home-based; pick-up & walk-ins welcome—message early!)
+🕒 Mon–Sat: 8AM–8PM | Sun: 8AM–11AM
+🛵 Accepting Lalamove or any courier
 
-We’re excited to create something beautiful for you! 💕`
+Excited to create something beautiful for you! 💕`
     },
     {
       id: 4,
@@ -9520,6 +9521,16 @@ function CatalogManager({ orders, setGlobalUploadLabel, setGlobalUploadProgress,
                 </span>
               </button>
             </div>
+            <a
+              href={window.location.hostname === 'localhost' ? 'http://localhost:3001/' : 'https://solyminx.pages.dev/?preview_key=solyminx-admin-preview'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="customize-down-notice-btn"
+              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+              title={catalogStatus.isDown ? 'Preview catalog even while DOWN' : 'Open live public catalog'}
+            >
+              👁 View Catalog
+            </a>
             <button
               type="button"
               className="customize-down-notice-btn"
@@ -10807,7 +10818,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (Auto Order Form, Payment QRs & Size Guide)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (View Catalog Preview & Welcome Message)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}

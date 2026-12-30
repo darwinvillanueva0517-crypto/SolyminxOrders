@@ -6,6 +6,12 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.17 (Admin View Catalog Preview & Short Welcome Message)
+*   **Release Date:** December 30, 2026
+*   **Key Changes:**
+    *   **View Catalog Preview Button:** Added `👁 View Catalog` button in Catalog Manager that opens the public brochure with `?preview_key=solyminx-admin-preview` so admins can inspect the catalog while customers still see the maintenance screen.
+    *   **Compact Welcome & Catalog Message:** Updated Quick Copy template (`2026-12-30-v11`) with store hours and courier info at 381 characters (fits under 500-character auto-reply limits).
+
 ### 🏷️ Solyminx App v1.4.16 (Auto Order Form Builder, Payment QRs & Valentine’s Prep)
 *   **Release Date:** December 30, 2026
 *   **Key Changes:**
