@@ -13,6 +13,9 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.18 (Welcome Message Cleanup) - December 30, 2026
+ * - Removes "walk-ins welcome" from the Welcome & Catalog quick message template (rev 2026-12-30-v12).
+ *
  * 🚀 VERSION 1.4.17 (View Catalog Preview Button & Short Welcome Message) - December 30, 2026
  * - Adds "👁 View Catalog" button in Catalog Manager to preview the public catalog even while DOWN (via ?preview_key=solyminx-admin-preview).
  * - Updates Welcome & Catalog quick message to include store hours & courier info in 381 characters (under 500-char limit).
@@ -2082,7 +2085,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.17';
+const APP_VERSION = '1.4.18';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -4343,7 +4346,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
   const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
-  const CURRENT_TEMPLATE_REV = '2026-12-30-v11';
+  const CURRENT_TEMPLATE_REV = '2026-12-30-v12';
   const defaultMessages = [
     {
       id: 1,
@@ -4427,7 +4430,7 @@ https://solyminx.pages.dev
 
 Send a screenshot of your chosen design for price, availability & customizations.
 
-📍 Bulihan, Silang, Cavite (home-based; pick-up & walk-ins welcome—message early!)
+📍 Bulihan, Silang, Cavite (home-based; pick-up available—message early!)
 🕒 Mon–Sat: 8AM–8PM | Sun: 8AM–11AM
 🛵 Accepting Lalamove or any courier
 

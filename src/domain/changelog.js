@@ -1,6 +1,17 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.18',
+    date: 'Dec 30, 2026',
+    title: 'Welcome Message Cleanup',
+    items: [
+      {
+        label: '💬 Updated Welcome & Catalog',
+        text: 'Tinanggal ang "walk-ins welcome" sa Welcome & Catalog quick copy message (pick-up available—message early na lang).'
+      }
+    ]
+  },
+  {
     version: '1.4.17',
     date: 'Dec 30, 2026',
     title: 'Admin View Catalog Preview & Short Welcome Message',

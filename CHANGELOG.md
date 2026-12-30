@@ -6,6 +6,11 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.18 (Welcome Message Cleanup)
+*   **Release Date:** December 30, 2026
+*   **Key Changes:**
+    *   **Welcome & Catalog Template:** Removed `"walk-ins welcome"` (updated to `pick-up available—message early!`, template rev `2026-12-30-v12`).
+
 ### 🏷️ Solyminx App v1.4.17 (Admin View Catalog Preview & Short Welcome Message)
 *   **Release Date:** December 30, 2026
 *   **Key Changes:**
