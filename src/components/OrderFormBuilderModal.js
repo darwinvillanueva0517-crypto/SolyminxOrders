@@ -42,11 +42,10 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
   const [customTotalInput, setCustomTotalInput] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
   const [preferredTime, setPreferredTime] = useState('');
-  const [timeMode, setTimeMode] = useState('booking'); // 'booking' | 'ready'
   const [shopBooksCourier, setShopBooksCourier] = useState(false);
   const [convenienceFee, setConvenienceFee] = useState('20');
   const [isCustomOrder, setIsCustomOrder] = useState(false);
-  const [rushRate, setRushRate] = useState(0); // 0 | 10 | 15
+  const [isRushOrder, setIsRushOrder] = useState(false);
   const [customExtraFee, setCustomExtraFee] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -122,9 +121,13 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
   const bouquetSubtotal = selectedBouquets.reduce((sum, item) => sum + money(item.price) * item.qty, 0);
   const addOnSubtotal = selectedAddOns.reduce((sum, item) => sum + money(item.price) * item.qty, 0);
   const customItemAmount = showCustomTotal ? money(parsePriceValue(customTotalInput)) : 0;
-  const itemsSubtotal = money(bouquetSubtotal + addOnSubtotal + customItemAmount);
+  const typedQuickAmount =
+    selectedBouquets.length === 0 && !showCustomTotal && /^\d+(?:,\d{3})*(?:\.\d+)?$/.test(search.trim())
+      ? money(parsePriceValue(search.trim()))
+      : 0;
+  const itemsSubtotal = money(bouquetSubtotal + addOnSubtotal + customItemAmount + typedQuickAmount);
   const customFee = isCustomOrder ? money(itemsSubtotal * 0.2) : 0;
-  const rushFee = rushRate > 0 ? money((itemsSubtotal + customFee) * (rushRate / 100)) : 0;
+  const rushFee = isRushOrder ? money((itemsSubtotal + customFee) * 0.1) : 0;
   const bookingFee = shopBooksCourier ? money(parsePriceValue(convenienceFee)) : 0;
   const extraFee = money(parsePriceValue(customExtraFee));
   const totalAmount = money(itemsSubtotal + customFee + rushFee + bookingFee + extraFee);
@@ -132,12 +135,7 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
   const remainingBalance = money(totalAmount - downpayment);
 
   const generatedForm = useMemo(() => {
-    const timeNote = timeMode === 'ready'
-      ? 'Right after bouquet is finished'
-      : 'Booking time (set time)';
-    const timeLine = preferredTime
-      ? `${formatDisplayTime(preferredTime)} (${timeNote})`
-      : `(${timeNote})`;
+    const timeLine = preferredTime ? formatDisplayTime(preferredTime) : '';
 
     const courierNote = shopBooksCourier
       ? `🛵 NOTE: Solyminx will book the courier for you (convenience fee of ₱${bookingFee.toFixed(0)} included). Delivery fee is shouldered by customer/recipient.`
@@ -152,7 +150,7 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
       'Contact Number (Receiver):',
       'Contact Number (customer):',
       `Date of Delivery / Pick-up: ${deliveryDate ? formatDisplayDate(deliveryDate) : ''}`.trimEnd(),
-      `Preferred Time: ${timeLine}`,
+      `Preferred Time: ${timeLine}`.trimEnd(),
       'Message for Card:',
       '',
       courierNote,
@@ -162,6 +160,7 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
       '• GCash',
       '• Maya',
       '• Bank Transfer',
+      '• QR Ph (for Credit Card / bank scan)',
       '',
       'NOTE: We do not accept cash, COD for DELIVERY.',
       '',
@@ -174,7 +173,7 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
       '• No downpayment = No reservation.',
       '• Downpayments are non-refundable once flowers and materials have been purchased or prepared.',
       '• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.',
-      '• All payments must be made exclusively through GCash, Maya, or Bank Transfer.',
+      '• All payments must be made exclusively through GCash, Maya, Bank Transfer, or QR Ph.',
       '',
       '💳 PAYMENT DETAILS',
       'GCash:',
@@ -191,12 +190,15 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
       'Account Number: 18688247160',
       '',
       'Bank: GoTyme Bank',
-      'Account Name: Shaina Malate Cadlaon',
+      'Account Name: Shaina Cadlaon',
       'Account Number: 011534184942',
+      '',
+      'QR Ph (Credit Card / Bank Scan):',
+      'Account Name: Shaina Cadlaon (scan QR code sent separately)',
       '',
       '📸 Please send a screenshot of your payment as proof of transaction.',
       '',
-      ...(rushFee > 0 ? [`Rush Fee (+${rushRate}%): ₱ ${rushFee.toFixed(0)}`] : []),
+      ...(rushFee > 0 ? [`Rush Fee (+10%): ₱ ${rushFee.toFixed(0)}`] : []),
       `Total Amount: ${totalAmount > 0 ? `₱ ${totalAmount.toFixed(0)}` : '₱'}`,
       `50% Downpayment: ${totalAmount > 0 ? `₱ ${downpayment.toFixed(0)}` : '₱'}`,
       `Remaining Balance: ${totalAmount > 0 ? `₱ ${remainingBalance.toFixed(0)}` : '₱'}`,
@@ -205,7 +207,7 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
       '',
       '🌷 Thank you for trusting Solyminx Flowers! We look forward to creating something beautiful for you! 💐🤍'
     ].join('\n');
-  }, [bookingFee, deliveryDate, preferredTime, timeMode, shopBooksCourier, rushRate, rushFee, totalAmount, downpayment, remainingBalance]);
+  }, [bookingFee, deliveryDate, preferredTime, shopBooksCourier, rushFee, totalAmount, downpayment, remainingBalance]);
 
   if (!isOpen) return null;
 
@@ -233,11 +235,10 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
     setCustomTotalInput('');
     setDeliveryDate('');
     setPreferredTime('');
-    setTimeMode('booking');
     setShopBooksCourier(false);
     setConvenienceFee('20');
     setIsCustomOrder(false);
-    setRushRate(0);
+    setIsRushOrder(false);
     setCustomExtraFee('');
   };
 
@@ -291,7 +292,12 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
                 );
               })}
             </div>
-            {search.trim().length > 0 && filteredBouquets.length === 0 && (
+            {typedQuickAmount > 0 && (
+              <p style={{ margin: '0', fontSize: '0.75rem', fontWeight: 700, color: '#be185d' }}>
+                ✓ Using ₱{typedQuickAmount.toFixed(0)} as base price (or tap a bouquet chip below)
+              </p>
+            )}
+            {search.trim().length > 0 && filteredBouquets.length === 0 && typedQuickAmount === 0 && (
               <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                 No matching bouquet found — use <strong>+ Custom Total</strong> instead.
               </p>
@@ -388,25 +394,14 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
               </label>
             </div>
             <div className="ofb-chip-grid">
-              <button type="button" className={`ofb-toggle ${timeMode === 'booking' ? 'active' : ''}`} onClick={() => setTimeMode('booking')}>
-                Booking time
-              </button>
-              <button type="button" className={`ofb-toggle ${timeMode === 'ready' ? 'active' : ''}`} onClick={() => setTimeMode('ready')}>
-                Right after bouquet is finished
-              </button>
-            </div>
-            <div className="ofb-chip-grid">
               <button type="button" className={`ofb-toggle ${shopBooksCourier ? 'active' : ''}`} onClick={() => setShopBooksCourier(v => !v)}>
                 🛵 Shop books Lalamove (+₱{convenienceFee || '20'})
               </button>
               <button type="button" className={`ofb-toggle ${isCustomOrder ? 'active' : ''}`} onClick={() => setIsCustomOrder(v => !v)}>
                 ✨ Customize (+20%)
               </button>
-              <button type="button" className={`ofb-toggle ${rushRate === 10 ? 'active' : ''}`} onClick={() => setRushRate(r => r === 10 ? 0 : 10)}>
+              <button type="button" className={`ofb-toggle ${isRushOrder ? 'active' : ''}`} onClick={() => setIsRushOrder(v => !v)}>
                 ⚡ Rush (+10%)
-              </button>
-              <button type="button" className={`ofb-toggle ${rushRate === 15 ? 'active' : ''}`} onClick={() => setRushRate(r => r === 15 ? 0 : 15)}>
-                ⚡ Rush (+15%)
               </button>
             </div>
             <div className="ofb-grid-2">

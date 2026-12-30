@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.19 (QR Ph, Auto Form Quick Amount & Streamlined Options)
+*   **Release Date:** December 30, 2026
+*   **Key Changes:**
+    *   **QR Ph Support:** Added `public/qr-ph.jpg` to the `💳 QR Codes` tab in Quick Copy Images (auto-merged into existing `localStorage`) and included `QR Ph (for Credit Card / bank scan)` in all 3 Order Forms (`2026-12-30-v14`).
+    *   **GoTyme Account Name:** Updated to `Shaina Cadlaon` across all 3 Order Forms.
+    *   **Auto Order Form Builder Polish:** Numeric search input auto-applies as base price when no bouquet is selected, removed `Booking time` / `Right after bouquet is finished` toggles, and removed `⚡ Rush (+15%)` (keeps `⚡ Rush (+10%)`).
+
 ### 🏷️ Solyminx App v1.4.18 (Welcome Message Cleanup)
 *   **Release Date:** December 30, 2026
 *   **Key Changes:**

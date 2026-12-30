@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.19 (QR Ph, Auto Form Quick Amount & Streamlined Options) - December 30, 2026
+ * - Adds QR Ph (Credit Card / Bank Scan) image to Quick Copy Images (💳 QR Codes tab) and adds QR Ph to all 3 Order Forms (rev 2026-12-30-v14).
+ * - Updates GoTyme Bank account name to "Shaina Cadlaon" across all 3 Order Forms.
+ * - Upgrades Auto Order Form Builder: typing a price in search auto-uses it as base price, removes Booking time / Ready toggles and Rush (+15%) button (keeps Rush +10%).
+ *
  * 🚀 VERSION 1.4.18 (Welcome Message Cleanup) - December 30, 2026
  * - Removes "walk-ins welcome" from the Welcome & Catalog quick message template (rev 2026-12-30-v12).
  *
@@ -2085,7 +2090,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.18';
+const APP_VERSION = '1.4.19';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -4117,7 +4122,8 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
     ],
     qr: [
       { id: 'default-qr-gotyme', label: 'GoTyme Bank QR (Shaina)', src: '/qr-gotyme.jpg', isDefault: true },
-      { id: 'default-qr-maya', label: 'Maya QR (Shaina)', src: '/qr-maya.jpg', isDefault: true }
+      { id: 'default-qr-maya', label: 'Maya QR (Shaina)', src: '/qr-maya.jpg', isDefault: true },
+      { id: 'default-qr-ph', label: 'QR Ph (Credit Card / Scan)', src: '/qr-ph.jpg', isDefault: true }
     ]
   };
 
@@ -4126,10 +4132,12 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const savedQr = Array.isArray(parsed.qr) && parsed.qr.length > 0 ? parsed.qr : defaultImages.qr;
+        const missingDefaults = defaultImages.qr.filter(d => !savedQr.some(item => item.id === d.id));
         return {
           card: Array.isArray(parsed.card) ? parsed.card : defaultImages.card,
           sticker: Array.isArray(parsed.sticker) ? parsed.sticker : defaultImages.sticker,
-          qr: Array.isArray(parsed.qr) && parsed.qr.length > 0 ? parsed.qr : defaultImages.qr
+          qr: [...savedQr, ...missingDefaults]
         };
       }
     } catch {}
@@ -4346,7 +4354,7 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
   const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
-  const CURRENT_TEMPLATE_REV = '2026-12-30-v12';
+  const CURRENT_TEMPLATE_REV = '2026-12-30-v14';
   const defaultMessages = [
     {
       id: 1,
@@ -4369,6 +4377,7 @@ All payments are accepted ONLY via:
 • GCash
 • Maya
 • Bank Transfer
+• QR Ph (for Credit Card / bank scan)
 
 NOTE: We do not accept cash, COD for DELIVERY.
 
@@ -4381,7 +4390,7 @@ A 50% downpayment is required to secure your order. The remaining 50% balance mu
 • No downpayment = No reservation.
 • Downpayments are non-refundable once flowers and materials have been purchased or prepared.
 • Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
-• All payments must be made exclusively through GCash, Maya, or Bank Transfer.
+• All payments must be made exclusively through GCash, Maya, Bank Transfer, or QR Ph.
 
 💳 PAYMENT DETAILS
 GCash:
@@ -4398,8 +4407,11 @@ Account Name: Shaina Cadlaon
 Account Number: 18688247160
 
 Bank: GoTyme Bank
-Account Name: Shaina Malate Cadlaon
+Account Name: Shaina Cadlaon
 Account Number: 011534184942
+
+QR Ph (Credit Card / Bank Scan):
+Account Name: Shaina Cadlaon (scan QR code sent separately)
 
 📸 Please send a screenshot of your payment as proof of transaction.
 
@@ -7183,6 +7195,7 @@ All payments are accepted ONLY via:
 • GCash
 • Maya
 • Bank Transfer
+• QR Ph (for Credit Card / bank scan)
 
 NOTE: We do not accept cash, COD for DELIVERY. 
 
@@ -7211,8 +7224,11 @@ Account Name: Shaina Cadlaon
 Account Number: 18688247160
 
 Bank: GoTyme Bank
-Account Name: Shaina Malate Cadlaon
+Account Name: Shaina Cadlaon
 Account Number: 011534184942
+
+QR Ph (Credit Card / Bank Scan):
+Account Name: Shaina Cadlaon (scan QR code sent separately)
 
 📸 Please send a screenshot of your payment as proof of transaction.
 

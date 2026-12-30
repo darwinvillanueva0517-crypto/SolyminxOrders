@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.19',
+    date: 'Dec 30, 2026',
+    title: 'QR Ph, Auto Form Quick Amount & Streamlined Fees',
+    items: [
+      {
+        label: '💳 QR Ph (Credit Card / Bank Scan)',
+        text: 'Dinagdag ang QR Ph image sa Quick Copy Images (💳 QR Codes tab) at sa lahat ng 3 Order Form, plus updated na sa "Shaina Cadlaon" ang GoTyme account name.'
+      },
+      {
+        label: '📝 Mas Madaling Auto Order Form Builder',
+        text: 'Automatic nang ginagamit as base price kapag nag-type ng amount (hal. 1000), tinanggal ang Booking time/Ready toggles at Rush +15% (Rush +10% na lang).'
+      }
+    ]
+  },
+  {
     version: '1.4.18',
     date: 'Dec 30, 2026',
     title: 'Welcome Message Cleanup',
