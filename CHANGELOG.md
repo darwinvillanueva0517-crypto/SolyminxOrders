@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.21 (Happy Anniversary Reveal, True Raider Fi Silhouette & Real Exhaust Audio)
+*   **Release Date:** January 1, 2027
+*   **Key Changes:**
+    *   **Happy Anniversary Heart Reveal:** Added glowing rose-gold `"Happy Anniversary!"` bloom animation triggered immediately as the double-layered Sakura & Gold Heart firework bursts.
+    *   **Authentic Suzuki Raider R150 Fi Silhouette:** Rebuilt 2D Raider Fi with long exposed chrome twin-clamp forks, floating Predator LED headlamp with open air gap, deep U-dip underbone frame, upright radiator + exposed vertical DOHC engine, slim Ecstar Blue wing fairings, razor-thin pointed tail, flat seat + grab bar, skinny 17" Y-spoke wheels, and rainbow burnt-titanium Daeng open pipe.
+    *   **Real Recorded Exhaust MP3 Audio:** Bundled real Wikimedia Commons CC-BY-3.0 motorcycle rev clips (`public/sfx/rfi-rev.mp3` modest single-cylinder rev + `public/sfx/zx-rev.mp3` loud screaming Kawasaki inline-4 Lextek open pipe rev-limiter) synced to the comedy chase timeline.
+
 ### 🏷️ Solyminx App v1.4.20 (New Year 2027 Mobile Show, Mobile Polish & Compact Settings)
 *   **Release Date:** January 1, 2027
 *   **Key Changes:**

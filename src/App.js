@@ -13,6 +13,11 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.21 (Happy Anniversary Heart Reveal, True Raider Fi Silhouette & Real Exhaust Audio) - January 1, 2027
+ * - Adds glowing "Happy Anniversary!" bloom reveal right after the double-layered Sakura & Gold Heart firework explodes.
+ * - Redesigns the 2D Suzuki Raider R150 Fi silhouette with authentic long exposed twin-clamp forks, floating Predator LED headlamp, deep U-dip underbone frame, upright radiator, skinny 17" Y-spoke wheels, razor-thin tail, flat seat, and Daeng titanium open pipe.
+ * - Integrates real recorded motorcycle rev MP3 audio (public/sfx/rfi-rev.mp3 & public/sfx/zx-rev.mp3, CC-BY-3.0) synced to the RFi vs ZX-4RR comedy chase timeline with instant audio stop on Skip/mute.
+ *
  * 🚀 VERSION 1.4.20 (New Year Jan 1 Fireworks & Moto Show, Mobile UI Overhaul & Unified Order Form) - January 1, 2027
  * - Adds January 1-only Mobile Happy New Year celebration overlay with frosted Home backdrop, non-repetitive choreographed fireworks with comet trails/blooms/audio, realistic 2D Suzuki Raider R150 Fi (open pipe) & Green Kawasaki Ninja ZX-4RR (KRT inline-4) comedy chase show, auto-triggered on open and when tapping Home.
  * - Fixes iPhone Dynamic Island / safe-area clipping on Order Details & Receipt × close button (sticky 38×38px below status bar).
@@ -2098,7 +2103,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.20';
+const APP_VERSION = '1.4.21';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 

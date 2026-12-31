@@ -1,6 +1,21 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.21',
+    date: 'Jan 1, 2027',
+    title: 'Happy Anniversary Heart Reveal, True Raider Fi & Real Exhaust Audio',
+    items: [
+      {
+        label: '💖 Happy Anniversary! Heart Firework Reveal',
+        text: 'Pagkasabog ng double-layered Sakura & Gold Heart firework, lilitaw ang glowing "Happy Anniversary!" sa gitna!'
+      },
+      {
+        label: '🏍️ Authentic 2D Raider 150 Fi + Real Recorded Exhaust Sounds',
+        text: 'Mas mukhang totoong Raider R150 Fi (mahabang exposed forks, pointed Predator headlamp, U-dip underbone, skinny 17" mags, Daeng open pipe) at totoong recorded rev MP3 audio para sa RFi at screaming Kawasaki inline-4 ZX-4RR!'
+      }
+    ]
+  },
+  {
     version: '1.4.20',
     date: 'Jan 1, 2027',
     title: 'Happy New Year 2027 Show, Mobile Polish & Compact Settings',

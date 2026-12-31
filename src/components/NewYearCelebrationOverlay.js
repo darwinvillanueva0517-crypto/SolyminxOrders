@@ -42,14 +42,111 @@ function createWebAudioEngine() {
   const rfiCurve = makeDistortionCurve(24);
   const zxCurve = makeDistortionCurve(45);
 
+  // Preload REAL recorded motorcycle rev MP3s (CC-BY-3.0 Wikimedia Commons, trimmed cleanly)
+  const buffers = { rfi: null, zx: null };
+  let activeRfiNode = null;
+  let activeZxNode = null;
+
+  const loadSample = (key, path) => {
+    try {
+      fetch(path)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => (arr ? ctx.decodeAudioData(arr) : null))
+        .then((decoded) => {
+          if (decoded) buffers[key] = decoded;
+        })
+        .catch(() => {});
+    } catch {}
+  };
+  const pubUrl = process.env.PUBLIC_URL || '';
+  loadSample('rfi', `${pubUrl}/sfx/rfi-rev.mp3`);
+  loadSample('zx', `${pubUrl}/sfx/zx-rev.mp3`);
+
+  const stopNode = (nodeRef) => {
+    if (!nodeRef) return;
+    try {
+      nodeRef.source.stop();
+    } catch {}
+    try {
+      nodeRef.source.disconnect();
+      nodeRef.gain.disconnect();
+    } catch {}
+  };
+
   return {
     ctx,
     isRunning: () => ctx.state === 'running',
+    hasRealRfi: () => Boolean(buffers.rfi),
+    hasRealZx: () => Boolean(buffers.zx),
     resume: () => {
       if (ctx.state === 'suspended') {
         return ctx.resume().catch(() => {});
       }
       return Promise.resolve();
+    },
+    startRfiTrack: () => {
+      try {
+        if (ctx.state !== 'running' || !buffers.rfi) return false;
+        if (activeRfiNode) return true;
+        const source = ctx.createBufferSource();
+        source.buffer = buffers.rfi;
+        source.loop = true;
+        source.playbackRate.value = 1.12; // Crisp 150cc DOHC Raider Fi pitch
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.36, ctx.currentTime + 0.18); // Modest vs Big Bike!
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(0, 0.2);
+        activeRfiNode = { source, gain };
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    stopRfiTrack: () => {
+      if (activeRfiNode) {
+        stopNode(activeRfiNode);
+        activeRfiNode = null;
+      }
+    },
+    startZxTrack: () => {
+      try {
+        if (ctx.state !== 'running' || !buffers.zx) return false;
+        if (activeZxNode) return true;
+        const source = ctx.createBufferSource();
+        source.buffer = buffers.zx;
+        source.loop = true;
+        source.loopStart = 5.4;
+        source.loopEnd = Math.min(15.6, buffers.zx.duration || 15.6);
+        source.playbackRate.value = 1.15; // High-revving 15,500 RPM ZX-4RR inline-4 scream!
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.14); // MASSIVELY LOUD!
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(0, 5.4); // Jumps straight into the screaming rev-limiter buildup!
+        activeZxNode = { source, gain };
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    stopZxTrack: () => {
+      if (activeZxNode) {
+        stopNode(activeZxNode);
+        activeZxNode = null;
+      }
+    },
+    stopAllBikes: () => {
+      if (activeRfiNode) {
+        stopNode(activeRfiNode);
+        activeRfiNode = null;
+      }
+      if (activeZxNode) {
+        stopNode(activeZxNode);
+        activeZxNode = null;
+      }
     },
     playWhistle: () => {
       try {
@@ -324,9 +421,15 @@ function createWebAudioEngine() {
 }
 
 /**
- * Realistic 2D Suzuki Raider R150 Fi (Ecstar Metallic Blue Hyper-Underbone)
- * with authentic skinny 17" alloy wheels, vertical DOHC engine + radiator,
- * twin-spar underbone stance, upswept burnt-titanium Open Pipe (Daeng/Kou style), and rider.
+ * Authentic 2D Suzuki Raider R150 Fi (Hyper-Underbone King)
+ * Key unmistakable Raider Fi silhouette details:
+ * - Long exposed chrome telescopic front forks with twin triple clamps & low clip-on bars
+ * - Floating pointed Predator LED headlamp (clear open gap underneath above front fender!)
+ * - Deep U-shaped underbone step-through dip (NO scooter apron!)
+ * - Prominent vertical front liquid radiator + exposed silver/bronze DOHC 150cc engine
+ * - Sleek angular Ecstar Blue wing fairings sweeping back into a razor-thin upswept tail (patulis)
+ * - Slim flat racing seat + silver rear grab bar + super-skinny 17" Raider Y-spoke wheels
+ * - Burnt-titanium Daeng/Kou open pipe sweeping from front cylinder head under engine & up!
  */
 function drawRealisticRaiderFi(ctx, x, y, scale, wheelAngle, revIntensity, wheelieAngle = 0) {
   ctx.save();
@@ -334,362 +437,403 @@ function drawRealisticRaiderFi(ctx, x, y, scale, wheelAngle, revIntensity, wheel
   ctx.scale(scale, scale);
 
   if (wheelieAngle !== 0) {
-    ctx.translate(-34, 0);
+    ctx.translate(-36, 0);
     ctx.rotate(-wheelieAngle);
-    ctx.translate(34, 0);
+    ctx.translate(36, 0);
   }
 
-  const vibY = revIntensity > 0 ? Math.sin(performance.now() * 0.095) * 1.35 * revIntensity : 0;
+  const vibY = revIntensity > 0 ? Math.sin(performance.now() * 0.095) * 1.3 * revIntensity : 0;
 
   // Ground contact shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
   ctx.beginPath();
-  ctx.ellipse(2, 2.5, 56, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 2.5, 58, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Slim 17" cast alloy Raider Fi wheels (70/90 front, 80/90 rear)
-  const drawUnderboneWheel = (wx, wy, r, discR) => {
+  // Super-skinny 17" Raider Fi cast alloy wheels (60/80 & 70/90 slim profile!)
+  const drawRaiderWheel = (wx, wy, r, discR) => {
     ctx.save();
     ctx.translate(wx, wy);
     ctx.rotate(wheelAngle);
 
-    // Outer tire
+    // Slim street tire (noticeably thinner tire wall than a big bike!)
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fillStyle = '#18181b';
     ctx.fill();
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 2.6;
     ctx.strokeStyle = '#09090b';
     ctx.stroke();
 
-    // Inner tire wall highlight
+    // Inner open-spoke space (gives light, skinny hyper-underbone wheel look!)
     ctx.beginPath();
-    ctx.arc(0, 0, r - 2.6, 0, Math.PI * 2);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#27272a';
+    ctx.arc(0, 0, r - 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#38bdf8'; // Ecstar blue rim accent
     ctx.stroke();
 
-    // Metallic Ecstar blue/silver cast rim lip
-    ctx.beginPath();
-    ctx.arc(0, 0, r - 4.2, 0, Math.PI * 2);
-    ctx.lineWidth = 1.9;
-    ctx.strokeStyle = '#38bdf8';
-    ctx.stroke();
-
-    // 5-pair Raider Fi Y-spokes
+    // Signature thin 5-pair Raider Fi Y-spokes
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.35;
+    ctx.lineWidth = 1.25;
     for (let i = 0; i < 5; i++) {
       const base = (i * Math.PI * 2) / 5;
-      for (const offset of [-0.14, 0.14]) {
+      for (const offset of [-0.15, 0.15]) {
         ctx.beginPath();
-        ctx.moveTo(Math.cos(base) * 4, Math.sin(base) * 4);
-        ctx.lineTo(Math.cos(base + offset) * (r - 4.5), Math.sin(base + offset) * (r - 4.5));
+        ctx.moveTo(Math.cos(base) * 3.8, Math.sin(base) * 3.8);
+        ctx.lineTo(Math.cos(base + offset) * (r - 3.8), Math.sin(base + offset) * (r - 3.8));
         ctx.stroke();
       }
     }
 
-    // Petal brake rotor
+    // Large front / slim rear petal brake rotor
     ctx.beginPath();
     ctx.arc(0, 0, discR, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
     ctx.fill();
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.9;
     ctx.strokeStyle = '#64748b';
     ctx.stroke();
 
-    // Center hub + axle nut
+    // Axle hub
     ctx.beginPath();
-    ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
     ctx.fillStyle = '#334155';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1.4, 0, Math.PI * 2);
     ctx.fillStyle = '#f8fafc';
     ctx.fill();
     ctx.restore();
 
-    // Brake caliper (static, non-rotating)
+    // Gold Nissin-style brake caliper
     ctx.fillStyle = '#d97706';
     ctx.beginPath();
-    ctx.roundRect(wx - 4, wy - discR - 1, 6, 4.5, 1.5);
+    ctx.roundRect(wx - 4, wy - discR - 1, 5.5, 4, 1.5);
     ctx.fill();
   };
 
-  drawUnderboneWheel(-35, -19.5, 19.5, 7);
-  drawUnderboneWheel(37, -19.5, 19.5, 8.5);
+  drawRaiderWheel(-37, -20.5, 20.5, 7.2);
+  drawRaiderWheel(39, -20.5, 20.5, 9.2);
 
   ctx.save();
   ctx.translate(0, vibY);
 
-  // Rear alloy swingarm + red coil monoshock
-  ctx.fillStyle = '#475569';
+  // Slim long Raider box-section swingarm + bright red center monoshock
+  ctx.fillStyle = '#64748b';
   ctx.beginPath();
-  ctx.moveTo(-35, -21);
-  ctx.lineTo(-4, -24);
-  ctx.lineTo(-4, -18);
-  ctx.lineTo(-35, -17.5);
+  ctx.moveTo(-37, -22);
+  ctx.lineTo(-4, -24.5);
+  ctx.lineTo(-4, -19.5);
+  ctx.lineTo(-37, -18.8);
   ctx.closePath();
   ctx.fill();
-  // Red rear monoshock spring
+  // Red center monoshock spring clearly visible under the slim tail!
   ctx.strokeStyle = '#ef4444';
   ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.moveTo(-17, -23);
-  ctx.lineTo(-10, -37);
+  ctx.moveTo(-16, -24);
+  ctx.lineTo(-10, -40);
   ctx.stroke();
 
-  // Exposed Vertical DOHC 150cc Engine Block + Finned Head + Front Radiator
-  const engGrad = ctx.createLinearGradient(-8, -37, 14, -17);
-  engGrad.addColorStop(0, '#94a3b8');
-  engGrad.addColorStop(0.5, '#475569');
+  // Exposed Vertical 150cc DOHC Engine Block (standing upright in open belly!)
+  const engGrad = ctx.createLinearGradient(-7, -41, 13, -18);
+  engGrad.addColorStop(0, '#cbd5e1');
+  engGrad.addColorStop(0.45, '#64748b');
   engGrad.addColorStop(1, '#1e293b');
   ctx.fillStyle = engGrad;
   ctx.beginPath();
-  ctx.roundRect(-8, -35, 22, 19, 3.5);
+  ctx.roundRect(-7, -34, 20, 17, 3);
   ctx.fill();
-  // Metallic clutch cover ("SUZUKI" bronze-silver side case)
+  // Upright twin-cam DOHC cylinder & head leaning slightly forward
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(0, -33);
+  ctx.lineTo(6, -44);
+  ctx.lineTo(15, -42);
+  ctx.lineTo(11, -32);
+  ctx.closePath();
+  ctx.fill();
+  // Signature bronze-gold SUZUKI clutch side cover
   ctx.fillStyle = '#b45309';
   ctx.beginPath();
-  ctx.ellipse(0, -23, 7, 5.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(1, -23.5, 6.8, 5.2, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#fcd34d';
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-  // DOHC top cylinder head
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(-2, -39, 13, 6);
-  // Front liquid-cooled radiator
-  ctx.fillStyle = '#1e293b';
-  ctx.beginPath();
-  ctx.roundRect(14, -39, 5.5, 16, 1.5);
-  ctx.fill();
-  ctx.strokeStyle = '#64748b';
+  ctx.strokeStyle = '#fde68a';
   ctx.lineWidth = 0.8;
   ctx.stroke();
 
-  // Exposed tubular steel underbone backbone frame
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 3.6;
+  // Prominent Upright Liquid-Cooled Radiator (classic Raider Fi signature behind front tire!)
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.moveTo(-16, -39);
-  ctx.lineTo(14, -44);
-  ctx.lineTo(24, -52);
+  ctx.roundRect(16, -44, 6.5, 19, 1.5);
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // === TITANIUM OPEN PIPE EXHAUST (Daeng / Kou style!) ===
-  // Heat-tinted curved titanium header elbow from engine port sweeping under & up
-  const headerGrad = ctx.createLinearGradient(12, -31, -24, -18);
-  headerGrad.addColorStop(0, '#3b82f6'); // hot blue near engine port
-  headerGrad.addColorStop(0.28, '#a855f7'); // violet titanium heat tint
-  headerGrad.addColorStop(0.55, '#f59e0b'); // golden bronze
-  headerGrad.addColorStop(1, '#e2e8f0'); // brushed stainless mid-pipe
+  // Exposed Twin-Spar Underbone Frame Spine (visible U-dip!)
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-14, -41);
+  ctx.lineTo(10, -43);
+  ctx.lineTo(24, -55);
+  ctx.stroke();
+
+  // === AUTHENTIC DAENG / KOU TITANIUM OPEN PIPE EXHAUST ===
+  // Curved rainbow burnt-titanium header exiting FRONT of DOHC head, under belly & up!
+  const headerGrad = ctx.createLinearGradient(15, -39, -28, -16);
+  headerGrad.addColorStop(0, '#2563eb'); // blue burnt exhaust port
+  headerGrad.addColorStop(0.25, '#9333ea'); // purple titanium weld
+  headerGrad.addColorStop(0.55, '#f59e0b'); // gold bronze curve
+  headerGrad.addColorStop(1, '#e2e8f0'); // stainless mid-pipe
   ctx.strokeStyle = headerGrad;
-  ctx.lineWidth = 3.6;
+  ctx.lineWidth = 3.4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(11, -32);
-  ctx.quadraticCurveTo(15, -14, -10, -14);
-  ctx.quadraticCurveTo(-24, -16, -35, -24);
+  ctx.moveTo(14, -38);
+  ctx.quadraticCurveTo(21, -24, 10, -14.5);
+  ctx.lineTo(-15, -14.5);
+  ctx.quadraticCurveTo(-27, -16, -37, -25);
   ctx.stroke();
 
-  // Upswept Tapered Open Pipe Canister + Rainbow Burnt Tip
+  // Sleek Upswept Tapered Open Pipe Canister parallel to the sharp tail
   ctx.save();
-  ctx.translate(-42, -29);
-  ctx.rotate(0.52); // aggressive upward open-pipe angle
-  const canGrad = ctx.createLinearGradient(-17, 0, 14, 0);
-  canGrad.addColorStop(0, '#2563eb'); // blue titanium tip
-  canGrad.addColorStop(0.18, '#9333ea'); // purple weld ring
-  canGrad.addColorStop(0.32, '#f59e0b'); // bronze transition
-  canGrad.addColorStop(0.5, '#e2e8f0'); // brushed titanium body
+  ctx.translate(-45, -31);
+  ctx.rotate(0.5);
+  const canGrad = ctx.createLinearGradient(-18, 0, 14, 0);
+  canGrad.addColorStop(0, '#2563eb');
+  canGrad.addColorStop(0.18, '#9333ea');
+  canGrad.addColorStop(0.32, '#f59e0b');
+  canGrad.addColorStop(0.52, '#e2e8f0');
   canGrad.addColorStop(1, '#94a3b8');
   ctx.fillStyle = canGrad;
   ctx.beginPath();
-  ctx.moveTo(-17, -4.6);
-  ctx.lineTo(13, -3.2);
-  ctx.lineTo(13, 3.2);
-  ctx.lineTo(-17, 4.6);
+  ctx.moveTo(-18, -4.4);
+  ctx.lineTo(13, -3.0);
+  ctx.lineTo(13, 3.0);
+  ctx.lineTo(-18, 4.4);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1;
   ctx.stroke();
-  // Dark open pipe mouth
-  ctx.fillStyle = revIntensity > 0.25 ? '#fef08a' : '#09090b';
+  ctx.fillStyle = revIntensity > 0.2 ? '#fef08a' : '#09090b';
   ctx.beginPath();
-  ctx.ellipse(-17, 0, 1.8, 4.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(-18, 0, 1.8, 4.0, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Front telescopic forks + front fender
-  ctx.strokeStyle = '#e2e8f0';
+  // === EXPOSED LONG SPORT TELESCOPIC FORKS (THE #1 RAIDER 150 SIGNATURE!) ===
+  // Chrome upper stanchions going all the way up to the clip-on handlebar clamp!
+  ctx.strokeStyle = '#f1f5f9';
   ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.moveTo(37, -19.5);
-  ctx.lineTo(24, -56);
+  ctx.moveTo(39, -20.5);
+  ctx.lineTo(22, -62);
   ctx.stroke();
-  // Lower fork outer tube (matte black)
-  ctx.strokeStyle = '#1e293b';
+  // Matte black lower fork sliders
+  ctx.strokeStyle = '#18181b';
   ctx.lineWidth = 4.6;
   ctx.beginPath();
-  ctx.moveTo(36, -22);
-  ctx.lineTo(31, -35);
+  ctx.moveTo(38, -23);
+  ctx.lineTo(31.5, -39);
   ctx.stroke();
-  // Sharp front fender (Ecstar blue)
+  // Twin Aluminum Triple Clamps (upper & lower) + low clip-on bars
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(20, -61);
+  ctx.lineTo(26, -60);
+  ctx.moveTo(25, -49);
+  ctx.lineTo(31, -48);
+  ctx.stroke();
+
+  // Slim Sharp Front Fender (hugging skinny tire with clean OPEN AIR GAP above it!)
   ctx.fillStyle = '#0284c7';
   ctx.beginPath();
-  ctx.moveTo(26, -34);
-  ctx.quadraticCurveTo(39, -40, 47, -33);
-  ctx.lineTo(42, -31);
-  ctx.quadraticCurveTo(36, -34, 28, -31);
+  ctx.moveTo(27, -36);
+  ctx.quadraticCurveTo(40, -42, 50, -35);
+  ctx.lineTo(44, -33.5);
+  ctx.quadraticCurveTo(38, -36.5, 29, -33.5);
   ctx.closePath();
   ctx.fill();
 
-  // Hyper-Underbone Bodywork (Ecstar Metallic Blue + Silver + Fluorescent Yellow/Red accent)
-  const bodyGrad = ctx.createLinearGradient(-46, -50, 34, -36);
-  bodyGrad.addColorStop(0, '#0369a1');
-  bodyGrad.addColorStop(0.5, '#0284c7');
-  bodyGrad.addColorStop(1, '#38bdf8');
-  ctx.fillStyle = bodyGrad;
-  // Sharp upswept rear tail fairing
+  // === ICONIC FLOATING RAIDER Fi PREDATOR / INSECT HEADLAMP (NO SCOOTER APRON!) ===
+  const cowlGrad = ctx.createLinearGradient(22, -63, 41, -46);
+  cowlGrad.addColorStop(0, '#0284c7');
+  cowlGrad.addColorStop(1, '#38bdf8');
+  ctx.fillStyle = cowlGrad;
   ctx.beginPath();
-  ctx.moveTo(-48, -48); // signature razor-sharp Raider tail tip
-  ctx.lineTo(-14, -41);
-  ctx.lineTo(-4, -35);
-  ctx.lineTo(-22, -35);
+  ctx.moveTo(22, -60); // meter visor top
+  ctx.lineTo(36, -57); // sharp angular top brow
+  ctx.lineTo(42, -49); // signature pointed Raider Fi beak!
+  ctx.lineTo(31, -45); // tucked chin leaving OPEN AIR above front fender!
+  ctx.lineTo(24, -52);
   ctx.closePath();
   ctx.fill();
-  // Sharp side leg-shield & angular headlamp cowling
+  // Mini dark meter visor screen on top of headlamp
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.moveTo(8, -41);
-  ctx.lineTo(20, -56); // tall aggressive Raider headlamp top
-  ctx.lineTo(33, -53); // sharp angular beak
-  ctx.lineTo(37, -45);
-  ctx.lineTo(27, -34);
-  ctx.lineTo(13, -32);
+  ctx.moveTo(21, -60);
+  ctx.lineTo(31, -62);
+  ctx.lineTo(34, -57);
+  ctx.lineTo(24, -58);
   ctx.closePath();
   ctx.fill();
-  // Ecstar neon yellow & white graphics slash
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-40, -45);
-  ctx.lineTo(-16, -39);
-  ctx.stroke();
-  ctx.strokeStyle = '#f8fafc';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(15, -45);
-  ctx.lineTo(30, -48);
-  ctx.stroke();
-
-  // Slim stepped hyper-underbone seat
-  ctx.fillStyle = '#18181b';
-  ctx.beginPath();
-  ctx.moveTo(-40, -47);
-  ctx.quadraticCurveTo(-22, -49, -6, -42);
-  ctx.lineTo(6, -41);
-  ctx.lineTo(5, -37);
-  ctx.lineTo(-37, -43);
-  ctx.closePath();
-  ctx.fill();
-
-  // Angular LED Headlight & Crisp Beam
+  // Crisp Angular Raider Fi LED Headlight & Beam
   ctx.fillStyle = '#f0f9ff';
   ctx.beginPath();
-  ctx.moveTo(31, -52);
-  ctx.lineTo(37, -46);
-  ctx.lineTo(32, -42);
+  ctx.moveTo(35, -56);
+  ctx.lineTo(42, -49);
+  ctx.lineTo(35, -47);
   ctx.closePath();
   ctx.fill();
-  const beamGrad = ctx.createLinearGradient(35, -47, 125, -22);
+  const beamGrad = ctx.createLinearGradient(40, -51, 130, -24);
   beamGrad.addColorStop(0, 'rgba(224, 242, 254, 0.36)');
   beamGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
-  ctx.moveTo(35, -51);
-  ctx.lineTo(125, -28);
-  ctx.lineTo(125, -4);
-  ctx.lineTo(34, -42);
+  ctx.moveTo(40, -55);
+  ctx.lineTo(130, -30);
+  ctx.lineTo(130, -5);
+  ctx.lineTo(36, -47);
   ctx.closePath();
   ctx.fill();
 
-  // Sharp LED Taillight
+  // === SLIM SWEPT-BACK RAIDER Fi WING FAIRING + RAZOR-THIN POINTED TAIL ("PATULIS") ===
+  const wingGrad = ctx.createLinearGradient(-52, -52, 24, -34);
+  wingGrad.addColorStop(0, '#0369a1');
+  wingGrad.addColorStop(0.55, '#0284c7');
+  wingGrad.addColorStop(1, '#38bdf8');
+  ctx.fillStyle = wingGrad;
+  // Side radiator wing shroud (leaves U-dip cleanly visible!)
+  ctx.beginPath();
+  ctx.moveTo(10, -43);
+  ctx.lineTo(23, -47);
+  ctx.lineTo(26, -38);
+  ctx.lineTo(15, -31);
+  ctx.lineTo(5, -36);
+  ctx.closePath();
+  ctx.fill();
+  // Razor-thin upswept Raider tail side panel
+  ctx.beginPath();
+  ctx.moveTo(-53, -51); // ultra-sharp pointed tail tip!
+  ctx.lineTo(-14, -42);
+  ctx.lineTo(6, -40);
+  ctx.lineTo(2, -35);
+  ctx.lineTo(-18, -36);
+  ctx.closePath();
+  ctx.fill();
+  // Signature Suzuki Ecstar neon-yellow & white racing slash
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(-45, -48);
+  ctx.lineTo(-16, -40);
+  ctx.moveTo(12, -41);
+  ctx.lineTo(23, -43);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-38, -45);
+  ctx.lineTo(-12, -38.5);
+  ctx.stroke();
+
+  // Silver Rear Pillion Grab Rail + Slim Flat Racing Seat ("Flat Seat" Raider look!)
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-46, -50);
+  ctx.lineTo(-55, -53);
+  ctx.lineTo(-51, -49);
+  ctx.stroke();
+  ctx.fillStyle = '#18181b';
+  ctx.beginPath();
+  ctx.moveTo(-45, -50);
+  ctx.lineTo(-16, -44);
+  ctx.lineTo(7, -43); // flat slim underbone saddle
+  ctx.lineTo(6, -39.5);
+  ctx.lineTo(-42, -46.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sharp Red LED Taillight
   ctx.fillStyle = '#ef4444';
   ctx.shadowColor = '#ef4444';
   ctx.shadowBlur = 8;
   ctx.beginPath();
-  ctx.arc(-47, -47, 2.6, 0, Math.PI * 2);
+  ctx.arc(-53, -50, 2.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // === REALISTIC 2D RIDER (Streetwear Hoodie + Full-Face Helmet) ===
-  // Rider leg on rearset footpeg
+  // === REALISTIC 2D RIDER (Streetwear Hoodie + Full-Face Helmet on Clip-On Bars) ===
   ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 7.2;
+  ctx.lineWidth = 6.8;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(-14, -46);
-  ctx.lineTo(3, -38);
-  ctx.lineTo(-5, -21);
+  ctx.moveTo(-15, -47);
+  ctx.lineTo(3, -39);
+  ctx.lineTo(-7, -21);
   ctx.stroke();
-  // White/red sneaker
+  // Sneaker on alloy rearset
   ctx.fillStyle = '#f8fafc';
   ctx.beginPath();
-  ctx.roundRect(-9, -22.5, 11, 4.8, 2);
+  ctx.roundRect(-11, -22.5, 11, 4.6, 2);
   ctx.fill();
   ctx.fillStyle = '#ef4444';
-  ctx.fillRect(-7, -20.5, 6, 1.8);
+  ctx.fillRect(-9, -20.5, 6, 1.6);
 
-  // Rider torso (matte dark riding hoodie with light reflection)
-  const jacketGrad = ctx.createLinearGradient(-20, -72, 10, -45);
+  // Rider torso leaning sporty over the U-dip
+  const jacketGrad = ctx.createLinearGradient(-21, -74, 9, -46);
   jacketGrad.addColorStop(0, '#334155');
   jacketGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = jacketGrad;
   ctx.beginPath();
-  ctx.moveTo(-21, -46);
-  ctx.lineTo(-10, -73);
-  ctx.lineTo(7, -70);
-  ctx.lineTo(-1, -45);
+  ctx.moveTo(-22, -47);
+  ctx.lineTo(-10, -75);
+  ctx.lineTo(7, -71);
+  ctx.lineTo(-2, -46);
   ctx.closePath();
   ctx.fill();
-  // Hoodie collar & accent stripe
   ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
-  ctx.moveTo(-10, -68);
-  ctx.lineTo(3, -65);
+  ctx.moveTo(-10, -69);
+  ctx.lineTo(3, -66);
   ctx.stroke();
 
-  // Arm & gloved hand twisting clip-on throttle!
-  const twist = revIntensity > 0 ? Math.sin(performance.now() * 0.11) * 1.8 : 0;
+  // Arm & gloved hand gripping low Raider clip-on throttle!
+  const twist = revIntensity > 0 ? Math.sin(performance.now() * 0.11) * 1.7 : 0;
   ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 5.6;
+  ctx.lineWidth = 5.4;
   ctx.beginPath();
-  ctx.moveTo(-2, -66);
-  ctx.lineTo(12, -59);
-  ctx.lineTo(24, -56 + twist);
+  ctx.moveTo(-2, -67);
+  ctx.lineTo(12, -61);
+  ctx.lineTo(23, -59 + twist);
   ctx.stroke();
   ctx.fillStyle = '#09090b';
   ctx.beginPath();
-  ctx.arc(24, -56 + twist, 3.2, 0, Math.PI * 2);
+  ctx.arc(23, -59 + twist, 3.1, 0, Math.PI * 2);
   ctx.fill();
 
-  // Full-face sport helmet (Glossy Black + Blue Graphic + Iridium Visor)
+  // Full-face sport helmet (Matte Black + Ecstar Blue Graphic + Iridium Visor)
   ctx.save();
-  ctx.translate(2, -81);
-  ctx.rotate(0.15);
+  ctx.translate(2, -82);
+  ctx.rotate(0.16);
   ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.arc(0, 0, 11.4, 0, Math.PI * 2);
+  ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.arc(0, 0, 9.8, -Math.PI * 0.88, -Math.PI * 0.12);
+  ctx.arc(0, 0, 9.6, -Math.PI * 0.88, -Math.PI * 0.12);
   ctx.stroke();
-  // Iridium blue/purple mirror visor
   const visorGrad = ctx.createLinearGradient(4, -6, 12, 4);
   visorGrad.addColorStop(0, '#38bdf8');
   visorGrad.addColorStop(1, '#818cf8');
@@ -705,10 +849,10 @@ function drawRealisticRaiderFi(ctx, x, y, scale, wheelAngle, revIntensity, wheel
   ctx.restore();
   ctx.restore();
 
-  // World coordinates of the open pipe outlet mouth
+  // World coordinates of the Daeng/Kou open pipe outlet mouth
   return {
-    pipeX: x - 56 * scale,
-    pipeY: y - 37 * scale + vibY * scale
+    pipeX: x - 60 * scale,
+    pipeY: y - 39 * scale + vibY * scale
   };
 }
 
@@ -1133,10 +1277,12 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
   });
   const [runId, setRunId] = useState(0);
   const [fadingOut, setFadingOut] = useState(false);
+  const [showAnniversary, setShowAnniversary] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const canvasRef = useRef(null);
   const audioRef = useRef(null);
+  const annivTimerRef = useRef(null);
   const soundEnabledRef = useRef(true);
   const lastTriggerRef = useRef(replayTrigger);
 
@@ -1178,6 +1324,7 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
     audioRef.current = active;
     if (active?.isRunning()) setAudioUnlocked(true);
     setFadingOut(false);
+    setShowAnniversary(false);
     setVisible(true);
     setRunId((n) => n + 1);
   }, [replayTrigger]);
@@ -1188,10 +1335,14 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
     active?.resume().then(() => {
       if (active?.isRunning()) setAudioUnlocked(true);
     });
-    setSoundEnabled((prev) => !prev);
+    setSoundEnabled((prev) => {
+      if (prev) active?.stopAllBikes();
+      return !prev;
+    });
   };
 
   const dismiss = () => {
+    audioRef.current?.stopAllBikes();
     setFadingOut(true);
     setTimeout(() => setVisible(false), 420);
   };
@@ -1271,8 +1422,8 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
       }
 
       if (r.style === 'heart') {
-        // Unique Sakura Heart burst!
-        const pts = 56;
+        // Extra-lush Double-Layered Sakura & Gold Heart burst!
+        const pts = 72;
         for (let i = 0; i < pts; i++) {
           const t = (i / pts) * Math.PI * 2;
           const hx = 16 * Math.pow(Math.sin(t), 3);
@@ -1280,19 +1431,40 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
           sparks.push({
             x: r.x,
             y: r.y,
-            vx: hx * 0.23,
-            vy: hy * 0.23,
-            drag: 0.96,
-            gravity: 0.032,
+            vx: hx * 0.28,
+            vy: hy * 0.28,
+            drag: 0.962,
+            gravity: 0.028,
             alpha: 1,
-            decay: 0.011 + Math.random() * 0.005,
+            decay: 0.009 + Math.random() * 0.004,
             color: r.palette[i % r.palette.length],
-            size: 2.3,
+            size: 2.6,
             twinkle: true,
             prevX: r.x,
             prevY: r.y
           });
+          if (i % 2 === 0) {
+            sparks.push({
+              x: r.x,
+              y: r.y,
+              vx: hx * 0.16,
+              vy: hy * 0.16,
+              drag: 0.96,
+              gravity: 0.025,
+              alpha: 1,
+              decay: 0.01 + Math.random() * 0.004,
+              color: '#fde047',
+              size: 2.0,
+              twinkle: true,
+              prevX: r.x,
+              prevY: r.y
+            });
+          }
         }
+        // Reveal glowing "Happy Anniversary!" right after the Heart firework explodes!
+        setShowAnniversary(true);
+        if (annivTimerRef.current) clearTimeout(annivTimerRef.current);
+        annivTimerRef.current = setTimeout(() => setShowAnniversary(false), 3800);
         return;
       }
 
@@ -1417,8 +1589,8 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
       { t: 4.95, sx: 0.34, tx: 0.32, ty: 0.20, style: 'doubleRing', pal: 'cyan' },
       { t: 5.35, sx: 0.68, tx: 0.70, ty: 0.25, style: 'doubleRing', pal: 'violet' },
 
-      // Wave 5 (6.35s): Sakura Heart Centerpiece!
-      { t: 6.35, sx: 0.50, tx: 0.50, ty: 0.21, style: 'heart', pal: 'sakura' },
+      // Wave 5 (6.2s): Sakura & Gold Heart Centerpiece -> reveals "Happy Anniversary!"
+      { t: 6.20, sx: 0.50, tx: 0.50, ty: 0.36, style: 'heart', pal: 'sakura' },
 
       // Wave 6 (7.55s): Grand Golden Weeping Willow (slow cascading gold curtain!)
       { t: 7.55, sx: 0.38, tx: 0.36, ty: 0.16, style: 'willow', pal: 'gold' },
@@ -1795,6 +1967,19 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
         }
       }
 
+      // Sync REAL recorded motorcycle MP3 tracks to the exact comedy timeline!
+      const eng = audioRef.current;
+      const rfiAudioActive = Boolean(soundEnabledRef.current && eng && elapsedSec >= 11.4 && elapsedSec < 25.0);
+      const zxAudioActive = Boolean(soundEnabledRef.current && eng && elapsedSec >= 25.0 && elapsedSec < 30.8);
+
+      if (eng) {
+        if (rfiAudioActive) eng.startRfiTrack();
+        else eng.stopRfiTrack();
+
+        if (zxAudioActive) eng.startZxTrack();
+        else eng.stopZxTrack();
+      }
+
       // Draw Raider Fi + modest open-pipe pops + panic bubble when scared!
       if (rfiVisible) {
         const { pipeX, pipeY } = drawRealisticRaiderFi(ctx, rfiX, roadY - 14, bikeScale * 0.95, rfiWheel, rfiRev, rfiWheelie);
@@ -1810,7 +1995,7 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
 
           if (now - lastRfiBurst > 880) {
             lastRfiBurst = now;
-            if (soundEnabledRef.current && audioRef.current) audioRef.current.playRev(false);
+            if (soundEnabledRef.current && eng && !eng.hasRealRfi()) eng.playRev(false);
             const words = ['braap!', 'pap-pap!', 'pop!'];
             emitBackfirePop(pipeX, pipeY, words[Math.floor(Math.random() * words.length)], '#fdba74', false);
           }
@@ -1872,7 +2057,7 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
 
           if (now - lastZxBurst > 460) {
             lastZxBurst = now;
-            if (soundEnabledRef.current && audioRef.current) audioRef.current.playRev(true);
+            if (soundEnabledRef.current && eng && !eng.hasRealZx()) eng.playRev(true);
             const words = ['WAAAAAAAP!!', 'BOOOOM!!', 'RATATATAT!!'];
             emitBackfirePop(pipeX, pipeY, words[Math.floor(Math.random() * words.length)], '#84e11f', true);
           }
@@ -1950,7 +2135,12 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
+      if (annivTimerRef.current) {
+        clearTimeout(annivTimerRef.current);
+        annivTimerRef.current = null;
+      }
       if (audioRef.current) {
+        audioRef.current.stopAllBikes();
         audioRef.current.close();
         audioRef.current = null;
       }
@@ -1989,6 +2179,13 @@ export default function NewYearCelebrationOverlay({ replayTrigger = 0 }) {
         <h1 className="ny-title">Happy New Year!</h1>
         <p className="ny-sub">Solyminx Flowers • Wishing you blooming orders all year! 🎆🏍️🔥</p>
       </div>
+
+      {showAnniversary && (
+        <div className="ny-anniversary-reveal" aria-live="polite">
+          <div className="ny-anniv-hearts">✨ 💖 ✨</div>
+          <div className="ny-anniv-text">Happy Anniversary!</div>
+        </div>
+      )}
     </div>
   );
 }
