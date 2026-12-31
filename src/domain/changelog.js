@@ -1,6 +1,25 @@
 // Ordered newest-first so cumulative "What's New Since..." views display the latest changes at the top.
 export const RELEASE_NOTES = [
   {
+    version: '1.4.20',
+    date: 'Jan 1, 2027',
+    title: 'Happy New Year 2027 Show, Mobile Polish & Compact Settings',
+    items: [
+      {
+        label: '🎆 Happy New Year Jan 1 Mobile Show (RFi vs ZX-4RR)',
+        text: 'Exclusive ngayong January 1 lang: choreographed fireworks na may realistic sound + 2D Suzuki Raider R150 Fi (open pipe) at Green Kawasaki Ninja ZX-4RR comedy chase sa baba habang visible ang Home screen! Tap Home para i-replay.'
+      },
+      {
+        label: '📱 iPhone & Mobile Layout Overhaul',
+        text: 'Naayos ang Order Details × button sa ilalim ng Dynamic Island, malinis na 3×2 Calendar filters at 1-line month nav, balanced Today’s Timeline buttons, at super-compact Quick Copy Images thumbnails.'
+      },
+      {
+        label: '⚙️ Compact Settings, Sales Target & Unified Order Form',
+        text: 'Naka-dropdown na lahat ng mahahabang Settings sections, nilipat ang Monthly Target sa Sales (may progress bar!), open na ang Feb 15 sa Calendar, at 100% iisang template na lahat ng 3 Order Form.'
+      }
+    ]
+  },
+  {
     version: '1.4.19',
     date: 'Dec 30, 2026',
     title: 'QR Ph, Auto Form Quick Amount & Streamlined Fees',

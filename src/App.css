@@ -9834,6 +9834,500 @@ body.dark-theme .top-customer-tiktok {
 }
 
 /* Inline Copy Button */
+/* New Year (Jan 1 Only, Mobile) Fireworks + Raider Fi & ZX-4RR Celebration Overlay */
+.ny-celebration-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10090;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 10, 32, 0.58) 0%,
+    rgba(18, 12, 38, 0.34) 50%,
+    rgba(12, 10, 26, 0.48) 100%
+  );
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  transition: opacity 0.45s ease;
+  opacity: 1;
+}
+
+.ny-celebration-overlay.ny-fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ny-celebration-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ny-celebration-top {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: 12px;
+  z-index: 10092;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ny-ctrl-btn {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ny-skip-btn {
+  background: rgba(219, 39, 119, 0.85);
+  border-color: rgba(249, 168, 212, 0.55);
+}
+
+.ny-celebration-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 360px);
+  text-align: center;
+  z-index: 10091;
+  pointer-events: none;
+  animation: nyBannerPop 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes nyBannerPop {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.ny-year-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 215, 0, 0.16);
+  border: 1px solid rgba(255, 215, 0, 0.45);
+  color: #fde047;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  margin-bottom: 6px;
+}
+
+.ny-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff7ed 0%, #fde047 45%, #f9a8d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(244, 114, 182, 0.45));
+}
+
+.ny-sub {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.88);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+/* Clean, Modern Calendar Layout (PC + iPhone Optimized, Zero Overflow) */
+.schedule-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.schedule-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 1px;
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .schedule-header-top {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  .month-nav {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 4px 6px !important;
+    border-radius: 16px !important;
+    background: var(--card-bg, #ffffff) !important;
+    border: 1px solid rgba(244, 114, 182, 0.22) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04) !important;
+    gap: 8px !important;
+  }
+
+  .month-nav h3 {
+    flex: 1 1 auto !important;
+    text-align: center !important;
+    margin: 0 !important;
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+  }
+
+  .month-nav .nav-arrow {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 12px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .calendar-title-group {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .calendar-title-group .calendar-main-title {
+    display: none !important;
+  }
+
+  .calendar-title-group .today-shortcut-btn,
+  .calendar-title-group .cal-shopping-toggle-btn {
+    width: 100% !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 8px 10px !important;
+    font-size: 0.78rem !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .calendar-grid {
+    padding: 12px 8px !important;
+    gap: 5px !important;
+    border-radius: 18px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .calendar-day-label {
+    font-size: 0.65rem !important;
+    padding: 2px 0 6px !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .filter-chips {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .filter-chips .filter-chip {
+    width: 100% !important;
+    padding: 7px 6px !important;
+    font-size: 0.72rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .calendar-day,
+  .calendar-cell {
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 4px 2px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .calendar-day.today,
+  .calendar-cell.today {
+    border-width: 1.5px !important;
+  }
+
+  .today-label,
+  .today-badge {
+    font-size: 0.48rem !important;
+    line-height: 1 !important;
+    margin-top: 1px !important;
+  }
+
+  .cal-shopping-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .cal-shopping-bar-actions {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .cal-shopping-go-btn {
+    flex: 1 1 auto !important;
+  }
+}
+
+/* iOS Safe Area Fix for Order Details / Receipt Modal (Keeps × below Dynamic Island / Status Bar) */
+@media (max-width: 768px) {
+  .receipt-modal-overlay,
+  .confirm-modal-overlay,
+  .modal-overlay {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .receipt-modal-overlay {
+    align-items: center !important;
+  }
+
+  .receipt-content {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 28px) !important;
+    border-radius: 20px !important;
+  }
+
+  .receipt-close {
+    position: sticky !important;
+    top: 10px !important;
+    right: 10px !important;
+    float: right !important;
+    margin: 10px 10px -46px 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    z-index: 60 !important;
+    touch-action: manipulation !important;
+    background: rgba(17, 24, 39, 0.92) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  }
+}
+
+/* Compact Quick Copy Messages & Images Overrides (Tiny Thumbnails + Clean Contrast) */
+.quick-images-header {
+  padding: 10px 14px !important;
+}
+
+.quick-images-toggle {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 0.74rem !important;
+  font-weight: 800;
+  color: #9d174d !important;
+  white-space: nowrap;
+}
+
+.quick-images-body {
+  padding: 10px 12px 12px !important;
+}
+
+.quick-images-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+
+.quick-img-tab {
+  padding: 7px 6px !important;
+  font-size: 0.72rem !important;
+  white-space: nowrap;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-images-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.quick-image-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px !important;
+  border-radius: 14px !important;
+}
+
+.quick-image-thumb-wrap {
+  width: 54px !important;
+  height: 54px !important;
+  min-width: 54px !important;
+  max-width: 54px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 10px !important;
+  padding: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+.quick-image-thumb {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+}
+
+.quick-image-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.quick-image-label {
+  text-align: left !important;
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  margin: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-image-actions {
+  display: flex !important;
+  gap: 6px !important;
+  width: 100%;
+}
+
+.quick-image-actions .copy-mini-btn {
+  flex: 1 1 0 !important;
+  min-height: 30px !important;
+  padding: 4px 8px !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  border-radius: 9px !important;
+  color: #9d174d !important;
+  background: #fdf2f8 !important;
+  border: 1px solid #fbcfe8 !important;
+}
+
+.quick-image-actions .copy-mini-btn.secondary {
+  color: #831843 !important;
+  background: #fce7f3 !important;
+  border-color: #f9a8d4 !important;
+}
+
+.quick-image-actions .copy-mini-btn.danger {
+  flex: 0 0 auto !important;
+  padding: 4px 8px !important;
+  color: #b91c1c !important;
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+body.dark .quick-images-toggle,
+body.dark-theme .quick-images-toggle {
+  background: rgba(244, 114, 182, 0.16);
+  color: #fbcfe8 !important;
+}
+
+body.dark .quick-image-actions .copy-mini-btn,
+body.dark-theme .quick-image-actions .copy-mini-btn {
+  background: #334155 !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+/* Today's Timeline Action Buttons (Desktop + Balanced Mobile Grid) */
+.timeline-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.timeline-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .timeline-title-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .timeline-title-row h3 {
+    margin: 0;
+  }
+
+  .timeline-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .timeline-quick-actions .card-messages-trigger-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 9px 10px;
+    min-height: 40px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .timeline-quick-actions .card-messages-trigger-btn:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Auto Order Form Builder Modal */
 .ofb-modal {
   max-width: 560px !important;

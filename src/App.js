@@ -13,6 +13,12 @@
  * 3. ALWAYS update the visible version footer, header, and about modal versions in Settings.
  * 4. ALWAYS list out "What's in this update" details in the App Info modal under settings.
  * ----------------------------------------------------------------------------
+ * 🚀 VERSION 1.4.20 (New Year Jan 1 Fireworks & Moto Show, Mobile UI Overhaul & Unified Order Form) - January 1, 2027
+ * - Adds January 1-only Mobile Happy New Year celebration overlay with frosted Home backdrop, non-repetitive choreographed fireworks with comet trails/blooms/audio, realistic 2D Suzuki Raider R150 Fi (open pipe) & Green Kawasaki Ninja ZX-4RR (KRT inline-4) comedy chase show, auto-triggered on open and when tapping Home.
+ * - Fixes iPhone Dynamic Island / safe-area clipping on Order Details & Receipt × close button (sticky 38×38px below status bar).
+ * - Polishes Mobile Calendar (1-line centered month nav, 50/50 TODAY & Shopping List, 3×2 unclipped filter grid, uniform 54px cells), Today's Timeline 2+1 mobile action grid, and super-compact 54×54px Quick Copy Images rows.
+ * - Collapses Settings sections (Card Message Font, Market List Bundle Rules, Business Info, Printing & Receipt, Insights) into compact dropdowns, moves Monthly Target to Sales & Analytics with live progress bar, unlocks Feb 15 on Calendar, removes stray floating 🗂️ icon, and unifies all 3 Order Forms via src/domain/orderFormTemplate.js (rev 2027-01-01-v15).
+ *
  * 🚀 VERSION 1.4.19 (QR Ph, Auto Form Quick Amount & Streamlined Options) - December 30, 2026
  * - Adds QR Ph (Credit Card / Bank Scan) image to Quick Copy Images (💳 QR Codes tab) and adds QR Ph to all 3 Order Forms (rev 2026-12-30-v14).
  * - Updates GoTyme Bank account name to "Shaina Cadlaon" across all 3 Order Forms.
@@ -343,6 +349,8 @@ import { bouquetImages, bouquetPrices } from './domain/catalog';
 import InventorySection from './components/InventorySection';
 import OrderSummarizeModal from './components/OrderSummarizeModal';
 import OrderFormBuilderModal from './components/OrderFormBuilderModal';
+import NewYearCelebrationOverlay, { unlockNewYearAudio } from './components/NewYearCelebrationOverlay';
+import { buildOrderFormTemplate } from './domain/orderFormTemplate';
 import { readLocalRecords, saveOrderWithUploads } from './domain/persistence';
 import { getMonthlyOrderVolume, getTopReturningCustomers } from './domain/analytics';
 import { getReleaseNotesSince, getUpdateHeading } from './domain/changelog';
@@ -2090,7 +2098,7 @@ function CardMessagesModal({ isOpen, onClose, dateLabel, storageKey, orders, all
   );
 }
 
-const APP_VERSION = '1.4.19';
+const APP_VERSION = '1.4.20';
 
 const AUTH_REDIRECT_PENDING_KEY = 'solyminx_auth_redirect_pending';
 
@@ -2217,6 +2225,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('home');
+  const [newYearTrigger, setNewYearTrigger] = useState(0);
   const [isOrderSaving, setIsOrderSaving] = useState(false);
   const [orders, setOrders] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -2951,7 +2960,6 @@ function App() {
   };
 
   const effectiveUnavailableDates = useMemo(() => ({
-    '2027-02-15': 'Shop Closed (Feb 15)',
     ...(savings?.unavailableDates || {})
   }), [savings?.unavailableDates]);
 
@@ -3151,7 +3159,7 @@ function App() {
             <p className="user-email">{user.email}</p>
           </div>
         </div>
-        <button className={getButtonClass('home')} onClick={() => setActiveTab('home')}>
+        <button className={getButtonClass('home')} onClick={() => { unlockNewYearAudio(); setActiveTab('home'); setNewYearTrigger((n) => n + 1); }}>
           <span>🏠</span> Home
         </button>
         <button className={getButtonClass('dashboard')} onClick={() => setActiveTab('dashboard')}>
@@ -3467,6 +3475,7 @@ function App() {
           }}
         />
       )}
+      <NewYearCelebrationOverlay replayTrigger={newYearTrigger} />
     </div>
   );
 }
@@ -3688,7 +3697,6 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
           <span className="stat-label">ALL UPCOMING</span>
           <span className="stat-value amber" style={{ fontSize: '2.5rem' }}>{pendingOrders.length}</span>
           <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>{pendingOrders.length === 1 ? 'order' : 'orders'} still pending</p>
-          <div style={{ position: 'absolute', bottom: '10px', right: '12px', fontSize: '1.4rem', opacity: 0.12 }}>🗂️</div>
         </div>
 
         {/* Bouquets Sold */}
@@ -3714,9 +3722,9 @@ function Home({ orders, updateOrder, completeOrder, deleteOrder, setActiveTab, t
       {/* TIMELINE SECTION */}
       <div className="timeline-section card mt-20">
         <div className="timeline-header-container">
-          <div className="timeline-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="timeline-title-row">
             <h3>📅 Today's Timeline</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="timeline-quick-actions">
               <button
                 type="button"
                 className="card-messages-trigger-btn"
@@ -4289,32 +4297,34 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
                   >
                     <img src={item.src} alt={item.label} className="quick-image-thumb" />
                   </div>
-                  <div className="quick-image-label">{item.label}</div>
-                  <div className="quick-image-actions">
-                    <button
-                      type="button"
-                      className="copy-mini-btn"
-                      onClick={() => handleCopyImage(item)}
-                    >
-                      {copiedId === item.id ? '✅ Copied' : '📋 Copy'}
-                    </button>
-                    <button
-                      type="button"
-                      className="copy-mini-btn"
-                      onClick={() => handleSaveImage(item)}
-                    >
-                      💾 Save
-                    </button>
-                    {!item.isDefault && (
+                  <div className="quick-image-meta">
+                    <div className="quick-image-label">{item.label}</div>
+                    <div className="quick-image-actions">
                       <button
                         type="button"
-                        className="copy-mini-btn danger"
-                        onClick={() => handleDelete(item.id)}
-                        title="Delete image"
+                        className="copy-mini-btn"
+                        onClick={() => handleCopyImage(item)}
                       >
-                        🗑️
+                        {copiedId === item.id ? '✅ Copied' : '📋 Copy'}
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className="copy-mini-btn secondary"
+                        onClick={() => handleSaveImage(item)}
+                      >
+                        💾 Save
+                      </button>
+                      {!item.isDefault && (
+                        <button
+                          type="button"
+                          className="copy-mini-btn danger"
+                          onClick={() => handleDelete(item.id)}
+                          title="Delete image"
+                        >
+                          🗑️
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))
@@ -4354,74 +4364,12 @@ function QuickImages({ triggerToast, setFullscreenImage }) {
 function QuickMessages({ triggerToast }) {
   const STORAGE_KEY = 'solyminx_quick_messages';
   const TEMPLATE_REV_KEY = 'solyminx_quick_messages_rev';
-  const CURRENT_TEMPLATE_REV = '2026-12-30-v14';
+  const CURRENT_TEMPLATE_REV = '2027-01-01-v15';
   const defaultMessages = [
     {
       id: 1,
       label: 'Order Form',
-      text: `🌷 FLOWER ORDER FORM 🌷
-
-Thank you for choosing Solyminx Flowers! Please fill out the details below:
-
-Customer Name (Receiver):
-Contact Number (Receiver):
-Contact Number (customer):
-Date of Delivery / Pick-up:
-Preferred Time:
-Message for Card:
-
-🛵 NOTE: No need to send your delivery address — you will book your own courier (e.g., Lalamove) at your set preferred date and time.
-
-💰 MODE OF PAYMENT
-All payments are accepted ONLY via:
-• GCash
-• Maya
-• Bank Transfer
-• QR Ph (for Credit Card / bank scan)
-
-NOTE: We do not accept cash, COD for DELIVERY.
-
-A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
-
-📌 ORDER & RESERVATION POLICY
-• A 50% downpayment is required to secure your order.
-• Reservation/booking is only confirmed upon receipt of the required downpayment.
-• Prices and availability may change for unpaid reservations.
-• No downpayment = No reservation.
-• Downpayments are non-refundable once flowers and materials have been purchased or prepared.
-• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
-• All payments must be made exclusively through GCash, Maya, Bank Transfer, or QR Ph.
-
-💳 PAYMENT DETAILS
-GCash:
-GCash Number: 09953811294
-Account Name: Shaina C.
-
-Maya:
-Maya Number: 09953811294
-Account Name: Shaina Cadlaon
-
-Bank Transfer:
-Bank: MariBank
-Account Name: Shaina Cadlaon
-Account Number: 18688247160
-
-Bank: GoTyme Bank
-Account Name: Shaina Cadlaon
-Account Number: 011534184942
-
-QR Ph (Credit Card / Bank Scan):
-Account Name: Shaina Cadlaon (scan QR code sent separately)
-
-📸 Please send a screenshot of your payment as proof of transaction.
-
-Total Amount: ₱
-50% Downpayment: ₱
-Remaining Balance: ₱
-
-By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.
-
-🌷 Thank you for trusting Solyminx Flowers! We look forward to creating something beautiful for you! 💐🤍`
+      text: buildOrderFormTemplate()
     },
     {
       id: 2,
@@ -7178,67 +7126,7 @@ function OrderForm({ onAdd, onUpdate, orders, setActiveTab, activeTab, editingOr
               <button
                 type="button"
                 onClick={() => {
-                  const blankForm = `🌷 FLOWER ORDER FORM 🌷
-
-Thank you for choosing Solyminx Flowers! Please fill out the details below:
-Customer Name (Receiver):
-Contact Number (Receiver):
-Contact Number (customer):
-Date of Delivery / Pick-up:
-Preferred Time:
-Message for Card:
-
-🛵 NOTE: No need to send your delivery address — you will book your own courier (e.g., Lalamove) at your set preferred date and time.
-
-💰 MODE OF PAYMENT
-All payments are accepted ONLY via:
-• GCash
-• Maya
-• Bank Transfer
-• QR Ph (for Credit Card / bank scan)
-
-NOTE: We do not accept cash, COD for DELIVERY. 
-
-A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.
-
-📌 ORDER & RESERVATION POLICY
-• A 50% downpayment is required to secure your order.
-• Reservation/booking is only confirmed upon receipt of the required downpayment.
-• Prices and availability may change for unpaid reservations.
-• No downpayment = No reservation.
-• Downpayments are non-refundable once flowers and materials have been purchased or prepared.
-• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.
-
-💳 PAYMENT DETAILS
-GCash:
-GCash Number: 09953811294
-Account Name: Shaina C.
-
-Maya:
-Maya Number: 09953811294
-Account Name: Shaina Cadlaon
-
-Bank Transfer:
-Bank: MariBank
-Account Name: Shaina Cadlaon
-Account Number: 18688247160
-
-Bank: GoTyme Bank
-Account Name: Shaina Cadlaon
-Account Number: 011534184942
-
-QR Ph (Credit Card / Bank Scan):
-Account Name: Shaina Cadlaon (scan QR code sent separately)
-
-📸 Please send a screenshot of your payment as proof of transaction.
-
-Total Amount: ₱
-50% Downpayment: ₱
-Remaining Balance: ₱
-
-By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.
-
-🌷 Thank you for trusting Solyminx Flowers. We look forward to creating something beautiful for you!`;
+                  const blankForm = buildOrderFormTemplate();
                   navigator.clipboard.writeText(blankForm);
                   if (triggerToast) triggerToast('Blank Form Copied! 📋✨');
                 }}
@@ -8082,6 +7970,20 @@ function HistorySection({ orders, allOrders, deleteOrder, revertOrder, triggerCo
 }
 function SalesTracker({ orders, expenses, savings, setSavings, addExpense, deleteExpense, triggerConfirm }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState(savings?.target || 5000);
+
+  useEffect(() => {
+    setGoalInput(savings?.target || 5000);
+  }, [savings?.target]);
+
+  const saveGoal = () => {
+    const val = parseInt(goalInput, 10);
+    if (!Number.isNaN(val) && val > 0) {
+      setSavings({ ...(savings || {}), target: val });
+      setEditingGoal(false);
+    }
+  };
 
   // --- ANALYTICS DATA ---
   // 'orders' here is ALL orders passed from App.js (active + completed). Filter for completed ones.
@@ -8143,6 +8045,69 @@ function SalesTracker({ orders, expenses, savings, setSavings, addExpense, delet
   return (
     <div className="fade-in">
       <h2>Sales & Analytics</h2>
+
+      <div className="card" style={{ marginBottom: '16px', padding: '14px 16px' }}>
+        {(() => {
+          const targetVal = Number(savings?.target) || 5000;
+          const now = new Date();
+          const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+          const thisMonthRevenue = completedOrders
+            .filter(o => (o.deliveryDate || '').startsWith(currentMonthKey))
+            .reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+          const pct = targetVal > 0 ? Math.min(100, Math.round((thisMonthRevenue / targetVal) * 100)) : 0;
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '1.1rem' }}>🎯</span>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text)' }}>Monthly Target</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      This month: ₱{thisMonthRevenue.toLocaleString()} / ₱{targetVal.toLocaleString()} ({pct}%)
+                    </div>
+                  </div>
+                </div>
+                {editingGoal ? (
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <input
+                      type="number"
+                      value={goalInput}
+                      onChange={e => setGoalInput(e.target.value)}
+                      style={{ width: '92px', padding: '6px 8px', borderRadius: '10px', border: '1.5px solid #f9a8d4', fontSize: '0.85rem', fontWeight: 700 }}
+                      aria-label="Monthly target amount"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveGoal}
+                      style={{ padding: '6px 12px', background: '#10b981', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                    >
+                      Set
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingGoal(false)}
+                      style={{ padding: '6px 10px', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEditingGoal(true)}
+                    style={{ background: '#fdf2f8', color: '#be185d', border: '1px solid #fbcfe8', borderRadius: '999px', padding: '6px 12px', fontSize: '0.86rem', fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    ₱{targetVal.toLocaleString()} ✎
+                  </button>
+                )}
+              </div>
+              <div style={{ height: '8px', borderRadius: '999px', background: '#f1f5f9', overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: '999px', background: 'linear-gradient(90deg, #f472b6, #db2777)', transition: 'width 0.3s ease' }} />
+              </div>
+            </div>
+          );
+        })()}
+      </div>
 
       {completedOrders.length > 0 ? (
         <div className="history-analytics">
@@ -10338,6 +10303,11 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
   const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || '');
   const [shopContact, setShopContact] = useState(() => localStorage.getItem('shopContact') || '');
   const [cardFontId, setCardFontId] = useState(() => getSavedCardFontId());
+  const [showCardFontSettings, setShowCardFontSettings] = useState(false);
+  const [showBundleRulesSettings, setShowBundleRulesSettings] = useState(false);
+  const [showBusinessInfoSettings, setShowBusinessInfoSettings] = useState(false);
+  const [showPrintingSettings, setShowPrintingSettings] = useState(false);
+  const [showInsightsSettings, setShowInsightsSettings] = useState(false);
   const [cardFontPreviewText, setCardFontPreviewText] = useState('Thank you for your kindness and for making my days brighter.');
   const activeCardFont = getCardFontOption(cardFontId);
   const [bundleSettings, setBundleSettings] = useState(() => getMarketBundleSettings());
@@ -10370,8 +10340,6 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     const current = bundleSettings[field] || 1;
     commitBundleRule(field, Math.max(1, current + delta));
   };
-  const [editingGoal, setEditingGoal] = useState(false);
-  const [goalInput, setGoalInput] = useState(savings?.target || 5000);
   const [saved, setSaved] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackImageFile, setFeedbackImageFile] = useState(null);
@@ -10411,13 +10379,6 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
     localStorage.setItem('shopContact', shopContact);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-  };
-
-  const saveGoal = () => {
-    if (!isNaN(goalInput) && goalInput > 0) {
-      setSavings({ ...savings, target: parseInt(goalInput) });
-      setEditingGoal(false);
-    }
   };
 
   const handleFeedbackImageUpload = async (e) => {
@@ -10581,14 +10542,22 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <button className={viewPreference === 'receipt' ? 'active' : ''} onClick={() => setViewPreference('receipt')}>Receipt</button>
           </div>
         </div>
-        <div className="settings-row-premium">
+        <div
+          className="settings-row-premium"
+          onClick={() => setShowCardFontSettings(v => !v)}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #FDE68A, #F9A8D4)' }}>🔤</div>
           <div className="row-label-premium">
             <span>Card Message Font</span>
-            <p>Pick a printable font for flower dedication cards</p>
+            <p>Current: <strong>{activeCardFont.label}</strong> • Tap to change or preview</p>
           </div>
+          <span className="quick-images-toggle">{showCardFontSettings ? 'Close ▲' : 'Open ▼'}</span>
         </div>
-        <div className="card-font-settings-body">
+        {showCardFontSettings && (
+        <div className="card-font-settings-body fade-in">
           <div className="card-font-grid">
             {CARD_FONT_OPTIONS.map((font) => (
               <button
@@ -10651,14 +10620,23 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             aria-label="Sample card message preview"
           />
         </div>
-        <div className="settings-row-premium">
+        )}
+        <div
+          className="settings-row-premium"
+          onClick={() => setShowBundleRulesSettings(v => !v)}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #6EE7B7, #10B981)' }}>🛒</div>
           <div className="row-label-premium">
             <span>Market List Bundle Rules</span>
-            <p>Set default bouquets or stems per bundle for Flower Market summaries</p>
+            <p>Default bouquets or stems per bundle</p>
           </div>
+          <span className="quick-images-toggle">{showBundleRulesSettings ? 'Close ▲' : 'Open ▼'}</span>
         </div>
-        <div className="bundle-settings-grid">
+        {showBundleRulesSettings && (
+        <div className="bundle-settings-grid fade-in">
           {[
             { field: 'bouquetsPerBundle', label: '🌿 Fillers & Mums (bouquets / bundle)' },
             { field: 'roseBunchSize', label: '🌹 Roses (stems / bunch)' },
@@ -10697,19 +10675,28 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* --- SHOP SETUP --- */}
       <h5 className="group-label-premium">SHOP SETUP</h5>
       <div className="settings-group-premium">
-        <div className="settings-row-premium">
+        <div
+          className="settings-row-premium"
+          onClick={() => setShowBusinessInfoSettings(v => !v)}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #B8E1C4, #94CBA3)' }}>🏠</div>
           <div className="row-label-premium">
             <span>Business Information</span>
-            <p>Manage your shop name and contact</p>
+            <p>{shopName || 'Solyminx'} • Tap to edit name, address & contact</p>
           </div>
+          <span className="quick-images-toggle">{showBusinessInfoSettings ? 'Close ▲' : 'Open ▼'}</span>
         </div>
-        <div className="row-content-form-premium">
+        {showBusinessInfoSettings && (
+        <div className="row-content-form-premium fade-in">
           <div className="native-input-group">
             <label>Shop Name</label>
             <input type="text" value={shopName} onChange={e => setShopName(e.target.value)} placeholder="Shop Name" />
@@ -10724,57 +10711,75 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
           </div>
           <button className="native-save-btn" onClick={saveShopInfo}>{saved ? '✓ Saved' : 'Update Details'}</button>
         </div>
-        <div className="settings-row-premium">
-          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #FFD1B3, #FFB38E)' }}>🎯</div>
-          <div className="row-label-premium">
-            <span>Monthly Target</span>
-            <p>Set your monthly financial goal</p>
-          </div>
-          {editingGoal ? (
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input type="number" value={goalInput} onChange={e => setGoalInput(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid #ddd' }} />
-              <button onClick={saveGoal} style={{ padding: '8px 15px', background: '#94CBA3', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700' }}>Set</button>
-            </div>
-          ) : (
-            <span style={{ color: '#7E7EBC', fontWeight: '800', cursor: 'pointer', fontSize: '1.1rem' }} onClick={() => setEditingGoal(true)}>₱{savings?.target?.toLocaleString()} ›</span>
-          )}
-        </div>
+        )}
       </div>
 
       {/* --- PRINTING --- */}
-      <h5 className="group-label-premium">PRINTING</h5>
-      <div className="settings-group-premium">
-        <div className="settings-row-premium">
-          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #CBD5E1, #94A3B8)' }}>📍</div>
+      <div className="settings-group-premium" style={{ marginTop: '10px' }}>
+        <div
+          className="settings-row-premium"
+          onClick={() => setShowPrintingSettings(v => !v)}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #CBD5E1, #94A3B8)' }}>🖨️</div>
           <div className="row-label-premium">
-            <span>Show Address on Receipt</span>
+            <span>Printing & Receipt</span>
+            <p>Address: {showAddressInReceipt ? 'Shown' : 'Hidden'} • Contact: {showContactInReceipt ? 'Shown' : 'Hidden'}</p>
           </div>
-          <label className="native-switch">
-            <input type="checkbox" checked={showAddressInReceipt} onChange={(e) => setShowAddressInReceipt(e.target.checked)} />
-            <span className="native-slider"></span>
-          </label>
+          <span className="quick-images-toggle">{showPrintingSettings ? 'Close ▲' : 'Open ▼'}</span>
         </div>
-        <div className="settings-row-premium">
-          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #CBD5E1, #94A3B8)' }}>📞</div>
-          <div className="row-label-premium">
-            <span>Show Contact on Receipt</span>
+        {showPrintingSettings && (
+          <div className="fade-in">
+            <div className="settings-row-premium">
+              <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #CBD5E1, #94A3B8)' }}>📍</div>
+              <div className="row-label-premium">
+                <span>Show Address on Receipt</span>
+              </div>
+              <label className="native-switch">
+                <input type="checkbox" checked={showAddressInReceipt} onChange={(e) => setShowAddressInReceipt(e.target.checked)} />
+                <span className="native-slider"></span>
+              </label>
+            </div>
+            <div className="settings-row-premium">
+              <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #CBD5E1, #94A3B8)' }}>📞</div>
+              <div className="row-label-premium">
+                <span>Show Contact on Receipt</span>
+              </div>
+              <label className="native-switch">
+                <input type="checkbox" checked={showContactInReceipt} onChange={(e) => setShowContactInReceipt(e.target.checked)} />
+                <span className="native-slider"></span>
+              </label>
+            </div>
           </div>
-          <label className="native-switch">
-            <input type="checkbox" checked={showContactInReceipt} onChange={(e) => setShowContactInReceipt(e.target.checked)} />
-            <span className="native-slider"></span>
-          </label>
-        </div>
+        )}
       </div>
 
       {/* --- STATISTICS --- */}
-      <h5 className="group-label-premium">INSIGHTS</h5>
-      <div className="settings-group-premium">
-        <div className="stats-container-premium">
-          <div className="stat-pill-premium"><span>Orders</span><strong>{totalOrders}</strong></div>
-          <div className="stat-pill-premium"><span>Pending</span><strong style={{ color: '#FFB38E' }}>{pendingOrders}</strong></div>
-          <div className="stat-pill-premium"><span>Sales</span><strong style={{ color: '#94CBA3' }}>₱{grossEarned.toLocaleString()}</strong></div>
-          <div className="stat-pill-premium"><span>Net Sales</span><strong style={{ color: '#7E7EBC' }}>₱{(grossEarned - totalExpenses).toLocaleString()}</strong></div>
+      <div className="settings-group-premium" style={{ marginTop: '10px' }}>
+        <div
+          className="settings-row-premium"
+          onClick={() => setShowInsightsSettings(v => !v)}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="row-icon-wrap" style={{ background: 'linear-gradient(135deg, #BFDBFE, #818CF8)' }}>📊</div>
+          <div className="row-label-premium">
+            <span>Insights</span>
+            <p>{totalOrders} order{totalOrders === 1 ? '' : 's'} • ₱{grossEarned.toLocaleString()} sales</p>
+          </div>
+          <span className="quick-images-toggle">{showInsightsSettings ? 'Close ▲' : 'Open ▼'}</span>
         </div>
+        {showInsightsSettings && (
+          <div className="stats-container-premium fade-in">
+            <div className="stat-pill-premium"><span>Orders</span><strong>{totalOrders}</strong></div>
+            <div className="stat-pill-premium"><span>Pending</span><strong style={{ color: '#FFB38E' }}>{pendingOrders}</strong></div>
+            <div className="stat-pill-premium"><span>Sales</span><strong style={{ color: '#94CBA3' }}>₱{grossEarned.toLocaleString()}</strong></div>
+            <div className="stat-pill-premium"><span>Net Sales</span><strong style={{ color: '#7E7EBC' }}>₱{(grossEarned - totalExpenses).toLocaleString()}</strong></div>
+          </div>
+        )}
       </div>
 
       {/* --- SUPPORT --- */}
@@ -10837,7 +10842,7 @@ function SettingsSection({ user, logout, savings, setSavings, orders, expenses, 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🌸</div>
               <h3 style={{ fontSize: '1.4rem', fontWeight: '900', color: 'var(--text)', margin: '0 0 4px 0' }}>Solyminx Orders</h3>
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (View Catalog Preview & Welcome Message)</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#94a3b8', background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', display: 'inline-block' }}>v{APP_VERSION} (New Year Show, Mobile UI & Compact Settings)</span>
             </div>
 
             {/* [AI DEV NOTE]: Always list "What's new in this update" directly below the version badge in settings about modal */}

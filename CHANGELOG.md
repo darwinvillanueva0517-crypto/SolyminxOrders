@@ -6,6 +6,13 @@ Welcome to the official version history and release log for the **Solyminx Flora
 
 ## 📜 Version History
 
+### 🏷️ Solyminx App v1.4.20 (New Year 2027 Mobile Show, Mobile Polish & Compact Settings)
+*   **Release Date:** January 1, 2027
+*   **Key Changes:**
+    *   **January 1-Only Mobile New Year Celebration:** Added frosted-glass New Year overlay (`NewYearCelebrationOverlay.js`) with non-repetitive choreographed fireworks (comet trails, radial blooms, whistle/boom/crackle audio) + realistic 2D Suzuki Raider R150 Fi (single-cylinder open pipe) vs Green Kawasaki Ninja ZX-4RR (15,500 RPM inline-4 scream) comedy chase show; auto-plays on open and replays on tapping `Home`, auto-disables after Jan 1.
+    *   **iPhone Safe-Area & Mobile Layout Fixes:** Fixed `Order Details` / `Receipt` `×` close button under Dynamic Island (`env(safe-area-inset-top)` + sticky `38×38px`), redesigned mobile Calendar (centered 1-line month nav, 50/50 `TODAY` & `Shopping List`, `3×2` unclipped filter chips, uniform `54px` cells), balanced `Today's Timeline` buttons (`2 + 1`), super-compact `54×54px` Quick Copy Images rows, and removed stray floating `🗂️` icon.
+    *   **Compact Settings, Sales Target & Unified Order Form:** Collapsed `Card Message Font`, `Market List Bundle Rules`, `Business Information`, `Printing & Receipt`, and `Insights` into click-to-open rows; moved `Monthly Target` to `Sales & Analytics` with live monthly revenue progress bar; unlocked `Feb 15` on Calendar; and unified all 3 Order Forms (`Copy Blank Form`, `Auto Form`, `Quick Copy Messages` rev `2027-01-01-v15`) via `src/domain/orderFormTemplate.js`.
+
 ### 🏷️ Solyminx App v1.4.19 (QR Ph, Auto Form Quick Amount & Streamlined Options)
 *   **Release Date:** December 30, 2026
 *   **Key Changes:**

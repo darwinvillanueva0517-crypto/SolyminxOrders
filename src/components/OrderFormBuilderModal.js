@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { money } from '../domain/money';
+import { buildOrderFormTemplate, DEFAULT_COURIER_NOTE } from '../domain/orderFormTemplate';
 
 const parsePriceValue = (raw) => {
   if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
@@ -135,78 +136,19 @@ export default function OrderFormBuilderModal({ isOpen, onClose, catalogBouquets
   const remainingBalance = money(totalAmount - downpayment);
 
   const generatedForm = useMemo(() => {
-    const timeLine = preferredTime ? formatDisplayTime(preferredTime) : '';
-
     const courierNote = shopBooksCourier
       ? `🛵 NOTE: Solyminx will book the courier for you (convenience fee of ₱${bookingFee.toFixed(0)} included). Delivery fee is shouldered by customer/recipient.`
-      : '🛵 NOTE: No need to send your delivery address — you will book your own Lalamove/courier at the set preferred time (convenience fee applies if we book it for you).';
+      : DEFAULT_COURIER_NOTE;
 
-    return [
-      '🌷 FLOWER ORDER FORM 🌷',
-      '',
-      'Thank you for choosing Solyminx Flowers! Please fill out the details below:',
-      '',
-      'Customer Name (Receiver):',
-      'Contact Number (Receiver):',
-      'Contact Number (customer):',
-      `Date of Delivery / Pick-up: ${deliveryDate ? formatDisplayDate(deliveryDate) : ''}`.trimEnd(),
-      `Preferred Time: ${timeLine}`.trimEnd(),
-      'Message for Card:',
-      '',
+    return buildOrderFormTemplate({
+      deliveryDateText: deliveryDate ? formatDisplayDate(deliveryDate) : '',
+      preferredTimeText: preferredTime ? formatDisplayTime(preferredTime) : '',
       courierNote,
-      '',
-      '💰 MODE OF PAYMENT',
-      'All payments are accepted ONLY via:',
-      '• GCash',
-      '• Maya',
-      '• Bank Transfer',
-      '• QR Ph (for Credit Card / bank scan)',
-      '',
-      'NOTE: We do not accept cash, COD for DELIVERY.',
-      '',
-      'A 50% downpayment is required to secure your order. The remaining 50% balance must be fully paid before delivery or upon pickup.',
-      '',
-      '📌 ORDER & RESERVATION POLICY',
-      '• A 50% downpayment is required to secure your order.',
-      '• Reservation/booking is only confirmed upon receipt of the required downpayment.',
-      '• Prices and availability may change for unpaid reservations.',
-      '• No downpayment = No reservation.',
-      '• Downpayments are non-refundable once flowers and materials have been purchased or prepared.',
-      '• Orders without a confirmed downpayment may be declined, adjusted, or repriced without prior notice.',
-      '• All payments must be made exclusively through GCash, Maya, Bank Transfer, or QR Ph.',
-      '',
-      '💳 PAYMENT DETAILS',
-      'GCash:',
-      'GCash Number: 09953811294',
-      'Account Name: Shaina C.',
-      '',
-      'Maya:',
-      'Maya Number: 09953811294',
-      'Account Name: Shaina Cadlaon',
-      '',
-      'Bank Transfer:',
-      'Bank: MariBank',
-      'Account Name: Shaina Cadlaon',
-      'Account Number: 18688247160',
-      '',
-      'Bank: GoTyme Bank',
-      'Account Name: Shaina Cadlaon',
-      'Account Number: 011534184942',
-      '',
-      'QR Ph (Credit Card / Bank Scan):',
-      'Account Name: Shaina Cadlaon (scan QR code sent separately)',
-      '',
-      '📸 Please send a screenshot of your payment as proof of transaction.',
-      '',
-      ...(rushFee > 0 ? [`Rush Fee (+10%): ₱ ${rushFee.toFixed(0)}`] : []),
-      `Total Amount: ${totalAmount > 0 ? `₱ ${totalAmount.toFixed(0)}` : '₱'}`,
-      `50% Downpayment: ${totalAmount > 0 ? `₱ ${downpayment.toFixed(0)}` : '₱'}`,
-      `Remaining Balance: ${totalAmount > 0 ? `₱ ${remainingBalance.toFixed(0)}` : '₱'}`,
-      '',
-      'By placing an order, you acknowledge and agree to the payment, reservation, and cancellation policies stated above.',
-      '',
-      '🌷 Thank you for trusting Solyminx Flowers! We look forward to creating something beautiful for you! 💐🤍'
-    ].join('\n');
+      rushFee,
+      totalAmount,
+      downpayment,
+      remainingBalance
+    });
   }, [bookingFee, deliveryDate, preferredTime, shopBooksCourier, rushFee, totalAmount, downpayment, remainingBalance]);
 
   if (!isOpen) return null;
